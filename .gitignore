@@ -1,0 +1,21 @@
+# local/runtime artifacts
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+*.zip
+*.exe
+*.msi
+config.json
+state/
+runtime/
+dist/
+build/
+desktop/build/
+test-shots/
+data/raw/
+ui_url.txt
+glass-preview.png
+installer-test-*/
+web-before-ui-rebuild-*/
+web-before-*/
