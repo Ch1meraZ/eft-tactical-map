@@ -52,10 +52,11 @@
 
 ### `GET /api/state`
 
-轻量轮询（前端每 1.2 秒）。`seq` 变化表示有新截图；`latest` 是解析后的最新截图。
+轻量轮询（前端每 1.2 秒）。`seq` 变化表示有新截图；`latest` 是解析后的最新截图。截图不再包含日志解析出的 `mapId/floor`，位置由前端显示在当前选中的地图上；`quat` 用于按当前地图旋转角计算箭头朝向。
 
 ```json
-{ "ok": true, "seq": 3, "latest": { "mapId": "woods", "floor": "Ground Level", "x": 404.47, "y": -1.43, "z": -65.7, "rotation": 332.1 },
+{ "ok": true, "seq": 3, "latest": { "mapId": null, "floor": null, "coords": true,
+  "x": 404.47, "y": -1.43, "z": -65.7, "quat": [0.077, -0.269, 0.022, 0.96] },
   "log": { "mapId": "woods" }, "watcher": { "count": 699 }, "serverTime": 1795958000.1 }
 ```
 
@@ -72,6 +73,91 @@
 ### `POST /api/rescan-logs`
 
 重新扫描只读日志，立即返回最新日志地图。
+
+### `GET /api/settings`
+
+读取当前截图/日志目录、目录是否存在、截图数量、日志事件数量和监视状态。
+
+```json
+{
+  "ok": true,
+  "paths": { "screenshots": "D:\\...\\Screenshots", "logs": "F:\\...\\Logs" },
+  "exists": { "screenshots": true, "logs": true },
+  "screenshotCount": 699,
+  "logEvents": 183,
+  "logError": "",
+  "logScan": { "folders": 114, "files": 0, "latestAt": "2026-11-07 22:03", "lastScan": 1796000000.0 },
+  "watcher": { "seq": 0, "count": 699, "error": "" },
+  "configPath": "...\\config.json"
+}
+```
+
+### `GET /api/discover-paths`
+
+扫描常见 Battlestate / Steam 安装目录、Steam 库文件和用户文档目录，返回可用的日志/截图路径候选。不会遍历整个硬盘。
+
+```json
+{
+  "ok": true,
+  "logs": [{ "path": "F:\\...\\Logs", "folders": 114, "latestAt": "2026-11-07 22:03" }],
+  "screenshots": [{ "path": "C:\\...\\Screenshots", "count": 699, "latestAt": "..." }],
+  "best": { "logs": "F:\\...\\Logs", "screenshots": "C:\\...\\Screenshots" }
+}
+```
+
+### `POST /api/settings`
+
+动态修改截图/日志目录，保存到 `config.json`，并重启截图监视器与日志索引。
+
+```json
+{
+  "screenshots_dir": "D:\\Documents\\Escape from Tarkov\\Screenshots",
+  "logs_dir": "F:\\EFTgame\\Escape from Tarkov\\Logs",
+  "auto_delete_screenshots": false
+}
+```
+
+两个目录必须存在且是文件夹，否则返回 400。`auto_delete_screenshots` 可省略，默认关闭。响应结构与 `GET /api/settings` 相同，并带 `"restarted": true/false`。前端右上角齿轮就是调用此接口。
+
+### `GET /api/cleanup`
+
+返回截图/日志清理数量和占用空间：
+
+```json
+{
+  "ok": true,
+  "paths": { "screenshots": "...", "logs": "..." },
+  "autoDeleteScreenshots": false,
+  "cleanup": {
+    "screenshots": { "count": 699, "bytes": 3420000000 },
+    "logs": { "count": 114, "sessions": 114, "bytes": 83000000 }
+  }
+}
+```
+
+### `POST /api/cleanup/screenshots`
+
+**永久删除**截图目录下的 `.png/.jpg/.jpeg` 文件。必须带确认：
+
+```json
+{ "confirm": true }
+```
+
+响应：`{ "ok": true, "deleted": 699, "failed": [] }`。不会删除子目录或其他文件。
+
+### `POST /api/cleanup/logs`
+
+**永久删除**日志目录下的 `log_*` 战局文件夹和根目录 `*.log` 文件。必须带 `{ "confirm": true }`。
+
+### `POST /api/screenshots/ack`
+
+前端在截图位置成功显示后调用；只有开启自动删除且该截图坐标已成功识别时才真正删除文件。
+
+```json
+{ "name": "2026-10-11[16-08]_-290.50, 3.80, -372.67_..._11.98 (0).png" }
+```
+
+未开启、未识别、网页未连接或文件不在截图目录时都不会删除。
 
 ---
 

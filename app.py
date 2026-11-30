@@ -22,6 +22,8 @@ import mimetypes
 import os
 import platform
 import re
+import shutil
+import stat
 import socket
 import sqlite3
 import sys
@@ -29,7 +31,6 @@ import threading
 import time
 import urllib.parse
 import uuid
-import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -47,10 +48,10 @@ DEFAULT_CONFIG = {
     "logs_dir": r"F:\EFTgame\Escape from Tarkov\Logs",
     "host": "127.0.0.1",
     "port": 8765,
-    "open_browser": True,
     "screenshot_poll_seconds": 0.8,
     "position_ttl_seconds": 75,
     "max_history": 40,
+    "auto_delete_screenshots": False,
 }
 
 EXPECTED_MAPS = {
@@ -78,6 +79,24 @@ LOG_SCENE_RE = re.compile(
 )
 
 ALIASES_DEFAULT = {
+    "customs": "customs",
+    "rezerv_base": "reserve",
+    "reserve": "reserve",
+    "city": "streets-of-tarkov",
+    "streets": "streets-of-tarkov",
+    "streets_of_tarkov": "streets-of-tarkov",
+    "factory": "factory",
+    "night_factory": "night-factory",
+    "nightfactory": "night-factory",
+    "groundzero": "ground-zero",
+    "ground_zero": "ground-zero",
+    "ground_zero_21": "ground-zero-21",
+    "groundzero21": "ground-zero-21",
+    "lab": "the-lab",
+    "the_lab": "the-lab",
+    "thelab": "the-lab",
+    "labyrinth": "the-labyrinth",
+    "ice_breaker": "icebreaker",
     "bigmap": "customs",
     "factory4_day": "factory",
     "factory4_night": "night-factory",
@@ -361,6 +380,26 @@ class LogIndex:
         return chosen.get("mapId"), chosen
 
 
+class LogWatcher(threading.Thread):
+    """Independent read-only log scanner; does not depend on screenshots."""
+
+    def __init__(self, app: "App"):
+        super().__init__(daemon=True, name="log-watcher")
+        self.app = app
+        self.stop_event = threading.Event()
+
+    def stop(self):
+        self.stop_event.set()
+
+    def run(self):
+        # LogIndex.scan() has its own 4-second throttle; tick cheaply.
+        while not self.stop_event.wait(1.0):
+            try:
+                self.app.logs.scan()
+            except Exception as exc:
+                print(f"[log] scan error: {exc}")
+
+
 class ScreenshotWatcher(threading.Thread):
     def __init__(self, app: "App"):
         super().__init__(daemon=True, name="screenshot-watcher")
@@ -374,6 +413,10 @@ class ScreenshotWatcher(threading.Thread):
         self.history: list[dict] = []
         self.last_event: dict | None = None
         self.count = 0
+        self.stop_event = threading.Event()
+
+    def stop(self):
+        self.stop_event.set()
 
     def _list_files(self):
         try:
@@ -391,17 +434,14 @@ class ScreenshotWatcher(threading.Thread):
 
     def _analyse(self, path: Path) -> dict:
         shot = parse_screenshot(path)
-        map_id, event = self.app.logs.map_at(shot["time"])
-        shot["mapId"] = map_id
-        shot["mapName"] = self.app.map_name(map_id)
-        shot["logKind"] = event["kind"] if event else None
-        shot["logRaw"] = event["raw"] if event else None
-        if shot["coords"] and map_id:
-            cfg = self.app.data["_by_id"].get(map_id)
-            if cfg:
-                shot["rotation"] = compute_heading(*shot["quat"], cfg.get("rotation", 0))
-                shot["floor"] = detect_floor(
-                    cfg, shot, self.app.data["_evidence"].get(map_id, []))
+        # Screenshots are deliberately NOT bound to the log timeline: local
+        # raids and practice mode do not write EFT logs.  The browser displays
+        # the position on whichever map is currently selected; map switching is
+        # driven only by the initial page load and by later log-map changes.
+        shot["mapId"] = None
+        shot["mapName"] = None
+        shot["floor"] = None
+        shot["rotation"] = 0.0
         return shot
 
     def bootstrap(self):
@@ -415,10 +455,8 @@ class ScreenshotWatcher(threading.Thread):
     def run(self):
         self.bootstrap()
         interval = max(0.35, float(self.cfg["screenshot_poll_seconds"]))
-        while True:
-            time.sleep(interval)
+        while not self.stop_event.wait(interval):
             self.last_poll = time.time()
-            self.app.logs.scan()
             files = self._list_files()
             current = {p.name for p in files}
             new = [p for p in files if p.name not in self.known]
@@ -449,6 +487,8 @@ class App:
         self.data = load_dataset()
         self.lock = threading.RLock()
         self.logs = LogIndex(cfg["logs_dir"], self.data.get("aliases", ALIASES_DEFAULT))
+        self.log_watcher = LogWatcher(self)
+        self.log_watcher.start()
         self.watcher = ScreenshotWatcher(self)
         self.started = time.time()
         self.client_id = uuid.uuid4().hex
@@ -503,6 +543,268 @@ class App:
             raise ValueError(f"unknown floor for {map_id}: {floor}")
         return floor
 
+    # ------------------------------------------------------------- settings
+    def _normalize_dir(self, value: str, label: str) -> str:
+        value = os.path.expandvars(os.path.expanduser(str(value or "").strip().strip('"')))
+        if not value:
+            raise ValueError(f"{label}不能为空")
+        path = os.path.abspath(value)
+        if not os.path.isdir(path):
+            raise ValueError(f"{label}不存在或不是文件夹：{path}")
+        return os.path.normpath(path)
+
+    def _save_config(self):
+        payload = {
+            "screenshots_dir": self.cfg["screenshots_dir"],
+            "logs_dir": self.cfg["logs_dir"],
+            "host": self.cfg.get("host", "127.0.0.1"),
+            "port": self.cfg.get("port", 8765),
+            "screenshot_poll_seconds": self.cfg.get("screenshot_poll_seconds", 0.8),
+            "position_ttl_seconds": self.cfg.get("position_ttl_seconds", 75),
+            "max_history": self.cfg.get("max_history", 40),
+            "auto_delete_screenshots": bool(self.cfg.get("auto_delete_screenshots", False)),
+        }
+        tmp = CONFIG_PATH.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.replace(tmp, CONFIG_PATH)
+
+    def _log_scan_info(self):
+        dirs, files = self._log_targets()
+        latest = None
+        for p in dirs + files:
+            try:
+                mt = p.stat().st_mtime
+                if latest is None or mt > latest:
+                    latest = mt
+            except OSError:
+                pass
+        return {
+            "folders": len(dirs),
+            "files": len(files),
+            "latestAt": (dt.datetime.fromtimestamp(latest).strftime("%Y-%m-%d %H:%M")
+                         if latest else None),
+            "lastScan": self.logs.last_scan,
+        }
+
+    def discover_paths(self):
+        return discover_paths(self.cfg)
+
+    def settings_payload(self) -> dict:
+        with self.lock:
+            w = self.watcher
+            shots = Path(self.cfg["screenshots_dir"])
+            logs = Path(self.cfg["logs_dir"])
+            try:
+                shot_count = len([p for p in shots.iterdir()
+                                  if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg")])
+            except OSError:
+                shot_count = 0
+            return {
+                "ok": True,
+                "paths": {
+                    "screenshots": self.cfg["screenshots_dir"],
+                    "logs": self.cfg["logs_dir"],
+                },
+                "exists": {
+                    "screenshots": shots.is_dir(),
+                    "logs": logs.is_dir(),
+                },
+                "screenshotCount": shot_count,
+                "logEvents": len(self.logs.events),
+                "logError": self.logs.error,
+                "logScan": self._log_scan_info(),
+                "autoDeleteScreenshots": bool(self.cfg.get("auto_delete_screenshots", False)),
+                "cleanup": self._cleanup_summary(),
+                "watcher": {
+                    "seq": w.seq,
+                    "count": w.count,
+                    "error": w.last_error,
+                },
+                "configPath": str(CONFIG_PATH),
+            }
+
+    def update_settings(self, body: dict) -> dict:
+        shots = self._normalize_dir(
+            body.get("screenshots_dir") or body.get("screenshotsDir") or "",
+            "截图目录")
+        logs = self._normalize_dir(
+            body.get("logs_dir") or body.get("logsDir") or "",
+            "日志目录")
+        auto_delete = bool(body.get("auto_delete_screenshots",
+                          body.get("autoDeleteScreenshots",
+                                   self.cfg.get("auto_delete_screenshots", False))))
+        old_shots = os.path.normpath(self.cfg["screenshots_dir"])
+        old_logs = os.path.normpath(self.cfg["logs_dir"])
+        shots_changed = shots != old_shots
+        logs_changed = logs != old_logs
+        new_logs = LogIndex(logs, self.data.get("aliases", ALIASES_DEFAULT)) if logs_changed else None
+        with self.lock:
+            old_watcher = self.watcher
+            old_seq = old_watcher.seq
+            self.cfg["auto_delete_screenshots"] = auto_delete
+            if shots_changed:
+                old_watcher.stop()
+                old_watcher.join(timeout=2.5)
+            self.cfg["screenshots_dir"] = shots
+            self.cfg["logs_dir"] = logs
+            self._save_config()
+            if logs_changed and new_logs is not None:
+                self.logs = new_logs
+            if shots_changed:
+                self.watcher = ScreenshotWatcher(self)
+                self.watcher.seq = old_seq
+                self.watcher.start()
+            payload = self.settings_payload()
+        payload["restarted"] = shots_changed or logs_changed
+        return payload
+
+    # -------------------------------------------------------------- cleanup
+    def _screenshot_files(self):
+        root = Path(self.cfg["screenshots_dir"])
+        try:
+            return [p for p in root.iterdir()
+                    if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg")]
+        except OSError:
+            return []
+
+    def _log_targets(self):
+        root = Path(self.cfg["logs_dir"])
+        dirs, files = [], []
+        try:
+            for p in root.iterdir():
+                if p.is_dir() and p.name.startswith("log_"):
+                    dirs.append(p)
+                elif p.is_file() and p.suffix.lower() == ".log":
+                    files.append(p)
+        except OSError:
+            pass
+        return dirs, files
+
+    def _cleanup_summary(self):
+        shots = self._screenshot_files()
+        dirs, files = self._log_targets()
+        shot_size = 0
+        for p in shots:
+            try: shot_size += p.stat().st_size
+            except OSError: pass
+        log_size = 0
+        for p in dirs:
+            for f in p.rglob("*"):
+                try:
+                    if f.is_file(): log_size += f.stat().st_size
+                except OSError: pass
+        for p in files:
+            try: log_size += p.stat().st_size
+            except OSError: pass
+        return {
+            "screenshots": {"count": len(shots), "bytes": shot_size},
+            "logs": {"count": len(dirs) + len(files), "sessions": len(dirs), "bytes": log_size},
+        }
+
+    def cleanup_summary(self):
+        return {"ok": True, "paths": {
+            "screenshots": self.cfg["screenshots_dir"], "logs": self.cfg["logs_dir"]},
+            "autoDeleteScreenshots": bool(self.cfg.get("auto_delete_screenshots", False)),
+            "cleanup": self._cleanup_summary()}
+
+    def _remove_file(self, path: Path):
+        last = None
+        for attempt in range(4):
+            try:
+                path.unlink()
+                return
+            except FileNotFoundError:
+                return
+            except OSError as exc:
+                last = exc
+                try:
+                    os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+                except OSError:
+                    pass
+                if attempt < 3:
+                    time.sleep(0.2)
+        raise last
+
+    def _remove_tree(self, path: Path):
+        last = None
+        for attempt in range(3):
+            try:
+                shutil.rmtree(path)
+                return
+            except FileNotFoundError:
+                return
+            except OSError as exc:
+                last = exc
+                for root, dirs, files in os.walk(path):
+                    for name in files:
+                        try:
+                            os.chmod(os.path.join(root, name), stat.S_IWRITE | stat.S_IREAD)
+                        except OSError:
+                            pass
+                if attempt < 2:
+                    time.sleep(0.25)
+        raise last
+
+    def delete_screenshots(self, confirm: bool):
+        if not confirm:
+            raise ValueError("confirmation required")
+        files = self._screenshot_files()
+        deleted, failed = 0, []
+        for p in files:
+            try:
+                self._remove_file(p)
+                deleted += 1
+            except OSError as exc:
+                failed.append({"name": p.name, "error": str(exc)})
+        with self.lock:
+            w = self.watcher
+            w.known = set()
+            w.history = []
+            w.last_event = None
+            w.count = 0
+        return {"ok": True, "deleted": deleted, "failed": failed}
+
+    def delete_logs(self, confirm: bool):
+        if not confirm:
+            raise ValueError("confirmation required")
+        dirs, files = self._log_targets()
+        deleted, failed = 0, []
+        for p in dirs:
+            try:
+                self._remove_tree(p)
+                deleted += 1
+            except OSError as exc:
+                failed.append({"name": p.name, "error": str(exc)})
+        for p in files:
+            try:
+                self._remove_file(p)
+                deleted += 1
+            except OSError as exc:
+                failed.append({"name": p.name, "error": str(exc)})
+        with self.lock:
+            self.logs = LogIndex(self.cfg["logs_dir"], self.data.get("aliases", ALIASES_DEFAULT))
+        return {"ok": True, "deleted": deleted, "failed": failed}
+
+    def ack_screenshot(self, name: str):
+        if not self.cfg.get("auto_delete_screenshots", False):
+            return {"ok": True, "deleted": False, "reason": "disabled"}
+        with self.lock:
+            events = ([self.watcher.last_event] if self.watcher.last_event else []) + list(self.watcher.history)
+            event = next((e for e in events if e.get("name") == name), None)
+            if not event or not event.get("coords") or not event.get("path"):
+                return {"ok": True, "deleted": False, "reason": "not_recognised"}
+            path = Path(event["path"])
+            root = Path(self.cfg["screenshots_dir"]).resolve()
+            try:
+                resolved = path.resolve()
+                if resolved.parent != root or resolved.suffix.lower() not in (".png", ".jpg", ".jpeg"):
+                    return {"ok": True, "deleted": False, "reason": "outside_screenshots"}
+                self._remove_file(resolved)
+                event["deleted"] = True
+                return {"ok": True, "deleted": True}
+            except OSError as exc:
+                return {"ok": True, "deleted": False, "reason": str(exc)}
+
     def on_new_screenshot(self, event: dict):
         # Reserved for future notifications (e.g. webhooks).
         print(f"[shot] {event.get('timeText')} map={event.get('mapId')} "
@@ -535,6 +837,7 @@ class App:
             "ok": True,
             "clientId": self.client_id,
             "serverTime": time.time(),
+            "autoDeleteScreenshots": bool(self.cfg.get("auto_delete_screenshots", False)),
             "version": self.data.get("version", {}),
             "dataset": self.data.get("_health"),
             "maps": self.data["maps"],
@@ -570,7 +873,7 @@ class App:
         if not shot:
             return None
         keys = ("name", "timeText", "mtime", "coords", "x", "y", "z", "fov",
-                "floor", "mapId", "mapName", "seq", "rotation", "logKind")
+                "floor", "mapId", "mapName", "seq", "rotation", "quat", "logKind")
         out = {k: shot.get(k) for k in keys}
         if out.get("floor") is None and out.get("mapId"):
             cfg = self.data["_by_id"].get(out["mapId"])
@@ -848,6 +1151,12 @@ class Handler(BaseHTTPRequestHandler):
                                     "extracts": app.data["extracts"],
                                     "labels": app.data.get("labels", {}),
                                     "version": app.data.get("version", {})})
+        if path == "/api/settings":
+            return self._send_json(app.settings_payload())
+        if path == "/api/cleanup":
+            return self._send_json(app.cleanup_summary())
+        if path == "/api/discover-paths":
+            return self._send_json(app.discover_paths())
         if path == "/api/positions":
             map_id = (q.get("map_id") or q.get("mapId") or [""])[0]
             if not map_id:
@@ -880,6 +1189,18 @@ class Handler(BaseHTTPRequestHandler):
         body = self._body()
         if path == "/api/positions":
             return self._send_json(app.set_position(body))
+        if path == "/api/settings":
+            return self._send_json(app.update_settings(body))
+        if path == "/api/cleanup/screenshots":
+            if body.get("confirm") is not True:
+                raise ValueError("confirm=true required")
+            return self._send_json(app.delete_screenshots(True))
+        if path == "/api/cleanup/logs":
+            if body.get("confirm") is not True:
+                raise ValueError("confirm=true required")
+            return self._send_json(app.delete_logs(True))
+        if path == "/api/screenshots/ack":
+            return self._send_json(app.ack_screenshot(str(body.get("name") or "")))
         if path == "/api/positions/clear":
             return self._send_json(app.clear_positions(str(body.get("playerId") or "") or None))
         if path == "/api/drawings":
@@ -931,6 +1252,105 @@ class MapServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
 
+def _steam_library_roots():
+    """Best-effort Steam library discovery (no full-disk scan)."""
+    roots = []
+    for env in ("ProgramFiles(x86)", "ProgramFiles"):
+        base = os.environ.get(env)
+        if base:
+            roots.append(Path(base) / "Steam")
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as key:
+            steam = winreg.QueryValueEx(key, "SteamPath")[0]
+            roots.append(Path(steam))
+    except Exception:
+        pass
+    libraries = []
+    for root in roots:
+        vdf = root / "steamapps" / "libraryfolders.vdf"
+        try:
+            text = vdf.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for m in re.finditer(r'"path"\s+"([^"]+)"', text):
+            p = Path(m.group(1).replace("\\\\", "\\"))
+            if p not in libraries:
+                libraries.append(p)
+    return libraries
+
+
+def discover_paths(cfg: dict):
+    """Find likely EFT log/screenshot folders without walking whole drives."""
+    home = Path.home()
+    log_roots = []
+    shot_candidates = [
+        home / "Documents" / "Escape from Tarkov" / "Screenshots",
+        home / "OneDrive" / "Documents" / "Escape from Tarkov" / "Screenshots",
+        Path(cfg.get("screenshots_dir", "")),
+    ]
+    # Common Battlestate install locations.
+    for base in (
+        Path(os.environ.get("ProgramFiles", "")) / "Battlestate Games" / "EFT",
+        Path(os.environ.get("ProgramFiles(x86)", "")) / "Battlestate Games" / "EFT",
+        Path("C:/Battlestate Games/EFT"),
+        Path("D:/Battlestate Games/EFT"),
+        Path("D:/EFTgame/Escape from Tarkov"),
+        Path("C:/EFTgame/Escape from Tarkov"),
+        Path(cfg.get("logs_dir", "")).parent,
+    ):
+        log_roots.append(base)
+    for library in _steam_library_roots():
+        log_roots.append(library / "steamapps" / "common" / "Escape from Tarkov")
+    log_roots.append(Path(cfg.get("logs_dir", "")))
+    log_results = []
+    seen = set()
+    for root in log_roots:
+        for logs in (root, root / "Logs", root / "build" / "Logs"):
+            try:
+                key = str(logs.resolve()).lower()
+            except OSError:
+                continue
+            if key in seen or not logs.is_dir():
+                continue
+            seen.add(key)
+            folders = [p for p in logs.iterdir() if p.is_dir() and p.name.startswith("log_")]
+            if not folders:
+                continue
+            latest = max((p.stat().st_mtime for p in folders), default=0)
+            log_results.append({
+                "path": str(logs), "folders": len(folders),
+                "latestAt": dt.datetime.fromtimestamp(latest).strftime("%Y-%m-%d %H:%M") if latest else None,
+                "latestMtime": latest,
+            })
+    log_results.sort(key=lambda x: x["latestMtime"], reverse=True)
+    shot_results = []
+    seen.clear()
+    for p in shot_candidates:
+        try:
+            key = str(p.resolve()).lower()
+        except OSError:
+            continue
+        if key in seen or not p.is_dir():
+            continue
+        seen.add(key)
+        images = [f for f in p.iterdir() if f.is_file() and f.suffix.lower() in (".png", ".jpg", ".jpeg")]
+        if images:
+            latest = max(f.stat().st_mtime for f in images)
+            shot_results.append({"path": str(p), "count": len(images),
+                                 "latestAt": dt.datetime.fromtimestamp(latest).strftime("%Y-%m-%d %H:%M")})
+    shot_results.sort(key=lambda x: x["latestAt"] or "", reverse=True)
+    return {
+        "ok": True,
+        "logs": log_results,
+        "screenshots": shot_results,
+        "best": {
+            "logs": log_results[0]["path"] if log_results else None,
+            "screenshots": shot_results[0]["path"] if shot_results else None,
+        },
+    }
+
+
 def choose_port(host: str, port: int):
     for p in range(port, port + 25):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -943,59 +1363,10 @@ def choose_port(host: str, port: int):
     raise SystemExit(f"没有可用端口（{port}-{port + 24}）")
 
 
-def diagnose(cfg: dict) -> int:
-    print("=" * 68)
-    print("  EFT // TACTICAL MAP - 环境诊断")
-    print("=" * 68)
-    print(f"  时间        : {dt.datetime.now():%Y-%m-%d %H:%M:%S}")
-    print(f"  系统        : {platform.platform()}")
-    print(f"  Python      : {sys.version.split()[0]}  ({sys.executable})")
-    print(f"  工作目录    : {BASE_DIR}")
-    print(f"  配置        : {CONFIG_PATH}")
-    print(f"  截图目录    : {cfg['screenshots_dir']}  "
-          f"{'[存在]' if Path(cfg['screenshots_dir']).exists() else '[缺失]'}")
-    print(f"  日志目录    : {cfg['logs_dir']}  "
-          f"{'[存在]' if Path(cfg['logs_dir']).exists() else '[缺失]'}")
-    print("-" * 68)
-    try:
-        data = load_dataset()
-    except SystemExit as exc:
-        print(f"  [错误] {exc}")
-        return 2
-    h = data["_health"]
-    print(f"  地图完整性  : {h['maps']}/{h['expectedMaps']} 张 · 完整={h['complete']} · "
-          f"撤离点 {h['extracts']} · 过点 {h['transits']}")
-    print(f"  地图清单    :")
-    for m in data["maps"]:
-        floors = len(m.get("floors") or [])
-        print(f"    {m['code']}  {m['name']:<8} {m['nameEn']:<18} "
-              f"层数={floors:<2} 撤离点={m.get('extractCount', 0):<2} {m.get('image')}")
-    print(f"  数据快照    : {data.get('version', {}).get('markersSnapshot')}")
-    print("-" * 68)
-    # log/screenshot sanity
-    try:
-        idx = LogIndex(cfg["logs_dir"], data.get("aliases", ALIASES_DEFAULT))
-        latest = idx.latest()
-        print(f"  日志事件    : {len(idx.events)} 条 · 最新={latest['time'] if latest else '无'} "
-              f"· 地图={latest.get('mapId') if latest else '无'}")
-    except Exception as exc:
-        print(f"  [警告] 日志读取失败: {exc}")
-    shots = Path(cfg["screenshots_dir"])
-    try:
-        n = len([p for p in shots.iterdir() if p.suffix.lower() in ('.png', '.jpg', '.jpeg')])
-        print(f"  截图数量    : {n}")
-    except Exception as exc:
-        print(f"  [警告] 截图目录读取失败: {exc}")
-    print("=" * 68)
-    print("  诊断完成。若地图不完整，请运行: python tools\\build_data.py")
-    return 0 if h["complete"] else 2
-
-
 def main():
     parser = argparse.ArgumentParser(description="Tarkov Tactical Map local server")
     parser.add_argument("--host", default=None)
     parser.add_argument("--port", type=int, default=None)
-    parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--diagnose", action="store_true", help="打印环境与地图完整性后退出")
     parser.add_argument("--config", default=str(CONFIG_PATH))
     args = parser.parse_args()
@@ -1034,8 +1405,12 @@ def main():
         print(f"  本机访问   : {browse_url}  (局域网请用本机 IP)")
     print("  退出       : Ctrl+C")
     print("=" * 66)
-    if cfg.get("open_browser") and not args.no_browser and os.environ.get("EFT_NO_BROWSER") != "1":
-        threading.Timer(0.9, lambda: webbrowser.open(browse_url)).start()
+
+    try:
+        (BASE_DIR / "ui_url.txt").write_text(browse_url + "\n", encoding="utf-8")
+    except OSError:
+        pass
+    print("  打开网页   : 双击「打开网页.bat」，或手动访问上面的本机地址")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

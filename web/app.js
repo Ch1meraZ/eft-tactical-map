@@ -41,6 +41,7 @@
     penWidth: Number(store.get('eft.penWidth', 3)),
     autoMap: store.get('eft.autoMap', true),
     autoFloor: store.get('eft.autoFloor', true),
+    autoDeleteScreenshots: false,
     showExtracts: store.get('eft.showExtracts', true),
     showLabels: store.get('eft.showLabels', false),
     showTeam: store.get('eft.showTeam', false),
@@ -76,7 +77,13 @@
     dataStamp: $('#dataStamp'), serverStamp: $('#serverStamp'),
     pathNote: $('#pathNote'),
     coord: $('#coordReadout'), zoomText: $('#zoomText'), shareState: $('#shareState'),
-    nickname: $('#nickname'), myColorDot: $('#myColorDot'), help: $('#helpModal')
+    nickname: $('#nickname'), myColorDot: $('#myColorDot'), help: $('#helpModal'),
+    settings: $('#settingsModal'), settingsShots: $('#settingsShots'), settingsLogs: $('#settingsLogs'),
+    settingsShotsInfo: $('#settingsShotsInfo'), settingsLogsInfo: $('#settingsLogsInfo'),
+    saveSettings: $('#saveSettings'), autoDeleteToggle: $('#autoDeleteToggle'),
+    discoverBtn: $('#discoverBtn'), discoverInfo: $('#discoverInfo'),
+    cleanupShotsInfo: $('#cleanupShotsInfo'), cleanupLogsInfo: $('#cleanupLogsInfo'),
+    cleanShotsBtn: $('#cleanShotsBtn'), cleanLogsBtn: $('#cleanLogsBtn')
   };
 
   // ------------------------------------------------------------------ utils
@@ -234,6 +241,7 @@
     S.svgRoot = null;
     S.tileBase = null;
     S.tileFloor = null;
+    store.set('eft.lastMap', mapId);
     dom.loading.classList.remove('hidden');
     dom.stage.innerHTML = '';
     dom.markers.innerHTML = '';
@@ -719,15 +727,14 @@
       const row = document.createElement('div');
       row.className = 'history-item' + (h.name === S.lastShotName ? ' active' : '');
       const time = (h.timeText || '').slice(11) || '--:--';
-      const mapName = h.mapName || '未识别';
       const coord = h.coords ? `${h.x.toFixed(0)}, ${h.y.toFixed(0)}, ${h.z.toFixed(0)}` : '无坐标数据';
       row.innerHTML = `<span class="hi-time">${esc(time)}</span><div class="hi-main">` +
-        `<div class="hi-map">${esc(mapName)} <span class="tiny">${esc(h.floor || '')}</span></div>` +
+        `<div class="hi-map">当前地图 <span class="tiny">${esc(h.floor || '')}</span></div>` +
         `<div class="hi-co">${esc(coord)}</div></div>`;
       row.onclick = () => {
         S.lastShotName = h.name;
-        if (h.coords && h.mapId) applyShot(h, { auto: true, fromHistory: true });
-        else if (h.mapId) selectMap(h.mapId, { manual: true });
+        if (h.coords) applyShot(h);
+        else toast('该截图没有坐标数据。', 'warn');
         renderHistory(S.boot?.history || lastHistory);
       };
       dom.historyList.appendChild(row);
@@ -736,54 +743,103 @@
 
   let lastHistory = [];
 
+  function headingFromShot(shot) {
+    const q = shot?.quat;
+    if (!q || q.length < 4) return 0;
+    const [qx, qy, qz, qw] = q;
+    const dx = 2 * (qx * qz + qw * qy);
+    const dz = 1 - 2 * (qx * qx + qy * qy);
+    const rad = ((S.map?.rotation || 0) * Math.PI) / 180;
+    const c = Math.cos(rad), s = Math.sin(rad);
+    const rx = dx * c - dz * s;
+    const rz = dx * s + dz * c;
+    return (Math.atan2(rx, rz) * 180 / Math.PI + 360) % 360;
+  }
+
+  function detectFloorLocal(point) {
+    if (!S.map) return 'Ground Level';
+    const base = S.map.floors[0].name;
+    for (const floor of S.map.floors.slice(1)) {
+      for (const ext of floor.extents || []) {
+        const [lo, hi] = ext.height || [-1e9, 1e9];
+        if (point.y < lo || point.y > hi) continue;
+        if (!ext.bounds || !ext.bounds.length) return floor.name;
+        for (const [a, b] of ext.bounds) {
+          if (point.x >= Math.min(a[0], b[0]) && point.x <= Math.max(a[0], b[0]) &&
+              point.z >= Math.min(a[1], b[1]) && point.z <= Math.max(a[1], b[1])) {
+            return floor.name;
+          }
+        }
+      }
+    }
+    return base;
+  }
+
+  // A screenshot only updates the player position on the CURRENT map.  Map
+  // switching is driven exclusively by the initial page load and log updates.
   function applyShot(shot, opts = {}) {
-    if (!shot) return;
-    if (!shot.mapId) {
-      toast('截图已记录，但日志中未找到对应地图。请确认日志目录正确。', 'warn', 6000);
-      return;
-    }
-    S.position = shot;
-    S.lastShotName = shot.name;
-    updatePositionPanel();
-    const cfg = S.mapById[shot.mapId];
-    if (!cfg) return;
-    if (S.map && S.map.id !== shot.mapId && !S.autoMap) {
-      toast(`检测到 ${shot.mapName || cfg.name}，但自动换图已关闭。可在截图记录中手动打开。`, 'warn', 4500);
-      return;
-    }
-    S.position = shot;
-    S.lastShotName = shot.name;
-    updatePositionPanel();
-    const targetFloor = S.autoFloor ? (shot.floor || cfg.floors[0].name) : null;
-    const shouldSwitchMap = !S.map || S.map.id !== shot.mapId;
-    if (shouldSwitchMap) {
-      selectMap(shot.mapId, { floor: targetFloor, fromShot: true }).then(() => {
-        S.position = shot;
-        updatePositionPanel();
-        positionMarkers();
-        if (shot.coords) focusWorld(shot.x, shot.z);
-      });
-      return;
-    }
-    if (S.autoFloor && targetFloor && floorBy(targetFloor) && targetFloor !== S.floor) {
+    if (!shot || !shot.coords || !S.map) return;
+    const detected = detectFloorLocal(shot);
+    const targetFloor = S.autoFloor ? detected : S.floor;
+    if (S.autoFloor && floorBy(targetFloor) && targetFloor !== S.floor) {
       applyFloor(targetFloor);
     }
+    S.position = {
+      ...shot,
+      mapId: S.map.id,
+      mapName: S.map.name,
+      floor: targetFloor || S.floor,
+      rotation: headingFromShot(shot)
+    };
+    S.lastShotName = shot.name;
+    updatePositionPanel();
     positionMarkers();
-    if (shot.coords) focusWorld(shot.x, shot.z);
+    focusWorld(shot.x, shot.z);
+    // Only delete after the position is on screen.  If the page is not open,
+    // the map has not loaded, or the file has no coordinates, the file stays.
+    if (opts.allowDelete && S.autoDeleteScreenshots && shot.name && !shot._deleteAck) {
+      shot._deleteAck = true;
+      api('/api/screenshots/ack', {
+        method: 'POST',
+        body: JSON.stringify({ name: shot.name })
+      }).then(r => {
+        if (r.deleted) {
+          toast('位置已识别，截图已自动删除', '', 2600);
+        } else if (r.reason && !['disabled', 'not_recognised', 'outside_screenshots'].includes(r.reason)) {
+          toast('位置已识别，但截图自动删除失败：' + r.reason, 'warn', 6000);
+        }
+      }).catch(() => { shot._deleteAck = false; });
+    }
   }
 
   // ------------------------------------------------------------- state poll
+  function handleLogUpdate(log, watcher) {
+    const previousLogMap = S.logMapId;
+    updateLogStatus(log, watcher);
+    if (S.autoMap && log?.mapId && log.mapId !== previousLogMap) {
+      const target = S.mapById[log.mapId];
+      if (target) {
+        S.position = null;
+        updatePositionPanel();
+        toast(`日志更新 · 自动切换到 ${target.name}`, '', 3600);
+        return selectMap(log.mapId, { floor: null, fromLog: true });
+      }
+    }
+    return null;
+  }
+
   async function pollState() {
     try {
       const st = await api('/api/state');
-      updateLogStatus(st.log, st.watcher);
+      const mapSwitch = handleLogUpdate(st.log, st.watcher);
       if (st.seq !== S.lastSeq && st.latest) {
         S.lastSeq = st.seq;
         S.boot.history = st.history || S.boot.history;
         renderHistory(st.history || S.boot.history);
+        if (mapSwitch) await mapSwitch;
         const latest = st.latest;
-        toast(`新截图 · ${latest.mapName || '未识别地图'}${latest.floor ? ' / ' + (floorBy(latest.floor)?.nameCn || latest.floor) : ''}`, '', 3600);
-        applyShot(latest, { auto: true });
+        toast(latest.coords ? '新截图 · 当前位置已更新' : '新截图 · 文件名中没有坐标', latest.coords ? '' : 'warn', 3200);
+        applyShot(latest, { allowDelete: true });
       } else if (st.latest) {
         // keep history fresh when the watcher trims its list
         S.boot.history = st.history || S.boot.history;
@@ -802,13 +858,18 @@
       if (log.staleSeconds != null && log.staleSeconds > 3600) {
         dom.logDot.className = 'dot warn';
       }
-      if (S.logMapId !== log.mapId) {
-        S.logMapId = log.mapId;
+      const newLogMap = log.mapId || null;
+      if (S.logMapId !== newLogMap) {
+        S.logMapId = newLogMap;
         renderMapList();
       }
     } else {
       dom.logDot.className = 'dot warn';
       dom.logStatus.textContent = '日志：' + (log?.error || '未找到记录');
+      if (S.logMapId !== null) {
+        S.logMapId = null;
+        renderMapList();
+      }
     }
     if (watcher?.error) {
       dom.watcherDot.className = 'dot err';
@@ -1096,11 +1157,195 @@
   $('#rescanBtn').onclick = async () => {
     try {
       const d = await api('/api/rescan-logs', { method: 'POST', body: '{}' });
-      updateLogStatus(d.log, { count: S.boot?.watcher?.count });
+      const switched = handleLogUpdate(d.log, { count: S.boot?.watcher?.count });
+      if (switched) await switched;
       toast(`日志已重扫 · ${d.events} 个定位事件`);
       renderMapList();
     } catch (e) { toast('重扫失败：' + e.message, 'err'); }
   };
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n >= 1024 ** 3) return (n / 1024 ** 3).toFixed(2) + ' GB';
+    if (n >= 1024 ** 2) return (n / 1024 ** 2).toFixed(1) + ' MB';
+    if (n >= 1024) return (n / 1024).toFixed(0) + ' KB';
+    return n + ' B';
+  }
+
+  function renderCleanup(cleanup) {
+    const s = cleanup?.screenshots || { count: 0, bytes: 0 };
+    const l = cleanup?.logs || { count: 0, sessions: 0, bytes: 0 };
+    dom.cleanupShotsInfo.textContent = `${s.count} 个文件 · ${fmtBytes(s.bytes)}`;
+    dom.cleanupLogsInfo.textContent = `${l.sessions || 0} 个战局日志 · ${fmtBytes(l.bytes)}`;
+    dom.cleanShotsBtn.disabled = !s.count;
+    dom.cleanLogsBtn.disabled = !l.count;
+  }
+
+  async function refreshCleanup() {
+    try {
+      const d = await api('/api/cleanup');
+      renderCleanup(d.cleanup);
+      return d;
+    } catch { return null; }
+  }
+
+  async function openSettings() {
+    try {
+      const d = await api('/api/settings');
+      dom.settingsShots.value = d.paths.screenshots || '';
+      dom.settingsLogs.value = d.paths.logs || '';
+      dom.settingsShotsInfo.textContent = d.exists.screenshots
+        ? `目录存在 · 当前 ${d.screenshotCount} 张截图`
+        : '目录不存在，请检查路径';
+      dom.settingsShotsInfo.className = 'setting-info ' + (d.exists.screenshots ? 'ok' : 'err');
+      const scan = d.logScan || {};
+      const logText = d.exists.logs
+        ? `目录存在 · ${scan.folders || 0} 个战局日志 · 最近 ${scan.latestAt || '无'} · 已读取 ${d.logEvents} 条事件${d.logError ? ' · ' + d.logError : ''}`
+        : '目录不存在，请检查路径';
+      dom.settingsLogsInfo.textContent = logText;
+      dom.settingsLogsInfo.className = 'setting-info ' + (d.exists.logs && !d.logError ? 'ok' : 'err');
+      dom.autoDeleteToggle.checked = !!d.autoDeleteScreenshots;
+      renderCleanup(d.cleanup);
+      dom.saveSettings.disabled = false;
+      dom.settings.classList.remove('hidden');
+      setTimeout(() => dom.settingsShots.focus(), 80);
+    } catch (e) {
+      toast('读取设置失败：' + e.message, 'err', 5000);
+    }
+  }
+
+  async function saveSettings() {
+    const shots = dom.settingsShots.value.trim();
+    const logs = dom.settingsLogs.value.trim();
+    if (!shots || !logs) {
+      toast('截图目录和日志目录都不能为空。', 'warn');
+      return;
+    }
+    dom.saveSettings.disabled = true;
+    dom.saveSettings.textContent = '正在保存…';
+    try {
+      const d = await api('/api/settings', {
+        method: 'POST',
+        body: JSON.stringify({
+          screenshots_dir: shots,
+          logs_dir: logs,
+          auto_delete_screenshots: dom.autoDeleteToggle.checked
+        })
+      });
+      S.autoDeleteScreenshots = !!d.autoDeleteScreenshots;
+      if (S.boot) S.boot.paths = { screenshots: d.paths.screenshots, logs: d.paths.logs };
+      dom.pathNote.textContent = `截图 ${d.paths.screenshots}\n日志 ${d.paths.logs} (只读)`;
+      S.lastSeq = d.watcher?.seq ?? S.lastSeq;
+      S.boot ||= {};
+      S.boot.history = [];
+      try {
+        const st = await api('/api/state');
+        S.boot.history = st.history || [];
+        S.lastSeq = st.seq;
+        renderHistory(S.boot.history);
+        const switched = handleLogUpdate(st.log, st.watcher);
+        if (switched) await switched;
+      } catch {}
+      renderCleanup(d.cleanup);
+      dom.settings.classList.add('hidden');
+      const warn = d.exists?.screenshots && d.exists?.logs ? '' : '（目录暂不可用）';
+      toast(`设置已保存${warn} · 截图 ${d.screenshotCount ?? 0} 张 · 日志 ${d.logEvents ?? 0} 条`);
+      setTimeout(pollState, 900);
+    } catch (e) {
+      toast('保存失败：' + e.message, 'err', 7000);
+    } finally {
+      dom.saveSettings.disabled = false;
+      dom.saveSettings.textContent = '保存并重连';
+    }
+  }
+
+  async function deleteAllScreenshots() {
+    const d = await refreshCleanup();
+    if (!d) return;
+    const n = d.cleanup.screenshots.count;
+    if (!n) { toast('没有可删除的截图。'); return; }
+    if (!confirm(`确定永久删除截图目录中的 ${n} 个截图文件？\n\n${d.paths.screenshots}\n\n此操作不可恢复。`)) return;
+    dom.cleanShotsBtn.disabled = true;
+    try {
+      const r = await api('/api/cleanup/screenshots', {
+        method: 'POST', body: JSON.stringify({ confirm: true })
+      });
+      const st = await api('/api/state');
+      S.boot.history = st.history || [];
+      S.lastSeq = st.seq;
+      renderHistory(S.boot.history);
+      await refreshCleanup();
+      const failText = r.failed.slice(0, 2).map(f => `${f.name}: ${f.error}`).join('；');
+      toast(`已删除 ${r.deleted} 个截图${r.failed.length ? `，${r.failed.length} 个失败：${failText}` : ''}。`,
+        r.failed.length ? 'warn' : '', r.failed.length ? 9000 : 4200);
+    } catch (e) {
+      toast('删除截图失败：' + e.message, 'err', 5000);
+    } finally {
+      await refreshCleanup();
+    }
+  }
+
+  async function deleteAllLogs() {
+    const d = await refreshCleanup();
+    if (!d) return;
+    const n = d.cleanup.logs.count;
+    if (!n) { toast('没有可删除的日志。'); return; }
+    if (!confirm(`确定永久删除 ${d.cleanup.logs.sessions} 个战局日志文件夹（共 ${fmtBytes(d.cleanup.logs.bytes)}）？\n\n${d.paths.logs}\n\n此操作不可恢复。`)) return;
+    dom.cleanLogsBtn.disabled = true;
+    try {
+      const r = await api('/api/cleanup/logs', {
+        method: 'POST', body: JSON.stringify({ confirm: true })
+      });
+      try {
+        const st = await api('/api/state');
+        updateLogStatus(st.log, st.watcher);
+      } catch {}
+      await refreshCleanup();
+      const failText = r.failed.slice(0, 2).map(f => `${f.name}: ${f.error}`).join('；');
+      toast(`已删除 ${r.deleted} 个日志${r.failed.length ? `，${r.failed.length} 个失败：${failText}` : ''}。`,
+        r.failed.length ? 'warn' : '', r.failed.length ? 9000 : 4200);
+    } catch (e) {
+      toast('删除日志失败：' + e.message, 'err', 5000);
+    } finally {
+      await refreshCleanup();
+    }
+  }
+
+  dom.cleanShotsBtn.onclick = deleteAllScreenshots;
+  dom.cleanLogsBtn.onclick = deleteAllLogs;
+
+  dom.discoverBtn.onclick = async () => {
+    dom.discoverBtn.disabled = true;
+    dom.discoverInfo.textContent = '正在扫描常见安装位置…';
+    dom.discoverInfo.className = 'setting-info';
+    try {
+      const d = await api('/api/discover-paths');
+      if (d.best?.screenshots) dom.settingsShots.value = d.best.screenshots;
+      if (d.best?.logs) dom.settingsLogs.value = d.best.logs;
+      const log = d.logs?.[0];
+      dom.discoverInfo.textContent = d.best?.logs
+        ? `检测到 ${d.logs.length} 个日志目录，最佳：${log.folders} 个战局 · ${log.latestAt || '无日期'}`
+        : '未自动找到 EFT 日志目录，请手动填写';
+      dom.discoverInfo.className = 'setting-info ' + (d.best?.logs ? 'ok' : 'err');
+      if (d.best?.screenshots) dom.settingsShotsInfo.textContent = '已填入检测到的截图目录，保存后生效';
+      if (d.best?.logs) dom.settingsLogsInfo.textContent = '已填入检测到的日志目录，保存后生效';
+      toast(d.best?.logs ? '路径已检测，请确认后点击保存。' : '未找到日志路径，请手动选择。',
+        d.best?.logs ? '' : 'warn', 5000);
+    } catch (e) {
+      dom.discoverInfo.textContent = '检测失败：' + e.message;
+      dom.discoverInfo.className = 'setting-info err';
+    } finally {
+      dom.discoverBtn.disabled = false;
+    }
+  };
+
+  $('#settingsBtn').onclick = openSettings;
+  $('#closeSettings').onclick = () => dom.settings.classList.add('hidden');
+  $('#cancelSettings').onclick = () => dom.settings.classList.add('hidden');
+  dom.settings.onclick = (e) => { if (e.target === dom.settings) dom.settings.classList.add('hidden'); };
+  dom.saveSettings.onclick = saveSettings;
+  dom.settingsShots.onkeydown = (e) => { if (e.key === 'Enter') saveSettings(); };
+  dom.settingsLogs.onkeydown = (e) => { if (e.key === 'Enter') saveSettings(); };
+
   $('#helpBtn').onclick = () => dom.help.classList.remove('hidden');
   $('#closeHelp').onclick = () => dom.help.classList.add('hidden');
   dom.help.onclick = (e) => { if (e.target === dom.help) dom.help.classList.add('hidden'); };
@@ -1135,11 +1380,15 @@
       $('#undoBtn').click();
       return;
     }
+    if (ev.ctrlKey && ev.key === ',') { ev.preventDefault(); openSettings(); return; }
     if (ev.key === '1') setTool('pen');
     if (ev.key === '2') setTool('eraser');
     if (ev.key === '3') setTool('pan');
     if (ev.key.toLowerCase() === 'f') fitMap();
-    if (ev.key === 'Escape') dom.help.classList.add('hidden');
+    if (ev.key === 'Escape') {
+      dom.help.classList.add('hidden');
+      dom.settings.classList.add('hidden');
+    }
   });
 
   // resize
@@ -1172,6 +1421,7 @@
     S.labels = S.boot.labels || {};
     S.lastSeq = S.boot.watcher?.seq || 0;
     S.logMapId = S.boot.log?.mapId || null;
+    S.autoDeleteScreenshots = !!S.boot.autoDeleteScreenshots;
     S.dataset = S.boot.dataset || null;
     if (S.boot.positionTtl) S.positionTtl = S.boot.positionTtl;
     $('#mapCount').textContent = S.dataset?.complete
@@ -1188,14 +1438,19 @@
     syncToggles();
 
     const latest = S.boot.latest;
-    const initialMap = latest?.mapId || S.boot.log?.mapId || S.maps[0]?.id;
-    if (latest?.coords) S.position = latest;
-    await selectMap(initialMap, {
-      floor: latest?.floor,
-      manual: true
-    });
-    if (latest?.coords) { S.position = latest; updatePositionPanel(); setTimeout(() => focusWorld(latest.x, latest.z), 60); }
-    if (S.showTeam && latest?.coords) publishPosition();
+    const lastMap = store.get('eft.lastMap', null);
+    const initialMap = (S.autoMap && S.boot.log?.mapId && S.mapById[S.boot.log.mapId])
+      ? S.boot.log.mapId
+      : (lastMap && S.mapById[lastMap] ? lastMap : S.maps[0]?.id);
+    await selectMap(initialMap, { manual: true });
+    // Do not restore an old screenshot position on page load: local raids have
+    // no log binding, so the first position appears with the next new screenshot.
+    S.position = null;
+    updatePositionPanel();
+    if (latest?.coords && latest.mapId === initialMap) {
+      // Legacy history only: older versions stored a log-resolved map id.
+      applyShot(latest);
+    }
 
     setInterval(pollState, 1200);
     setInterval(pollPositions, 3000);
