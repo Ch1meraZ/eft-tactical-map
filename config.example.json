@@ -6,5 +6,6 @@
   "screenshot_poll_seconds": 0.8,
   "position_ttl_seconds": 75,
   "max_history": 40,
-  "auto_delete_screenshots": false
+  "auto_delete_screenshots": false,
+  "setup_completed": true
 }

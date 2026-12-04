@@ -26,6 +26,7 @@ import shutil
 import stat
 import socket
 import sqlite3
+import subprocess
 import sys
 import threading
 import time
@@ -52,6 +53,7 @@ DEFAULT_CONFIG = {
     "position_ttl_seconds": 75,
     "max_history": 40,
     "auto_delete_screenshots": False,
+    "setup_completed": True,
 }
 
 EXPECTED_MAPS = {
@@ -169,6 +171,11 @@ def load_dataset() -> dict:
             "缺少地图数据 data/maps.json。请先运行: python tools/build_data.py"
         )
     data = json.loads(path.read_text(encoding="utf-8"))
+    switches_path = DATA_DIR / "switches.json"
+    data["switches"] = (
+        json.loads(switches_path.read_text(encoding="utf-8")).get("maps", {})
+        if switches_path.exists() else {}
+    )
     data.setdefault("aliases", ALIASES_DEFAULT)
     evidence_path = DATA_DIR / "floor_evidence.json"
     data["_evidence"] = (
@@ -507,6 +514,8 @@ class App:
                 CREATE TABLE IF NOT EXISTS drawings (
                     id TEXT PRIMARY KEY, map_id TEXT NOT NULL, floor TEXT NOT NULL,
                     author TEXT NOT NULL, color TEXT NOT NULL, width REAL NOT NULL,
+                    type TEXT NOT NULL DEFAULT 'stroke',
+                    opacity REAL NOT NULL DEFAULT 1.0,
                     points TEXT NOT NULL, created_at INTEGER NOT NULL,
                     updated_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0
                 );
@@ -523,6 +532,11 @@ class App:
                 CREATE INDEX IF NOT EXISTS idx_pos_player ON positions(player_id);
                 """
             )
+            columns = {row[1] for row in con.execute("PRAGMA table_info(drawings)")}
+            if "type" not in columns:
+                con.execute("ALTER TABLE drawings ADD COLUMN type TEXT NOT NULL DEFAULT 'stroke'")
+            if "opacity" not in columns:
+                con.execute("ALTER TABLE drawings ADD COLUMN opacity REAL NOT NULL DEFAULT 1.0")
 
     # -------------------------------------------------------------- helpers
     def map_name(self, map_id):
@@ -563,6 +577,7 @@ class App:
             "position_ttl_seconds": self.cfg.get("position_ttl_seconds", 75),
             "max_history": self.cfg.get("max_history", 40),
             "auto_delete_screenshots": bool(self.cfg.get("auto_delete_screenshots", False)),
+            "setup_completed": bool(self.cfg.get("setup_completed", True)),
         }
         tmp = CONFIG_PATH.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -589,6 +604,27 @@ class App:
     def discover_paths(self):
         return discover_paths(self.cfg)
 
+    def check_path(self, value: str) -> dict:
+        value = os.path.expandvars(os.path.expanduser(str(value or "").strip().strip('"')))
+        path = Path(os.path.abspath(value)) if value else None
+        if not path or not path.is_dir():
+            return {"ok": True, "exists": False, "isDir": False,
+                    "path": value, "screenshots": 0, "logFolders": 0}
+        shots = 0
+        try:
+            shots = len([p for p in path.iterdir()
+                         if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg")])
+        except OSError:
+            pass
+        logs = 0
+        try:
+            logs = len([p for p in path.iterdir()
+                        if p.is_dir() and p.name.startswith("log_")])
+        except OSError:
+            pass
+        return {"ok": True, "exists": True, "isDir": True,
+                "path": str(path), "screenshots": shots, "logFolders": logs}
+
     def settings_payload(self) -> dict:
         with self.lock:
             w = self.watcher
@@ -614,6 +650,7 @@ class App:
                 "logError": self.logs.error,
                 "logScan": self._log_scan_info(),
                 "autoDeleteScreenshots": bool(self.cfg.get("auto_delete_screenshots", False)),
+                "setupCompleted": bool(self.cfg.get("setup_completed", True)),
                 "cleanup": self._cleanup_summary(),
                 "watcher": {
                     "seq": w.seq,
@@ -622,6 +659,28 @@ class App:
                 },
                 "configPath": str(CONFIG_PATH),
             }
+
+    def setup_payload(self) -> dict:
+        defaults = {
+            "screenshots": default_screenshot_dir(),
+            "logs": default_logs_dir(self.cfg),
+        }
+        return {
+            "ok": True,
+            "completed": bool(self.cfg.get("setup_completed", True)),
+            "defaults": defaults,
+            "current": {
+                "screenshots": self.cfg.get("screenshots_dir", ""),
+                "logs": self.cfg.get("logs_dir", ""),
+            },
+        }
+
+    def complete_setup(self, body: dict) -> dict:
+        body = dict(body)
+        body["setup_completed"] = True
+        payload = self.update_settings(body)
+        payload["setupCompleted"] = True
+        return payload
 
     def update_settings(self, body: dict) -> dict:
         shots = self._normalize_dir(
@@ -637,11 +696,14 @@ class App:
         old_logs = os.path.normpath(self.cfg["logs_dir"])
         shots_changed = shots != old_shots
         logs_changed = logs != old_logs
+        setup_completed = bool(body.get("setup_completed",
+                                        self.cfg.get("setup_completed", True)))
         new_logs = LogIndex(logs, self.data.get("aliases", ALIASES_DEFAULT)) if logs_changed else None
         with self.lock:
             old_watcher = self.watcher
             old_seq = old_watcher.seq
             self.cfg["auto_delete_screenshots"] = auto_delete
+            self.cfg["setup_completed"] = setup_completed
             if shots_changed:
                 old_watcher.stop()
                 old_watcher.join(timeout=2.5)
@@ -838,10 +900,12 @@ class App:
             "clientId": self.client_id,
             "serverTime": time.time(),
             "autoDeleteScreenshots": bool(self.cfg.get("auto_delete_screenshots", False)),
+            "setupCompleted": bool(self.cfg.get("setup_completed", True)),
             "version": self.data.get("version", {}),
             "dataset": self.data.get("_health"),
             "maps": self.data["maps"],
             "extracts": self.data["extracts"],
+            "switches": self.data.get("switches", {}),
             "labels": self.data.get("labels", {}),
             "aliases": self.data.get("aliases", {}),
             "paths": {
@@ -910,12 +974,32 @@ class App:
     def get_drawings(self, map_id: str, floor: str):
         with self.db() as con:
             rows = con.execute(
-                "SELECT id,map_id,floor,author,color,width,points,created_at,updated_at "
+                "SELECT id,map_id,floor,author,color,width,type,opacity,points,created_at,updated_at "
                 "FROM drawings WHERE map_id=? AND floor=? AND deleted=0 "
                 "ORDER BY created_at ASC", (map_id, floor)).fetchall()
         out = []
         for r in rows:
             d = dict(r)
+            d["type"] = d.get("type") or "stroke"
+            d["opacity"] = float(d.get("opacity") if d.get("opacity") is not None else 1.0)
+            try:
+                d["points"] = json.loads(d["points"])
+            except Exception:
+                d["points"] = []
+            out.append(d)
+        return out
+
+    def get_all_drawings(self):
+        with self.db() as con:
+            rows = con.execute(
+                "SELECT id,map_id,floor,author,color,width,type,opacity,points,created_at,updated_at "
+                "FROM drawings WHERE deleted=0 ORDER BY map_id,floor,created_at ASC"
+            ).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["type"] = d.get("type") or "stroke"
+            d["opacity"] = float(d.get("opacity") if d.get("opacity") is not None else 1.0)
             try:
                 d["points"] = json.loads(d["points"])
             except Exception:
@@ -932,31 +1016,46 @@ class App:
         strokes = body.get("strokes") or []
         deleted = body.get("deletedIds") or []
         now = int(time.time() * 1000)
+        allowed_types = {"stroke", "rect", "ellipse", "pin"}
         with self.db() as con:
             for sid in deleted:
                 con.execute("UPDATE drawings SET deleted=1, updated_at=? WHERE id=? AND author=?",
                             (now, str(sid), author))
             for s in strokes[-500:]:
                 sid = str(s.get("id") or uuid.uuid4())
+                kind = str(s.get("type") or "stroke")
+                if kind not in allowed_types:
+                    kind = "stroke"
+                min_points = 1 if kind == "pin" else 2
                 points = s.get("points") or []
-                if len(points) < 2 or len(points) > 20000:
+                if len(points) < min_points or len(points) > 20000:
                     continue
                 clean = []
                 for p in points:
                     if isinstance(p, (list, tuple)) and len(p) >= 2:
                         clean.append([round(float(p[0]), 2), round(float(p[1]), 2)])
-                if len(clean) < 2:
+                if len(clean) < min_points:
                     continue
+                if kind != "pin":
+                    clean = clean[:2] if kind in ("rect", "ellipse") else clean
                 color = str(s.get("color") or "#ffb347")[:32]
                 width = max(1.0, min(40.0, float(s.get("width") or 3)))
+                opacity = max(0.1, min(1.0, float(s.get("opacity") if s.get("opacity") is not None else 1.0)))
                 con.execute(
-                    "INSERT INTO drawings(id,map_id,floor,author,color,width,points,created_at,updated_at,deleted) "
-                    "VALUES(?,?,?,?,?,?,?,?,?,0) "
+                    "INSERT INTO drawings(id,map_id,floor,author,color,width,type,opacity,points,created_at,updated_at,deleted) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,0) "
                     "ON CONFLICT(id) DO UPDATE SET color=excluded.color,width=excluded.width,"
-                    "points=excluded.points,updated_at=excluded.updated_at,deleted=0",
-                    (sid, map_id, floor, author, color, width, json.dumps(clean),
+                    "type=excluded.type,opacity=excluded.opacity,points=excluded.points,"
+                    "updated_at=excluded.updated_at,deleted=0",
+                    (sid, map_id, floor, author, color, width, kind, opacity, json.dumps(clean),
                      int(s.get("createdAt") or now), now))
         return {"ok": True, "count": len(strokes), "deleted": len(deleted)}
+
+    def clear_client_data(self):
+        with self.db() as con:
+            drawings = con.execute("DELETE FROM drawings").rowcount
+            positions = con.execute("DELETE FROM positions").rowcount
+        return {"ok": True, "drawings": drawings, "positions": positions}
 
     def clear_drawings(self, map_id: str, floor: str, author: str | None):
         if not map_id:
@@ -1001,7 +1100,7 @@ class App:
         now = int(time.time() * 1000)
         ttl = int(body.get("ttl") or self.cfg["position_ttl_seconds"])
         ttl = max(15, min(600, ttl))
-        nickname = str(body.get("nickname") or "干员")[:32]
+        nickname = str(body.get("nickname") or "玩家")[:32]
         color = str(body.get("color") or "#ffb347")[:32]
         heading = float(body.get("heading") or 0)
         x, y, z = float(body["x"]), float(body["y"]), float(body["z"])
@@ -1125,7 +1224,7 @@ class Handler(BaseHTTPRequestHandler):
             target = (WEB_DIR / rel).resolve()
             if not str(target).startswith(str(WEB_DIR.resolve())):
                 return self._send_json({"ok": False, "error": "forbidden"}, 403)
-            return self._send_file(target, cache=True)
+            return self._send_file(target, cache=False)
         if path.startswith("/data/"):
             rel = path[len("/data/"):]
             target = (DATA_DIR / rel).resolve()
@@ -1149,14 +1248,19 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/maps":
             return self._send_json({"ok": True, "maps": app.data["maps"],
                                     "extracts": app.data["extracts"],
+                                    "switches": app.data.get("switches", {}),
                                     "labels": app.data.get("labels", {}),
                                     "version": app.data.get("version", {})})
         if path == "/api/settings":
             return self._send_json(app.settings_payload())
+        if path == "/api/setup":
+            return self._send_json(app.setup_payload())
         if path == "/api/cleanup":
             return self._send_json(app.cleanup_summary())
         if path == "/api/discover-paths":
             return self._send_json(app.discover_paths())
+        if path == "/api/check-path":
+            return self._send_json(app.check_path((q.get("path") or [""])[0]))
         if path == "/api/positions":
             map_id = (q.get("map_id") or q.get("mapId") or [""])[0]
             if not map_id:
@@ -1169,6 +1273,8 @@ class Handler(BaseHTTPRequestHandler):
             if not map_id:
                 raise ValueError("map_id required")
             return self._send_json({"ok": True, "drawings": app.get_drawings(map_id, floor)})
+        if path == "/api/drawings/all":
+            return self._send_json({"ok": True, "drawings": app.get_all_drawings()})
         if path in ("/api/health", "/api/version"):
             return self._send_json({
                 "ok": True, "service": "tarkov-tactical-map",
@@ -1191,6 +1297,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json(app.set_position(body))
         if path == "/api/settings":
             return self._send_json(app.update_settings(body))
+        if path == "/api/setup":
+            return self._send_json(app.complete_setup(body))
+        if path == "/api/pick-folder":
+            remote = self.client_address[0] if self.client_address else ""
+            if remote not in ("127.0.0.1", "::1", "localhost"):
+                return self._send_json(
+                    {"ok": False, "error": "远程访问不能浏览主机文件夹"}, 403)
+            folder = pick_folder_dialog(
+                str(body.get("initial") or ""),
+                str(body.get("title") or "选择文件夹"))
+            return self._send_json({"ok": True, "path": folder, "cancelled": not bool(folder)})
         if path == "/api/cleanup/screenshots":
             if body.get("confirm") is not True:
                 raise ValueError("confirm=true required")
@@ -1212,6 +1329,8 @@ class Handler(BaseHTTPRequestHandler):
                 body.get("mapId") or body.get("map_id"),
                 body.get("floor") or "Ground Level",
                 body.get("author")))
+        if path == "/api/client-data/clear":
+            return self._send_json(app.clear_client_data())
         if path == "/api/rescan-logs":
             app.logs.scan(force=True)
             return self._send_json({"ok": True, "events": len(app.logs.events),
@@ -1351,6 +1470,75 @@ def discover_paths(cfg: dict):
     }
 
 
+def _documents_dir() -> Path:
+    """Return the Windows Documents known-folder, including redirected folders."""
+    candidates = []
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as key:
+            value = str(winreg.QueryValueEx(key, "Personal")[0])
+            candidates.append(Path(os.path.expandvars(value)))
+    except Exception:
+        pass
+    candidates.extend([
+        Path.home() / "Documents",
+        Path.home() / "OneDrive" / "Documents",
+    ])
+    for path in candidates:
+        if path.is_dir():
+            return path
+    return Path.home() / "Documents"
+
+
+def default_screenshot_dir() -> str:
+    docs = _documents_dir()
+    primary = docs / "Escape from Tarkov" / "Screenshots"
+    onedrive = Path.home() / "OneDrive" / "Documents" / "Escape from Tarkov" / "Screenshots"
+    for path in (primary, onedrive):
+        if path.is_dir():
+            return str(path)
+    return str(primary)
+
+
+def default_logs_dir(cfg: dict) -> str:
+    try:
+        result = discover_paths(cfg)
+        best = result.get("best", {}).get("logs")
+        if best:
+            return best
+    except Exception:
+        pass
+    return ""
+
+
+def pick_folder_dialog(initial: str, title: str) -> str:
+    """Open a native Windows folder dialog from the local server process."""
+    if os.name != "nt":
+        raise ValueError("文件夹选择器仅支持 Windows")
+    safe_initial = str(initial or "").replace("'", "''")
+    safe_title = str(title or "选择文件夹").replace("'", "''")
+    script = (
+        "Add-Type -AssemblyName System.Windows.Forms;"
+        "$d=New-Object System.Windows.Forms.FolderBrowserDialog;"
+        "$d.Description='" + safe_title + "';"
+        "$d.ShowNewFolderButton=$true;"
+        "if('" + safe_initial + "' -and (Test-Path -LiteralPath '" + safe_initial + "')){"
+        "$d.SelectedPath='" + safe_initial + "'};"
+        "[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
+        "if($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK){"
+        "[Console]::WriteLine($d.SelectedPath)}"
+    )
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    proc = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-STA", "-Command", script],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        timeout=300, creationflags=flags)
+    if proc.returncode != 0:
+        raise ValueError((proc.stderr or "文件夹选择器启动失败").strip())
+    return (proc.stdout or "").strip()
+
+
 def choose_port(host: str, port: int):
     for p in range(port, port + 25):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -1363,10 +1551,29 @@ def choose_port(host: str, port: int):
     raise SystemExit(f"没有可用端口（{port}-{port + 24}）")
 
 
+def _watch_parent(pid: int):
+    """Exit if the desktop shell process disappears (prevents orphan servers)."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            handle = ctypes.windll.kernel32.OpenProcess(0x00100000, False, pid)
+            if not handle:
+                return
+            ctypes.windll.kernel32.WaitForSingleObject(handle, 0xFFFFFFFF)
+        else:
+            while True:
+                os.kill(pid, 0)
+                time.sleep(1.0)
+    except Exception:
+        return
+    os._exit(0)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Tarkov Tactical Map local server")
     parser.add_argument("--host", default=None)
     parser.add_argument("--port", type=int, default=None)
+    parser.add_argument("--parent-pid", type=int, default=0)
     parser.add_argument("--diagnose", action="store_true", help="打印环境与地图完整性后退出")
     parser.add_argument("--config", default=str(CONFIG_PATH))
     args = parser.parse_args()
@@ -1411,6 +1618,9 @@ def main():
     except OSError:
         pass
     print("  打开网页   : 双击「打开网页.bat」，或手动访问上面的本机地址")
+    if args.parent_pid:
+        threading.Thread(target=_watch_parent, args=(args.parent_pid,), daemon=True,
+                         name="parent-watchdog").start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

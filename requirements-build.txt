@@ -1,3 +1,0 @@
-# Runtime: Python 3.10+ standard library only.
-# Building/updating the offline map dataset also needs Pillow:
-Pillow>=10.0

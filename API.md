@@ -2,6 +2,8 @@
 
 本地服务默认地址：`http://127.0.0.1:8765`。所有接口返回 JSON，带 CORS 头，供未来网站、Discord Bot 或第二台设备接入。
 
+> 在线模式客户端使用的远程同步协议不在本文件中，见 [ONLINE_PROTOCOL.md](ONLINE_PROTOCOL.md)。本仓库暂不包含服务端实现。
+
 > 当前 API 为本地/局域网设计，**没有账号与鉴权**。若要暴露到公网，请在 Nginx/Caddy 反向代理层增加登录、HTTPS 和速率限制。
 
 ---
@@ -43,6 +45,9 @@
   ],
   "extracts": { "customs": [{ "type": "extract", "name": "Crossroads", "nameCn": "十字路口", "faction": "pmc",
                               "x": -336.33, "y": 2.19, "z": -86.39, "floor": "Ground Level" }] },
+  "switches": { "customs": [{ "id": "customs-zb013-power", "name": "ZB-013 Power Switch", "nameCn": "ZB-013 电源开关",
+                               "x": 352.23, "y": 2.61, "z": -40.80, "floor": "Ground Level",
+                               "extracts": [{ "name": "ZB-1013", "floor": "Underground" }] }] },
   "labels": { "customs": [{ "text": "Dorms", "x": 200, "z": 200 }] },
   "log": { "available": true, "mapId": "customs", "mapName": "海关", "at": "2026-11-29 21:00:00" },
   "watcher": { "seq": 3, "count": 699, "error": "" },
@@ -62,7 +67,7 @@
 
 ### `GET /api/maps`
 
-返回 `{ ok, maps, extracts, labels, version }`。
+返回 `{ ok, maps, extracts, switches, labels, version }`。
 
 ### `GET /api/health`
 
@@ -73,6 +78,44 @@
 ### `POST /api/rescan-logs`
 
 重新扫描只读日志，立即返回最新日志地图。
+
+### `GET /api/setup`
+
+返回首次设置状态和默认路径：
+
+```json
+{
+  "ok": true,
+  "completed": false,
+  "defaults": {
+    "screenshots": "C:\\Users\\...\\Documents\\Escape from Tarkov\\Screenshots",
+    "logs": "F:\\...\\Logs"
+  },
+  "current": { "screenshots": "", "logs": "" }
+}
+```
+
+### `POST /api/setup`
+
+完成首次设置，校验目录、保存配置并设置 `setup_completed=true`：
+
+```json
+{ "screenshots_dir": "...", "logs_dir": "..." }
+```
+
+### `POST /api/pick-folder`
+
+仅接受本机回环地址请求；在主机上打开 Windows 原生文件夹选择器。
+
+```json
+{ "initial": "C:\\...", "title": "选择 EFT 截图目录" }
+```
+
+返回：`{ "ok": true, "path": "...", "cancelled": false }`。远程访问返回 403。
+
+### `GET /api/check-path?path=...`
+
+校验目录，返回截图数量和战局日志数量。
 
 ### `GET /api/settings`
 
@@ -216,15 +259,26 @@
 笔迹坐标使用**地图图片像素坐标** `(px, py)`，不是屏幕坐标，因此换分辨率、缩放、换设备后都能正确对齐。每条笔迹形如：
 
 ```json
-{ "id": "uuid", "author": "ink-xxx", "color": "#ffb347", "width": 3,
-  "points": [[594.72, 280.49], [613.16, 287.87]], "createdAt": 1795957210671 }
+{ "id": "uuid", "author": "ink-xxx", "type": "stroke", "color": "#ffb347", "width": 3,
+  "opacity": 1.0, "points": [[594.72, 280.49], [613.16, 287.87]], "createdAt": 1795957210671 }
 ```
+
+`type` 可为 `stroke`（自由画笔）、`rect`（矩形，两点）、`ellipse`（椭圆，两点外接矩形）、`pin`（图钉，一点）。`opacity` 为 0.1–1.0 的透明度。
 
 ### `GET /api/drawings?map_id=customs&floor=2nd%20Floor`
 
 ```json
 { "ok": true, "drawings": [ { "id": "...", "map_id": "customs", "floor": "2nd Floor",
-  "author": "ink-xxx", "color": "#ffb347", "width": 3.0, "points": [[594.72, 280.49]] } ] }
+  "author": "ink-xxx", "type": "stroke", "color": "#ffb347", "width": 3.0, "opacity": 1.0, "points": [[594.72, 280.49]] } ] }
+```
+
+### `GET /api/drawings/all`
+
+返回本机 SQLite 中所有地图/楼层的图形和标点，供在线模式重连时全量回传。
+
+```json
+{ "ok": true, "drawings": [ { "id": "...", "map_id": "customs", "floor": "2nd Floor",
+  "type": "pin", "color": "#ffb347", "width": 3, "points": [[594.72, 280.49]] } ] }
 ```
 
 ### `POST /api/drawings/batch`
@@ -236,7 +290,7 @@
   "mapId": "customs",
   "floor": "2nd Floor",
   "author": "ink-xxx",
-  "strokes": [ { "id": "uuid", "color": "#ffb347", "width": 3, "points": [[594.7, 280.5], [613.2, 287.9]] } ],
+  "strokes": [ { "id": "uuid", "type": "rect", "color": "#ffb347", "width": 3, "opacity": 1.0, "points": [[594.7, 280.5], [613.2, 287.9]] } ],
   "deletedIds": ["old-stroke-id"]
 }
 ```
@@ -254,6 +308,14 @@
 ### `DELETE /api/drawings?id=...`
 
 软删除一条笔迹。
+
+### `POST /api/client-data/clear`
+
+删除本机全部图形/图钉和共享位置（供桌面版退出时选择“删除本地数据”使用）。
+
+```json
+{ "ok": true, "drawings": 12, "positions": 1 }
+```
 
 ---
 
