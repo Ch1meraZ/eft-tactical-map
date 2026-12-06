@@ -251,8 +251,7 @@ html.theme-glass .toggle.on .toggle-led {
 
 html.theme-glass .top-divider { background: rgba(255, 255, 255, .16); }
 html.theme-glass .icon-btn { border-radius: 10px; }
-html.theme-glass .icon-btn.active,
-html.theme-glass .theme-btn.active {
+html.theme-glass .icon-btn.active {
   color: #fff;
   border-color: rgba(255, 255, 255, .42);
   background: linear-gradient(145deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .08));

@@ -73,13 +73,6 @@
     showExtracts: store.get('eft.showExtracts', true),
     showLabels: store.get('eft.showLabels', false),
     showTeam: store.get('eft.showTeam', true),
-    theme: (() => {
-      try {
-        const q = new URLSearchParams(location.search).get('theme');
-        if (q === 'glass' || q === 'original') return q;
-      } catch {}
-      return store.get('eft.theme', 'glass');
-    })(),
     author: store.get('eft.author', null),
     playerId: store.get('eft.playerId', null),
     nickname: store.get('eft.nickname', '玩家'),
@@ -99,7 +92,6 @@
   if (S.nickname === '干员') { S.nickname = '玩家'; store.set('eft.nickname', S.nickname); }
   store.set('eft.onlineClientId', S.onlineClientId);
   if (S.mapMode !== 'online' && S.mapMode !== 'local') S.mapMode = 'local';
-  if (S.theme !== 'glass' && S.theme !== 'original') S.theme = 'glass';
   if (!/^#[0-9a-f]{6}$/i.test(S.penColor)) S.penColor = '#ffb347';
   if (!/^#[0-9a-f]{6}$/i.test(S.playerColor)) S.playerColor = '#ffb347';
 
@@ -126,7 +118,7 @@
     settings: $('#settingsModal'), settingsShots: $('#settingsShots'), settingsLogs: $('#settingsLogs'),
     settingsShotsInfo: $('#settingsShotsInfo'), settingsLogsInfo: $('#settingsLogsInfo'),
     saveSettings: $('#saveSettings'), autoDeleteToggle: $('#autoDeleteToggle'),
-    themeBtn: $('#themeBtn'), playerColorCustom: $('#playerColorCustom'),
+    playerColorCustom: $('#playerColorCustom'),
     brushColorCustom: $('#brushColorCustom'),
     playerColorPopover: $('#playerColorPopover'), playerColorPreview: $('#playerColorPreview'),
     playerColorHex: $('#playerColorHex'), playerColorClose: $('#playerColorClose'),
@@ -159,30 +151,6 @@
     dom.toast.className = 'toast' + (type ? ' ' + type : '');
     clearTimeout(toast._t);
     toast._t = setTimeout(() => dom.toast.classList.add('hidden'), ms);
-  }
-
-  function applyTheme() {
-    const glass = S.theme === 'glass';
-    document.documentElement.classList.toggle('theme-glass', glass);
-    if (dom.themeBtn) {
-      dom.themeBtn.classList.toggle('active', glass);
-      dom.themeBtn.title = glass
-        ? '当前：灰色液态玻璃 · 点击切回原版'
-        : '当前：原版 · 点击切换灰色液态玻璃';
-    }
-    clearTimeout(applyTheme._t);
-    applyTheme._t = setTimeout(() => {
-      resizeCanvas();
-      drawCanvas();
-      positionMarkers();
-    }, 80);
-  }
-
-  function toggleTheme() {
-    S.theme = S.theme === 'glass' ? 'original' : 'glass';
-    store.set('eft.theme', S.theme);
-    applyTheme();
-    toast(S.theme === 'glass' ? '已切换为灰色液态玻璃风格。' : '已切回原版风格。', '', 2200);
   }
 
   async function api(path, opts = {}) {
@@ -1927,7 +1895,6 @@
     setOnlineChecking('请输入新的服务器地址');
   };
   dom.assocClose.onclick = () => setAssociation(null);
-  dom.themeBtn.onclick = toggleTheme;
   dom.memoAddBtn.onclick = addMemo;
   dom.memoInput.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
@@ -2771,7 +2738,6 @@
   // --------------------------------------------------------------- boot
   async function boot() {
     setTool('pan');
-    applyTheme();
     resizeCanvas();
     try {
       S.boot = await api('/api/bootstrap');
