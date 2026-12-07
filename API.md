@@ -65,6 +65,34 @@
   "log": { "mapId": "woods" }, "watcher": { "count": 699 }, "serverTime": 1795958000.1 }
 ```
 
+### `GET /api/tasks`
+
+返回随包内置的 1.3.5+ 任务目录和日志识别出的当前任务 ID。前端启动时拉取一次；`/api/state` 的 `log.activeTaskIds` 用于运行中增量更新。
+
+```json
+{
+  "ok": true,
+  "meta": { "gameVersion": "1.3.5+", "taskCount": 506, "localized": "zh-CN" },
+  "tasks": {
+    "626bdcc3a371ee3a7a3514c5": {
+      "id": "626bdcc3a371ee3a7a3514c5",
+      "name": "任务名",
+      "minLevel": 1,
+      "maps": ["customs"],
+      "objectives": [
+        { "type": "visit", "desc": "目标需求", "optional": false,
+          "places": [{ "mapId": "customs", "floor": "Ground Level",
+                       "shape": "area", "center": [x, z], "points": [[x, z]] }] }
+      ]
+    }
+  },
+  "activeTaskIds": ["626bdcc3a371ee3a7a3514c5"],
+  "questEvents": 93
+}
+```
+
+日志来源为 `Logs/log_*/... push-notifications_*.log` 中的 `quest started/completed/failed` 通知；任务目录只包含静态详情，不包含玩家完成状态。
+
 ### `GET /api/maps`
 
 返回 `{ ok, maps, extracts, switches, labels, version }`。

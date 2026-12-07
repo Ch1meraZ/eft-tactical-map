@@ -79,6 +79,15 @@ LOG_SCENE_RE = re.compile(
     r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d+)\|.*?"
     r"scene preset path:maps/([A-Za-z0-9_]+?)_preset\.bundle"
 )
+LOG_QUEST_RE = re.compile(
+    r'"text"\s*:\s*"quest (started|completed|failed)"',
+    re.IGNORECASE,
+)
+LOG_QUEST_TEMPLATE_RE = re.compile(
+    r'"templateId"\s*:\s*"([0-9a-f]{24})',
+    re.IGNORECASE,
+)
+LOG_QUEST_DT_RE = re.compile(r'"dt"\s*:\s*(\d{9,13})')
 
 ALIASES_DEFAULT = {
     "customs": "customs",
@@ -183,6 +192,11 @@ def load_dataset() -> dict:
         if evidence_path.exists() else {}
     )
     data["_by_id"] = {m["id"]: m for m in data["maps"]}
+    tasks_path = DATA_DIR / "tasks.json"
+    if tasks_path.exists():
+        data["tasks"] = json.loads(tasks_path.read_text(encoding="utf-8"))
+    else:
+        data["tasks"] = {"meta": {"gameVersion": "", "taskCount": 0}, "tasks": {}}
     health = dataset_report(data)
     data["_health"] = health
     if not health["complete"]:
@@ -289,9 +303,12 @@ class LogIndex:
         self.root = Path(root)
         self.aliases = aliases
         self.events: list[dict] = []
+        self.quest_events: list[dict] = []
+        self.active_quest_ids: list[str] = []
         self.last_scan = 0.0
         self.error = ""
         self.file_cache: dict[str, tuple] = {}
+        self.quest_cache: dict[str, tuple] = {}
         self.scan(force=True)
 
     def _iter_application_logs(self):
@@ -303,6 +320,86 @@ class LogIndex:
             for f in folder.glob("*application*.log"):
                 if f.is_file():
                     yield f
+
+    def _iter_notification_logs(self):
+        if not self.root.exists():
+            return
+        for folder in self.root.iterdir():
+            if not folder.is_dir() or not folder.name.startswith("log_"):
+                continue
+            for f in folder.glob("*push-notifications*.log"):
+                if f.is_file():
+                    yield f
+
+    def _scan_quest_logs(self):
+        seen_paths = set()
+        for f in self._iter_notification_logs():
+            seen_paths.add(str(f))
+            try:
+                st = f.stat()
+            except OSError:
+                continue
+            stamp = (st.st_mtime_ns, st.st_size)
+            cached = self.quest_cache.get(str(f))
+            if cached and cached[0] == stamp:
+                continue
+            try:
+                text = f.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            parsed = []
+            for m in LOG_QUEST_RE.finditer(text):
+                # templateId follows the message text in the notification JSON
+                tail = text[m.end():m.end() + 5000]
+                tm = LOG_QUEST_TEMPLATE_RE.search(tail)
+                if not tm:
+                    continue
+                action = m.group(1).lower()
+                if action not in ("started", "completed", "failed"):
+                    continue
+                dtm = LOG_QUEST_DT_RE.search(tail)
+                when = None
+                if dtm:
+                    try:
+                        sec = int(dtm.group(1))
+                        if sec > 10_000_000_000:
+                            sec //= 1000
+                        when = dt.datetime.fromtimestamp(sec)
+                    except (ValueError, OSError):
+                        when = None
+                if when is None:
+                    when = dt.datetime.fromtimestamp(st.st_mtime)
+                parsed.append({
+                    "time": when,
+                    "taskId": tm.group(1).lower(),
+                    "action": action,
+                    "file": str(f),
+                })
+            self.quest_cache[str(f)] = (stamp, parsed)
+        for old in set(self.quest_cache) - seen_paths:
+            self.quest_cache.pop(old, None)
+        events = [ev for _, parsed in self.quest_cache.values() for ev in parsed]
+        events.sort(key=lambda e: e["time"])
+        seen, uniq = set(), []
+        for e in events:
+            key = (e["taskId"], e["action"], e["time"].strftime("%Y-%m-%d %H:%M:%S"))
+            if key in seen:
+                continue
+            seen.add(key)
+            uniq.append(e)
+        self.quest_events = uniq
+        active: list[str] = []
+        active_set = set()
+        for e in uniq:
+            tid = e["taskId"]
+            if e["action"] == "started":
+                if tid not in active_set:
+                    active_set.add(tid)
+                    active.append(tid)
+            else:
+                active_set.discard(tid)
+                active = [x for x in active if x != tid]
+        self.active_quest_ids = active
 
     def scan(self, force=False):
         now = time.time()
@@ -335,6 +432,10 @@ class LogIndex:
                 self.file_cache.pop(old, None)
         except OSError as exc:
             self.error = str(exc)
+        try:
+            self._scan_quest_logs()
+        except OSError as exc:
+            self.error = self.error or str(exc)
         events = [ev for _, parsed in self.file_cache.values() for ev in parsed]
         events.sort(key=lambda e: e["time"])
         # de-duplicate exact duplicate lines from rotated log files
@@ -872,11 +973,20 @@ class App:
         print(f"[shot] {event.get('timeText')} map={event.get('mapId')} "
               f"floor={event.get('floor')} pos={event.get('x')},{event.get('y')},{event.get('z')}")
 
+    def known_active_tasks(self) -> list[str]:
+        catalog = self.data.get("tasks", {}).get("tasks", {})
+        return [tid for tid in self.logs.active_quest_ids if tid in catalog]
+
     def log_state(self):
         latest = self.logs.latest()
+        quest_info = {
+            "activeTaskIds": self.known_active_tasks(),
+            "questEvents": len(self.logs.quest_events),
+        }
         if not latest:
             return {"available": False, "error": self.logs.error,
-                    "mapId": None, "mapName": None, "at": None, "staleSeconds": None}
+                    "mapId": None, "mapName": None, "at": None,
+                    "staleSeconds": None, **quest_info}
         age = (dt.datetime.now() - latest["time"]).total_seconds()
         return {
             "available": True,
@@ -887,6 +997,7 @@ class App:
             "kind": latest["kind"],
             "raw": latest["raw"],
             "staleSeconds": round(age, 1),
+            **quest_info,
         }
 
     def bootstrap_payload(self):
@@ -921,12 +1032,13 @@ class App:
             },
             "history": history,
             "latest": latest,
+            "taskMeta": self.data.get("tasks", {}).get("meta", {}),
             "positionTtl": self.cfg["position_ttl_seconds"],
             "api": {
                 "version": 1,
                 "docs": "API.md",
                 "endpoints": [
-                    "GET /api/maps", "GET /api/positions", "POST /api/positions",
+                    "GET /api/maps", "GET /api/tasks", "GET /api/positions", "POST /api/positions",
                     "DELETE /api/positions/{id}", "GET /api/drawings",
                     "POST /api/drawings/batch", "GET /api/state",
                 ],
@@ -1244,6 +1356,15 @@ class Handler(BaseHTTPRequestHandler):
                 "log": app.log_state(),
                 "watcher": {"seq": seq, "count": w.count, "error": w.last_error},
                 "serverTime": time.time(),
+            })
+        if path == "/api/tasks":
+            catalog = app.data.get("tasks", {"meta": {}, "tasks": {}})
+            return self._send_json({
+                "ok": True,
+                "meta": catalog.get("meta", {}),
+                "tasks": catalog.get("tasks", {}),
+                "activeTaskIds": app.known_active_tasks(),
+                "questEvents": len(app.logs.quest_events),
             })
         if path == "/api/maps":
             return self._send_json({"ok": True, "maps": app.data["maps"],

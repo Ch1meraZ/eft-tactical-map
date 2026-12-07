@@ -62,7 +62,17 @@
     onlinePrompted: false,
     onlineResyncPending: true,
     onlineMemos: [],
+    onlinePlayers: [],
     memos: [],
+    tasks: {},
+    taskMeta: null,
+    activeTaskIds: [],
+    showTasks: store.get('eft.showTasks', true),
+    taskMarkerPlayers: store.get('eft.taskMarkerPlayers', null),
+    taskWindowPlayerId: null,
+    taskWindowPinned: false,
+    taskHintTimer: null,
+    panelDragId: null,
     penColor: store.get('eft.penColor', '#ffb347'),
     playerColor: store.get('eft.playerColor', store.get('eft.myColor', store.get('eft.penColor', '#ffb347'))),
     penOpacity: clamp(Number(store.get('eft.penOpacity', 1)), 0.1, 1),
@@ -94,6 +104,9 @@
   if (S.mapMode !== 'online' && S.mapMode !== 'local') S.mapMode = 'local';
   if (!/^#[0-9a-f]{6}$/i.test(S.penColor)) S.penColor = '#ffb347';
   if (!/^#[0-9a-f]{6}$/i.test(S.playerColor)) S.playerColor = '#ffb347';
+  if (!Array.isArray(S.taskMarkerPlayers)) {
+    S.taskMarkerPlayers = [S.playerId];
+  }
 
   const dom = {
     viewport: $('#viewport'), stage: $('#mapStage'), canvas: $('#drawCanvas'),
@@ -142,7 +155,12 @@
     memoInput: $('#memoInput'), memoAddBtn: $('#memoAddBtn'), memoList: $('#memoList'), memoCount: $('#memoCount'),
     discoverBtn: $('#discoverBtn'), discoverInfo: $('#discoverInfo'),
     cleanupShotsInfo: $('#cleanupShotsInfo'), cleanupLogsInfo: $('#cleanupLogsInfo'),
-    cleanShotsBtn: $('#cleanShotsBtn'), cleanLogsBtn: $('#cleanLogsBtn')
+    cleanShotsBtn: $('#cleanShotsBtn'), cleanLogsBtn: $('#cleanLogsBtn'),
+    tasksBtn: $('#tasksBtn'), taskLayer: $('#taskLayer'), taskPlayers: $('#taskPlayers'),
+    taskQuick: $('#taskQuick'), taskCount: $('#taskCount'), taskMarkerBtn: $('#taskMarkerBtn'),
+    taskWindow: $('#taskWindow'), taskWindowKicker: $('#taskWindowKicker'),
+    taskWindowPlayer: $('#taskWindowPlayer'), taskWindowList: $('#taskWindowList'),
+    taskPinBtn: $('#taskPinBtn'), taskWindowClose: $('#taskWindowClose'), taskHint: $('#taskHint')
   };
 
   // ------------------------------------------------------------------ utils
@@ -309,6 +327,7 @@
     dom.stage.innerHTML = '';
     dom.markers.innerHTML = '';
     dom.labels.innerHTML = '';
+    if (dom.taskLayer) dom.taskLayer.innerHTML = '';
     S.drawings = [];
     S.activeStroke = null;
     updateHeader();
@@ -406,6 +425,7 @@
     renderExtracts();
     renderLabels();
     renderTeam();
+    renderTaskWindow();
   }
 
   function applyFloor(floorName, opts = {}) {
@@ -664,6 +684,7 @@
     $('#autoFloorBtn').classList.toggle('on', S.autoFloor);
     $('#extractBtn').classList.toggle('on', S.showExtracts);
     $('#labelsBtn').classList.toggle('on', S.showLabels);
+    $('#tasksBtn')?.classList.toggle('on', S.showTasks);
     $('#shareBtn').classList.toggle('on', S.showTeam);
     dom.shareState.textContent = S.showTeam ? '共享中' : '共享关闭';
   }
@@ -913,6 +934,370 @@
     }
   }
 
+  // --------------------------------------------------------------- tasks
+  function knownTaskIds(ids) {
+    return (Array.isArray(ids) ? ids : []).filter(id => !!S.tasks[id]);
+  }
+
+  function applyActiveTasks(ids) {
+    const next = knownTaskIds(ids);
+    const changed = next.length !== S.activeTaskIds.length ||
+      next.some((id, i) => id !== S.activeTaskIds[i]);
+    if (!changed) return;
+    S.activeTaskIds = next;
+    renderTaskPanel();
+    renderTaskMarkers();
+    if (S.taskWindowPlayerId === S.playerId) renderTaskWindow();
+    if (onlineEnabled()) scheduleOnlineSync(120);
+  }
+
+  function selfTaskPlayer() {
+    return {
+      playerId: S.playerId, nickname: S.nickname || '玩家',
+      color: S.playerColor, tasks: S.activeTaskIds, self: true
+    };
+  }
+
+  function taskPlayerById(playerId) {
+    if (!playerId) return null;
+    if (playerId === S.playerId) return selfTaskPlayer();
+    return (S.onlinePlayers || []).find(p => p.playerId === playerId) || null;
+  }
+
+  function taskPanelPlayers() {
+    if (!onlineEnabled()) return [selfTaskPlayer()];
+    const rows = [selfTaskPlayer()];
+    for (const p of (S.onlinePlayers || [])) {
+      if (!p || p.playerId === S.playerId) continue;
+      rows.push({ ...p, tasks: Array.isArray(p.tasks) ? p.tasks : [] });
+    }
+    return rows;
+  }
+
+  function playerTaskList(player) {
+    return knownTaskIds(player?.tasks || []);
+  }
+
+  function taskMapsText(task) {
+    const names = (task?.maps || []).map(id => S.mapById[id]?.name).filter(Boolean);
+    return names.length ? names.join(' / ') : '无地图目标';
+  }
+
+  function taskRequirements(task, limit = 4) {
+    const rows = [];
+    for (const obj of task?.objectives || []) {
+      if (!obj.desc) continue;
+      const n = Number(obj.count);
+      rows.push({
+        desc: obj.desc,
+        optional: !!obj.optional,
+        count: Number.isFinite(n) && n > 0 ? n : null
+      });
+      if (rows.length >= limit) break;
+    }
+    return rows;
+  }
+
+  function requirementCountHTML(row) {
+    return row.count ? `<span class="task-req-count">需要 ${row.count}</span>` : '';
+  }
+
+  function requirementText(row) {
+    return row.count ? `${row.desc} · 需要 ${row.count}` : row.desc;
+  }
+
+  function taskOnCurrentMap(task) {
+    return !!S.map && (task?.maps || []).includes(S.map.id);
+  }
+
+  function taskCardHTML(task, otherMap = false) {
+    const reqs = taskRequirements(task);
+    const reqHTML = reqs.length
+      ? `<ul class="task-card-req">${reqs.map(r =>
+          `<li class="${r.optional ? 'optional' : ''}">${esc(r.desc)} ${requirementCountHTML(r)}${r.optional ? ' <span class="req-opt">可选</span>' : ''}</li>`
+        ).join('')}</ul>`
+      : `<div class="task-card-empty">暂无文字需求，查看游戏内任务详情。</div>`;
+    return `<div class="task-card${otherMap ? ' other-map' : ''}" data-task-id="${esc(task.id)}">
+      <div class="task-card-head"><span class="task-card-name">${esc(task.name)}</span>
+      <span class="task-card-level">Lv.${Number(task.minLevel) || 1}</span></div>
+      <div class="task-card-maps">${esc(taskMapsText(task))}</div>
+      ${reqHTML}
+      <div class="task-card-foot">${(task.objectives || []).length} 项目标</div>
+    </div>`;
+  }
+
+  function renderTaskPanel() {
+    if (!dom.taskPlayers || !dom.taskQuick) return;
+    const online = onlineEnabled();
+    const players = taskPanelPlayers();
+    const ownCount = S.activeTaskIds.length;
+    if (dom.taskCount) dom.taskCount.textContent = String(ownCount);
+    if (dom.taskMarkerBtn) {
+      dom.taskMarkerBtn.classList.toggle('active', !!S.showTasks);
+      dom.taskMarkerBtn.textContent = S.showTasks ? '显示地点' : '已隐藏';
+    }
+    const rows = players.map(p => {
+      const self = p.playerId === S.playerId;
+      const shown = S.taskMarkerPlayers.includes(p.playerId);
+      return `<div class="task-player-row${self ? ' self' : ''}" data-player-id="${esc(p.playerId)}">
+        <span class="tp-dot" style="background:${esc(p.color || S.playerColor)}"></span>
+        <span class="tp-name">${esc(p.nickname || '玩家')}</span>
+        <span class="tp-count">${playerTaskList(p).length}</span>
+        <button class="tp-eye${shown ? ' on' : ''}" data-eye-player="${esc(p.playerId)}" style="--tp-color:${esc(p.color || S.playerColor)}" title="${shown ? '隐藏该玩家任务地点' : '显示该玩家任务地点'}" aria-label="${shown ? '隐藏该玩家任务地点' : '显示该玩家任务地点'}" aria-pressed="${shown}"><span class="tp-eye-dot"></span></button>
+      </div>`;
+    }).join('');
+    dom.taskPlayers.innerHTML = rows || '<div class="task-player-empty">等待玩家信息…</div>';
+
+    if (!online) {
+      const items = S.activeTaskIds.map(id => S.tasks[id]).filter(Boolean).slice(0, 30);
+      dom.taskQuick.innerHTML = items.length ? items.map(t =>
+        `<div class="task-quick-item" data-task-id="${esc(t.id)}">
+          <span class="tqi-mark">◆</span>
+          <span class="tqi-name">${esc(t.name)}<span class="tqi-desc">${esc(requirementText(taskRequirements(t, 1)[0] || { desc: '查看详情' }))}</span></span>
+          <span class="tqi-map">${esc(taskMapsText(t))}</span>
+        </div>`).join('')
+        : '<div class="task-quick-empty">日志中未识别到待完成任务。进入游戏或接受任务后会自动更新。</div>';
+    } else {
+      dom.taskQuick.innerHTML = '<div class="task-quick-empty">点击玩家查看其任务；“显示/隐藏”用于控制该玩家任务地点是否出现在地图上。</div>';
+    }
+  }
+
+  function closeTaskWindow() {
+    S.taskWindowPlayerId = null;
+    S.taskWindowPinned = false;
+    if (dom.taskWindow) dom.taskWindow.classList.add('hidden');
+    if (dom.taskPinBtn) {
+      dom.taskPinBtn.classList.remove('pinned');
+      dom.taskPinBtn.textContent = '固定';
+    }
+  }
+
+  function renderTaskWindow() {
+    if (!S.taskWindowPlayerId || !dom.taskWindow) return;
+    const player = taskPlayerById(S.taskWindowPlayerId);
+    if (!player) { closeTaskWindow(); return; }
+    if (onlineEnabled() && !player.self && !(S.onlinePlayers || []).some(p => p.playerId === player.playerId)) {
+      closeTaskWindow();
+      return;
+    }
+    const tasks = playerTaskList(player).map(id => S.tasks[id]).filter(Boolean);
+    dom.taskWindowKicker.textContent = (player.self
+      ? (onlineEnabled() ? '我的任务 · 同战局' : '我的任务 · 本地')
+      : '同战局玩家任务') + (S.map ? ' · ' + (S.map.name || '') : '');
+    dom.taskWindowPlayer.textContent = `${player.nickname || '玩家'} · ${tasks.length}`;
+    const current = [];
+    const others = [];
+    for (const task of tasks) {
+      (taskOnCurrentMap(task) ? current : others).push(task);
+    }
+    const sections = [];
+    if (current.length) {
+      sections.push(`<div class="task-window-section current">当前地图 · ${esc(S.map?.name || '')}</div>` +
+        current.map(task => taskCardHTML(task, false)).join(''));
+    }
+    if (others.length) {
+      sections.push('<div class="task-window-section other">其他地图</div>' +
+        others.map(task => taskCardHTML(task, true)).join(''));
+    }
+    dom.taskWindowList.innerHTML = sections.length
+      ? sections.join('')
+      : '<div class="task-window-empty">没有可显示的任务。任务识别后会自动更新。</div>';
+    dom.taskWindow.classList.remove('hidden');
+    dom.taskWindow.classList.toggle('pinned', S.taskWindowPinned);
+    dom.taskPinBtn.classList.toggle('pinned', S.taskWindowPinned);
+    dom.taskPinBtn.textContent = S.taskWindowPinned ? '已固定' : '固定';
+  }
+
+  function openTaskWindow(playerId) {
+    const player = taskPlayerById(playerId);
+    if (!player) return;
+    if (S.taskWindowPlayerId !== playerId) S.taskWindowPinned = false;
+    S.taskWindowPlayerId = playerId;
+    renderTaskWindow();
+  }
+
+  function syncTaskWindowPlayer() {
+    if (!S.taskWindowPlayerId) return;
+    if (S.taskWindowPlayerId === S.playerId) {
+      if (S.taskWindowPlayerId) renderTaskWindow();
+      return;
+    }
+    if (!onlineEnabled() || !(S.onlinePlayers || []).some(p => p.playerId === S.taskWindowPlayerId)) {
+      closeTaskWindow();
+    } else {
+      renderTaskWindow();
+    }
+  }
+
+  function hideTaskHint() {
+    clearTimeout(S.taskHintTimer);
+    if (dom.taskHint) {
+      dom.taskHint.classList.add('hidden');
+      dom.taskHint.dataset.open = '';
+    }
+  }
+
+  function showTaskHint(taskId, playerId, ev) {
+    const task = S.tasks[taskId];
+    if (!task || !dom.taskHint) return;
+    const player = taskPlayerById(playerId) || selfTaskPlayer();
+    const reqs = taskRequirements(task, 3);
+    dom.taskHint.innerHTML = `<div class="th-name">${esc(task.name)}</div>
+      <div class="th-meta">${esc(player.nickname || '玩家')} · ${esc(taskMapsText(task))}</div>
+      ${reqs.length ? reqs.map(r => `<div class="th-line">• ${esc(r.desc)} ${requirementCountHTML(r)}</div>`).join('') : '<div class="th-line th-empty">暂无文字需求</div>'}
+      <div class="th-line th-empty">在拖动模式下点击任务点/区域查看；再次点击可关闭。</div>`;
+    dom.taskHint.classList.remove('hidden');
+    const width = dom.taskHint.offsetWidth || 300;
+    const height = dom.taskHint.offsetHeight || 120;
+    let left = (ev?.clientX || 0) + 14;
+    let top = (ev?.clientY || 0) + 14;
+    if (left + width > window.innerWidth - 10) left = window.innerWidth - width - 10;
+    if (top + height > window.innerHeight - 10) top = window.innerHeight - height - 10;
+    dom.taskHint.style.left = Math.max(8, left) + 'px';
+    dom.taskHint.style.top = Math.max(8, top) + 'px';
+    clearTimeout(S.taskHintTimer);
+    S.taskHintTimer = setTimeout(hideTaskHint, 9000);
+  }
+
+  function taskVisibilityPlayers() {
+    const allowed = new Set([S.playerId, ...(S.onlinePlayers || []).map(p => p.playerId)]);
+    S.taskMarkerPlayers = S.taskMarkerPlayers.filter(id => allowed.has(id));
+  }
+
+  function taskPlayerColor(playerId) {
+    if (playerId === S.playerId) return S.playerColor;
+    return (S.onlinePlayers || []).find(p => p.playerId === playerId)?.color || S.playerColor;
+  }
+
+  function appendTaskPin(group, x, y, color) {
+    // Thumbtack: plastic cap, collar, shaded neck and a metal needle.
+    // Drawn as vector shapes; the reference image is not embedded.
+    const pin = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    pin.setAttribute('class', 'task-pin');
+    pin.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    pin.setAttribute('filter', 'drop-shadow(0 2px 2px rgba(0,0,0,.62))');
+    const ns = (name, attrs) => {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+      return node;
+    };
+    // Needle shadow / tip.
+    pin.appendChild(ns('line', {
+      x1: 0, y1: 0, x2: 0, y2: -7.2,
+      stroke: 'rgba(8,10,8,.92)', 'stroke-width': 2.7, 'stroke-linecap': 'round'
+    }));
+    pin.appendChild(ns('line', {
+      x1: 0, y1: 0, x2: 0, y2: -7.0,
+      stroke: '#d7dce2', 'stroke-width': 1.25, 'stroke-linecap': 'round'
+    }));
+    pin.appendChild(ns('line', {
+      x1: -.35, y1: -2.4, x2: -.35, y2: -6.4,
+      stroke: 'rgba(255,255,255,.8)', 'stroke-width': .55, 'stroke-linecap': 'round'
+    }));
+    // Lower collar.
+    pin.appendChild(ns('ellipse', {
+      cx: 0, cy: -7.0, rx: 6.9, ry: 2.7,
+      fill: color, 'fill-opacity': .96, stroke: 'rgba(12,10,7,.9)', 'stroke-width': .85
+    }));
+    pin.appendChild(ns('ellipse', {
+      cx: 0, cy: -7.6, rx: 5.4, ry: 1.55,
+      fill: 'rgba(255,255,255,.22)'
+    }));
+    // Neck and head.
+    pin.appendChild(ns('path', {
+      d: 'M -3.05 -7.6 L -3.05 -14.3 Q 0 -15.5 3.05 -14.3 L 3.05 -7.6 Z',
+      fill: color, 'fill-opacity': .98, stroke: 'rgba(12,10,7,.85)', 'stroke-width': .8
+    }));
+    pin.appendChild(ns('path', {
+      d: 'M 1.2 -8.0 L 3.05 -8.0 L 3.05 -14.3 Q 2.4 -14.8 1.6 -15.0 Z',
+      fill: 'rgba(20,10,4,.26)'
+    }));
+    pin.appendChild(ns('line', {
+      x1: -2.55, y1: -8.3, x2: -2.55, y2: -13.2,
+      stroke: 'rgba(255,255,255,.26)', 'stroke-width': .7, 'stroke-linecap': 'round'
+    }));
+    pin.appendChild(ns('ellipse', {
+      cx: 0, cy: -15.1, rx: 7.2, ry: 3.5,
+      fill: color, stroke: 'rgba(12,10,7,.9)', 'stroke-width': .9
+    }));
+    pin.appendChild(ns('ellipse', {
+      cx: 0, cy: -15.9, rx: 5.8, ry: 2.15,
+      fill: 'rgba(255,255,255,.28)'
+    }));
+    pin.appendChild(ns('ellipse', {
+      cx: -2.2, cy: -16.35, rx: 2.2, ry: .85,
+      fill: 'rgba(255,255,255,.48)'
+    }));
+    // Generous transparent hit target.
+    pin.appendChild(ns('circle', {
+      cx: 0, cy: -9, r: 16, fill: 'transparent', 'pointer-events': 'all'
+    }));
+    group.appendChild(pin);
+  }
+
+  function renderTaskMarkers() {
+    if (!dom.taskLayer) return;
+    dom.taskLayer.innerHTML = '';
+    if (!S.map || !S.showTasks) {
+      dom.taskLayer.classList.remove('task-clickable');
+      return;
+    }
+    const { w, h } = viewportSize();
+    dom.taskLayer.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    dom.taskLayer.classList.toggle('task-clickable', S.tool === 'pan');
+    taskVisibilityPlayers();
+    const drawings = [];
+    for (const playerId of S.taskMarkerPlayers) {
+      const player = taskPlayerById(playerId);
+      if (!player) continue;
+      const color = taskPlayerColor(playerId);
+      for (const taskId of playerTaskList(player)) {
+        const task = S.tasks[taskId];
+        if (!task) continue;
+        for (const obj of task.objectives || []) {
+          for (const place of obj.places || []) {
+            if (place.mapId !== S.map.id) continue;
+            const pts = (place.points || []).map(([x, z]) => {
+              const p = worldToPixel(x, z);
+              return toScreen(p.x, p.y);
+            }).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+            if (!pts.length) continue;
+            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            g.setAttribute('class', 'task-shape' + (place.floor && S.floor && place.floor !== S.floor ? ' off-floor' : ''));
+            g.dataset.taskId = taskId;
+            g.dataset.playerId = playerId;
+            const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+            title.textContent = `${task.name} · ${obj.desc || ''}` + (obj.count ? ` · 需要 ${obj.count}` : '');
+            g.appendChild(title);
+            if (place.shape === 'area' && pts.length >= 3) {
+              const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+              poly.setAttribute('points', pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+              poly.setAttribute('fill', color);
+              poly.setAttribute('fill-opacity', '.18');
+              poly.setAttribute('stroke', color);
+              poly.setAttribute('stroke-opacity', '.95');
+              poly.setAttribute('stroke-width', '1.6');
+              poly.setAttribute('stroke-dasharray', '7 4');
+              poly.setAttribute('vector-effect', 'non-scaling-stroke');
+              g.appendChild(poly);
+              const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+              const cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+              appendTaskPin(g, cx, cy, color);
+            } else {
+              appendTaskPin(g, pts[0].x, pts[0].y, color);
+            }
+            dom.taskLayer.appendChild(g);
+            drawings.push(g);
+          }
+        }
+      }
+    }
+    // Task names stay hidden until hover; keep the DOM light for large sets.
+    if (drawings.length > 260) {
+      drawings.slice(260).forEach(g => { g.style.display = 'none'; });
+    }
+  }
+
   function createExtractElement(e, off = false) {
     const p = worldToPixel(e.x, e.z);
     const s = toScreen(p.x, p.y);
@@ -1101,6 +1486,7 @@
       dom.markers.appendChild(el);
     }
     renderLabels();
+    renderTaskMarkers();
   }
 
   function renderHistory(history) {
@@ -1220,6 +1606,7 @@
   async function pollState() {
     try {
       const st = await api('/api/state');
+      if (Array.isArray(st.log?.activeTaskIds)) applyActiveTasks(st.log.activeTaskIds);
       const mapSwitch = handleLogUpdate(st.log, st.watcher);
       if (st.seq !== S.lastSeq && st.latest) {
         S.lastSeq = st.seq;
@@ -1511,7 +1898,7 @@
     dom.modeLocalBtn.classList.toggle('active', !online);
     dom.modeOnlineBtn.classList.toggle('active', online);
     dom.onlineConfig.classList.toggle('hidden', !online);
-    dom.onlineArea.classList.toggle('hidden', !online);
+    $$('.online-only').forEach(el => el.classList.toggle('hidden', !online));
     dom.onlineServer.value = S.onlineServer || '';
     dom.raidInput.value = S.onlineRaid || 'default';
     dom.raidActive.textContent = S.onlineRaid || '默认';
@@ -1532,10 +1919,17 @@
       drawCanvas();
       S.team = [];
       S.onlineMemos = [];
+      S.onlinePlayers = [];
+      if (S.taskWindowPlayerId && S.taskWindowPlayerId !== S.playerId) closeTaskWindow();
+      taskVisibilityPlayers();
+      renderTaskPanel();
+      renderTaskMarkers();
       renderTeam();
       positionMarkers();
     }
     renderMemos();
+    renderTaskPanel();
+    if (dom.taskLayer) renderTaskMarkers();
   }
 
   function showOnlinePrompt(message) {
@@ -1573,7 +1967,8 @@
       cursor: S.onlineCursor,
       ops: batch,
       position,
-      memos: S.memos
+      memos: S.memos,
+      tasks: S.activeTaskIds
     };
   }
 
@@ -1636,8 +2031,13 @@
       }
       setOnlineStatus(true, `已连接 · 战局 ${S.onlineRaid || 'default'}`);
       applyOnlineOps(d.ops || []);
+      S.onlinePlayers = Array.isArray(d.players) ? d.players : [];
       S.onlineMemos = Array.isArray(d.memos) ? d.memos : [];
       applyOnlinePositions(d.positions || []);
+      taskVisibilityPlayers();
+      syncTaskWindowPlayer();
+      renderTaskPanel();
+      renderTaskMarkers();
       renderMemos();
       scheduleOnlineSync(2500);
     } catch (e) {
@@ -2105,6 +2505,7 @@
     $$('.tool[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
     dom.viewport.classList.remove('tool-pen', 'tool-eraser', 'tool-pan', 'tool-rect', 'tool-ellipse', 'tool-pin');
     dom.viewport.classList.add('tool-' + tool);
+    if (dom.taskLayer) dom.taskLayer.classList.toggle('task-clickable', tool === 'pan' && !!S.showTasks);
   }
 
   $$('.tool[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
@@ -2142,6 +2543,9 @@
     store.set('eft.myColor', S.playerColor);
     syncPenUI();
     positionMarkers();
+    renderTaskPanel();
+    renderTaskWindow();
+    renderTaskMarkers();
     renderMemos();
     if (onlineEnabled()) scheduleOnlineSync(80);
   }
@@ -2289,6 +2693,67 @@
   $('#labelsBtn').onclick = () => {
     S.showLabels = !S.showLabels; store.set('eft.showLabels', S.showLabels); syncToggles(); renderLabels();
   };
+  function setShowTasks(value) {
+    S.showTasks = !!value;
+    store.set('eft.showTasks', S.showTasks);
+    syncToggles();
+    renderTaskPanel();
+    renderTaskMarkers();
+  }
+  $('#tasksBtn').onclick = () => setShowTasks(!S.showTasks);
+  dom.taskMarkerBtn.onclick = () => setShowTasks(!S.showTasks);
+  dom.taskPlayers.addEventListener('click', (ev) => {
+    const eye = ev.target.closest('[data-eye-player]');
+    if (eye) {
+      ev.stopPropagation();
+      const pid = eye.dataset.eyePlayer;
+      if (S.taskMarkerPlayers.includes(pid)) {
+        S.taskMarkerPlayers = S.taskMarkerPlayers.filter(x => x !== pid);
+      } else {
+        S.taskMarkerPlayers.push(pid);
+      }
+      store.set('eft.taskMarkerPlayers', S.taskMarkerPlayers);
+      renderTaskPanel();
+      renderTaskMarkers();
+      return;
+    }
+    const row = ev.target.closest('[data-player-id]');
+    if (row) openTaskWindow(row.dataset.playerId);
+  });
+  dom.taskQuick.addEventListener('click', (ev) => {
+    const item = ev.target.closest('[data-task-id]');
+    if (!item) return;
+    openTaskWindow(S.playerId);
+    const card = dom.taskWindowList.querySelector(`[data-task-id="${CSS.escape(item.dataset.taskId)}"]`);
+    card?.scrollIntoView({ block: 'nearest' });
+  });
+  dom.taskPinBtn.onclick = () => {
+    S.taskWindowPinned = !S.taskWindowPinned;
+    renderTaskWindow();
+  };
+  dom.taskWindowClose.onclick = () => closeTaskWindow();
+  document.addEventListener('pointerdown', (ev) => {
+    if (!dom.taskHint.classList.contains('hidden') &&
+        !dom.taskHint.contains(ev.target)) hideTaskHint();
+    if (dom.taskWindow.classList.contains('hidden') || S.taskWindowPinned) return;
+    if (dom.taskWindow.contains(ev.target)) return;
+    closeTaskWindow();
+  });
+  dom.taskLayer.addEventListener('click', (ev) => {
+    if (S.tool !== 'pan' || !S.showTasks) return;
+    const shape = ev.target.closest?.('.task-shape');
+    if (!shape) return;
+    ev.stopPropagation();
+    const taskId = shape.dataset.taskId;
+    const playerId = shape.dataset.playerId;
+    if (dom.taskHint.dataset.open === taskId + '|' + playerId) {
+      hideTaskHint();
+      dom.taskHint.dataset.open = '';
+      return;
+    }
+    dom.taskHint.dataset.open = taskId + '|' + playerId;
+    showTaskHint(taskId, playerId, ev);
+  });
   $('#shareBtn').onclick = async () => {
     S.showTeam = !S.showTeam; store.set('eft.showTeam', S.showTeam); syncToggles();
     if (S.showTeam) {
@@ -2694,6 +3159,8 @@
   dom.nickname.onchange = () => {
     S.nickname = dom.nickname.value.trim() || '玩家';
     store.set('eft.nickname', S.nickname);
+    renderTaskPanel();
+    if (S.taskWindowPlayerId === S.playerId) renderTaskWindow();
     if (S.showTeam) publishPosition();
   };
   // search
@@ -2735,6 +3202,144 @@
     }
   });
 
+  // ----------------------------------------------------- right panel layout
+  const PANEL_ORDER_KEY = 'eft.panelOrder';
+  const PANEL_HEIGHT_KEY = 'eft.panelHeights';
+  let panelDragId = null;
+
+  function rightPanels() {
+    return $$('.rightbar > .panel[data-panel]');
+  }
+
+  function panelMinHeight(panel) {
+    const head = panel.querySelector(':scope > .panel-head');
+    return Math.max(70, (head?.offsetHeight || 30) + 36);
+  }
+
+  function applyPanelOrder() {
+    const saved = store.get(PANEL_ORDER_KEY, null);
+    if (!Array.isArray(saved) || !saved.length) return;
+    const byId = new Map(rightPanels().map(p => [p.dataset.panel, p]));
+    for (const id of saved) {
+      const p = byId.get(id);
+      if (p) dom.rightbar.appendChild(p);
+    }
+  }
+
+  function savePanelOrder() {
+    store.set(PANEL_ORDER_KEY, rightPanels().map(p => p.dataset.panel));
+  }
+
+  function savePanelHeights() {
+    const heights = {};
+    for (const p of rightPanels()) {
+      if (p.style.height) heights[p.dataset.panel] = Math.round(parseFloat(p.style.height));
+    }
+    store.set(PANEL_HEIGHT_KEY, heights);
+  }
+
+  function applyPanelHeights() {
+    const heights = store.get(PANEL_HEIGHT_KEY, null);
+    if (!heights || typeof heights !== 'object') return;
+    for (const p of rightPanels()) {
+      const h = Number(heights[p.dataset.panel]);
+      if (!Number.isFinite(h) || h <= 0) continue;
+      const max = Math.max(panelMinHeight(p), dom.rightbar.clientHeight - 24);
+      p.style.height = clamp(h, panelMinHeight(p), max) + 'px';
+      p.style.maxHeight = p.style.height;
+    }
+  }
+
+  function startPanelResize(ev, panel, handle) {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const startY = ev.clientY;
+    const startH = panel.getBoundingClientRect().height;
+    const minH = panelMinHeight(panel);
+    const maxH = Math.max(minH, dom.rightbar.clientHeight - 24);
+    dom.rightbar.classList.add('panel-resizing');
+    handle.setPointerCapture?.(ev.pointerId);
+    const onMove = (e) => {
+      // Only the bottom edge resizes the panel; moving down grows it.
+      const h = clamp(startH + (e.clientY - startY), minH, maxH);
+      panel.style.height = h + 'px';
+      panel.style.maxHeight = h + 'px';
+    };
+    const onUp = () => {
+      handle.removeEventListener('pointermove', onMove);
+      handle.removeEventListener('pointerup', onUp);
+      handle.removeEventListener('pointercancel', onUp);
+      dom.rightbar.classList.remove('panel-resizing');
+      savePanelHeights();
+    };
+    handle.addEventListener('pointermove', onMove);
+    handle.addEventListener('pointerup', onUp);
+    handle.addEventListener('pointercancel', onUp);
+  }
+
+  function initRightPanels() {
+    if (!dom.rightbar) return;
+    applyPanelOrder();
+    for (const panel of rightPanels()) {
+      panel.classList.add('panel-resizable');
+      if (!panel.querySelector(':scope > .panel-head')) continue;
+      const bottom = document.createElement('div');
+      bottom.className = 'panel-resize-handle bottom';
+      bottom.title = '拖动底部边缘调整栏位高度';
+      panel.appendChild(bottom);
+      bottom.addEventListener('pointerdown', e => startPanelResize(e, panel, bottom));
+
+      const head = panel.querySelector(':scope > .panel-head');
+      head.draggable = true;
+      head.title = head.title || '拖动调整栏位顺序';
+      head.addEventListener('dragstart', (e) => {
+        panelDragId = panel.dataset.panel;
+        panel.classList.add('dragging');
+        try {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', panelDragId);
+        } catch {}
+      });
+      head.addEventListener('dragend', () => {
+        panel.classList.remove('dragging');
+        panelDragId = null;
+        savePanelOrder();
+      });
+    }
+
+    dom.rightbar.addEventListener('dragover', (e) => {
+      if (!panelDragId) return;
+      e.preventDefault();
+      const drag = rightPanels().find(p => p.dataset.panel === panelDragId);
+      const target = e.target.closest?.('.rightbar > .panel[data-panel]');
+      if (!drag || !target || target === drag) return;
+      const rect = target.getBoundingClientRect();
+      if (e.clientY < rect.top + rect.height / 2) target.before(drag);
+      else target.after(drag);
+    });
+    dom.rightbar.addEventListener('drop', (e) => {
+      if (!panelDragId) return;
+      e.preventDefault();
+      savePanelOrder();
+    });
+    applyPanelHeights();
+  }
+
+  async function loadTaskCatalog() {
+    try {
+      const d = await api('/api/tasks');
+      S.taskMeta = d.meta || null;
+      S.tasks = d.tasks && typeof d.tasks === 'object' ? d.tasks : {};
+      applyActiveTasks(d.activeTaskIds || []);
+      renderTaskPanel();
+      renderTaskMarkers();
+    } catch (e) {
+      console.warn('task catalogue failed', e);
+      toast('任务数据加载失败：' + e.message, 'warn', 5000);
+    }
+  }
+
   // --------------------------------------------------------------- boot
   async function boot() {
     setTool('pan');
@@ -2752,6 +3357,8 @@
     S.extracts = S.boot.extracts || {};
     S.switches = S.boot.switches || {};
     S.labels = S.boot.labels || {};
+    initRightPanels();
+    await loadTaskCatalog();
     loadMemos();
     renderMemos();    S.lastSeq = S.boot.watcher?.seq || 0;
     S.logMapId = S.boot.log?.mapId || null;

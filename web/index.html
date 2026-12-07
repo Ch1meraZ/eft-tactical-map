@@ -1,434 +1,910 @@
-<!doctype html>
-<html lang="zh-CN" class="theme-glass">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EFT // TACTICAL MAP</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0e0d'/%3E%3Cpath d='M6 7h20v4H11v4h12v4H11v7H6z' fill='%23d9b571'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/static/style.css?v=1.2.0">
-  <link rel="stylesheet" href="/static/glass.css?v=1.2.0">
-</head>
-<body>
-<div id="app">
-  <aside id="sidebar" class="sidebar">
-    <div class="brand">
-      <div class="brand-mark">EFT</div>
-      <div class="brand-text">
-        <div class="brand-title">TACTICAL MAP</div>
-        <div class="brand-sub">本地战术地图</div>
-      </div>
-    </div>
-
-    <div class="side-section-head">
-      <span>地图 / MAPS</span>
-      <span id="mapCount" class="tiny">—</span>
-    </div>
-    <div class="search-wrap">
-      <svg viewBox="0 0 24 24" class="ico"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm5.8 10.4 4.2 4.2-1.4 1.4-4.2-4.2 1.4-1.4Z"/></svg>
-      <input id="mapSearch" type="text" autocomplete="off" placeholder="搜索地图…">
-    </div>
-    <div id="mapList" class="map-list"></div>
-
-    <div class="sidebar-bottom">
-      <div class="mini-status">
-        <span id="watcherDot" class="dot dot-idle"></span>
-        <div>
-          <div id="watcherText">正在连接本地服务…</div>
-          <div id="watcherSub" class="tiny">截图目录监视中</div>
-        </div>
-      </div>
-      <button id="rescanBtn" class="btn ghost tiny-btn">重扫日志 / 状态</button>
-      <div class="path-note" id="pathNote"></div>
-      <div class="credit">地图底图 © tarkov.dev SVG Maps · CC BY-NC-SA 4.0</div>
-    </div>
-  </aside>
-
-  <main class="main">
-    <header class="topbar">
-      <div class="map-heading">
-        <div id="mapName" class="map-name">海关</div>
-        <div class="map-heading-meta">
-          <span id="mapNameEn">CUSTOMS</span>
-          <span class="sep">/</span>
-          <span id="floorName" class="accent">地面层</span>
-          <span id="autoBadge" class="auto-badge">自动</span>
-        </div>
-      </div>
-
-      <div class="top-actions">
-        <button id="autoMapBtn" class="toggle on" title="新截图到达时自动切换地图">
-          <span class="toggle-led"></span>自动换图
-        </button>
-        <button id="autoFloorBtn" class="toggle on" title="按角色 Y 坐标自动切换楼层">
-          <span class="toggle-led"></span>自动分层
-        </button>
-        <button id="extractBtn" class="toggle on" title="显示撤离点">
-          <span class="toggle-led"></span>撤离点
-        </button>
-        <button id="labelsBtn" class="toggle" title="显示地名">
-          <span class="toggle-led"></span>地名
-        </button>
-        <button id="shareBtn" class="toggle" title="将当前位置共享到本地/网站 API">
-          <span class="toggle-led"></span>共享位置
-        </button>
-        <span class="top-divider"></span>
-        <button id="settingsBtn" class="btn icon-btn" title="设置截图与日志目录">
-          <svg viewBox="0 0 24 24"><path d="M19.4 13a7.9 7.9 0 0 0 .1-1 7.9 7.9 0 0 0-.1-1l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.6 7.6 0 0 0-1.7 1L6.4 5.8l-2 3.4L6.5 11a7.9 7.9 0 0 0-.1 1 7.9 7.9 0 0 0 .1 1l-2.1 1.6 2 3.4 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.7a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.4L19.4 13ZM13 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z"/></svg>
-        </button>
-        <button id="fitBtn" class="btn icon-btn" title="适应窗口 (F)">
-          <svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3H4Zm10-5h5v5h-2V6h-3V4ZM4 15h2v3h3v2H4v-5Zm14 0h2v5h-5v-2h3v-3Z"/></svg>
-        </button>
-        <button id="helpBtn" class="btn icon-btn" title="快捷键与说明">
-          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm.1 15.6a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Zm.9-2.5h-1.8v-.7c0-1.4.6-2.1 1.7-2.9.9-.6 1.3-1.1 1.3-2 0-1.1-.8-1.8-2-1.8-1.1 0-1.9.6-2.2 1.7l-1.7-.6C10.8 5.8 12.1 5 14.2 5c2.3 0 3.9 1.3 3.9 3.3 0 1.5-.8 2.4-2 3.2-1 .7-1.1 1.2-1.1 2.1v.5Z"/></svg>
-        </button>
-      </div>
-    </header>
-
-    <div id="floorBar" class="floor-bar"></div>
-
-    <div id="viewport" class="viewport">
-      <div id="mapStage" class="map-stage"></div>
-      <canvas id="drawCanvas" class="draw-canvas"></canvas>
-      <svg id="linkLayer" class="link-layer"></svg>
-      <div id="markerLayer" class="marker-layer"></div>
-      <div id="labelLayer" class="label-layer"></div>
-      <div id="interaction" class="interaction"></div>
-
-      <div id="assocBanner" class="assoc-banner hidden">
-        <span class="assoc-bolt">⚡</span>
-        <div class="assoc-copy">
-          <b id="assocTitle">关联</b>
-          <span id="assocDetail"></span>
-        </div>
-        <button id="assocClose" class="assoc-close" title="清除关联高亮">×</button>
-      </div>
-
-      <div class="map-vignette"></div>
-      <div id="loading" class="loading hidden"><div class="spinner"></div><span>载入地图…</span></div>
-      <div id="emptyOverlay" class="empty-overlay hidden"></div>
-
-      <div class="tool-rail">
-        <button class="tool" data-tool="pen" title="画笔 (1)">
-          <svg viewBox="0 0 24 24"><path d="m4 16 9.8-9.8 4 4L8 20H4v-4Zm11.2-11.2 1.4-1.4a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8l-1.4 1.4-3-3Z"/></svg>
-        </button>
-        <button class="tool" data-tool="rect" title="矩形 (4)">
-          <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4V5Zm2 2v10h12V7H6Z"/></svg>
-        </button>
-        <button class="tool" data-tool="ellipse" title="椭圆 (5)">
-          <svg viewBox="0 0 24 24"><path d="M12 4c5 0 9 3.6 9 8s-4 8-9 8-9-3.6-9-8 4-8 9-8Zm0 2c-3.9 0-7 2.7-7 6s3.1 6 7 6 7-2.7 7-6-3.1-6-7-6Z"/></svg>
-        </button>
-        <button class="tool" data-tool="pin" title="标点 (6)">
-          <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 0 1 7-7Zm0 4.2A2.8 2.8 0 1 0 12 12a2.8 2.8 0 0 0 0-5.8Z"/></svg>
-        </button>
-        <button class="tool" data-tool="eraser" title="橡皮 (2)">
-          <svg viewBox="0 0 24 24"><path d="m15.5 3.5 5 5a2 2 0 0 1 0 2.8l-7.2 7.2H8.7l-4.2-4.2a2 2 0 0 1 0-2.8l8.2-8a2 2 0 0 1 2.8 0ZM8.7 16.5h3.9l2.2-2.2-5-5-3.4 3.4 2.3 2.3h0Z"/></svg>
-        </button>
-        <button class="tool active" data-tool="pan" title="拖动地图 (3)">
-          <svg viewBox="0 0 24 24"><path d="M9 11V6.5a1.5 1.5 0 0 1 3 0V11h.8V4.5a1.5 1.5 0 0 1 3 0V11h.7V6.5a1.5 1.5 0 0 1 3 0V16c0 3.3-2.2 5.5-5.5 5.5h-1.4c-2 0-3.4-.7-4.5-2.1L4 14.6a1.6 1.6 0 0 1 2.3-2.2L9 15.2V11Z"/></svg>
-        </button>
-        <div class="tool-sep"></div>
-        <button id="undoBtn" class="tool" title="撤销 (Ctrl+Z)">
-          <svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5v-3.5h5.2c2.4 0 3.8 1 4.6 3.1l1.7-.6C19.4 12.6 17.2 11 14.2 11H9V7Z"/></svg>
-        </button>
-        <button id="clearInkBtn" class="tool danger" title="清空本层笔迹">
-          <svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7Zm3-3h6l1 2H8V4Zm-4 2h14v2H5V6Z"/></svg>
-        </button>
-        <div class="tool-sep"></div>
-        <div class="pen-colors" id="penColors">
-          <button class="swatch" data-color="#ff5c5c" style="--c:#ff5c5c" title="红色"></button>
-          <button class="swatch" data-color="#ff9f43" style="--c:#ff9f43" title="橙色"></button>
-          <button class="swatch active" data-color="#ffb347" style="--c:#ffb347" title="琥珀"></button>
-          <button class="swatch" data-color="#ffd166" style="--c:#ffd166" title="黄色"></button>
-          <button class="swatch" data-color="#9bff6a" style="--c:#9bff6a" title="绿色"></button>
-          <button class="swatch" data-color="#55e0ff" style="--c:#55e0ff" title="青色"></button>
-          <button class="swatch" data-color="#5b8cff" style="--c:#5b8cff" title="蓝色"></button>
-          <button class="swatch" data-color="#b18cff" style="--c:#b18cff" title="紫色"></button>
-          <button class="swatch" data-color="#ff6ad5" style="--c:#ff6ad5" title="品红"></button>
-        </div>
-        <div class="pen-extra">
-          <label class="color-custom" title="画笔全色盘">
-            <input id="brushColorCustom" type="color" value="#ffb347" aria-label="画笔全色盘">
-          </label>
-          <button id="opacityBtn" class="opacity-mini" type="button" title="不透明度">
-            <svg viewBox="0 0 24 24"><path d="M12 2.5c3.7 4.2 6.4 7.4 6.4 10.7a6.4 6.4 0 0 1-12.8 0c0-3.3 2.7-6.5 6.4-10.7Z"/></svg>
-          </button>
-        </div>
-        <div class="pen-width-wrap" title="笔触粗细">
-          <input id="penWidth" type="range" min="1" max="14" value="3" step="1">
-        </div>
-      </div>
-
-      <div class="zoom-rail">
-        <button id="zoomIn" class="btn zoom-btn" title="放大">+</button>
-        <button id="zoomOut" class="btn zoom-btn" title="缩小">−</button>
-        <div id="zoomText" class="zoom-text">100%</div>
-      </div>
-
-      <div id="coordReadout" class="coord-readout">X — &nbsp; Z — &nbsp; 滚轮缩放 · 拖动平移</div>
-      <div id="toast" class="toast hidden"></div>
-    </div>
-
-    <footer class="statusbar">
-      <div class="status-item"><span class="dot" id="logDot"></span><span id="logStatus">日志：读取中</span></div>
-      <div class="status-item hide-sm" id="watcherStatus">截图：等待</div>
-      <div class="status-spacer"></div>
-      <div class="status-item" id="dataStamp">数据快照 —</div>
-      <div class="status-item hide-sm" id="serverStamp">LOCAL API v1</div>
-    </footer>
-  </main>
-
-    <aside class="rightbar">
-    <section class="panel mode-panel">
-      <div class="panel-head">
-        <span>地图模式 / MODE</span>
-        <span id="onlineDot" class="dot"></span>
-      </div>
-      <div class="mode-switch">
-        <button id="modeLocalBtn" class="mode-btn active" data-mode="local">本地</button>
-        <button id="modeOnlineBtn" class="mode-btn" data-mode="online">在线</button>
-      </div>
-      <div id="onlineConfig" class="online-config hidden">
-        <div class="server-line">
-          <input id="onlineServer" type="text" spellcheck="false" autocomplete="off" placeholder="http://服务器地址:端口">
-          <button id="onlineSaveBtn" class="mini-btn">连接</button>
-        </div>
-        <div id="onlineStatus" class="online-status">未连接</div>
-        <div id="onlineAlert" class="online-alert hidden"></div>
-      </div>
-    </section>
-
-    <div id="onlineArea" class="online-area hidden">
-      <section class="panel raid-panel">
-        <div class="panel-head"><span>战局 / RAID</span><span id="raidActive" class="tiny">默认</span></div>
-        <div class="raid-body">
-          <input id="raidInput" type="text" maxlength="32" spellcheck="false" autocomplete="off" placeholder="战局代码">
-          <button id="raidApplyBtn" class="mini-btn">切换</button>
-        </div>
-        <div class="raid-hint">同一战局代码的玩家才会互相显示</div>
-      </section>
-      <section class="panel team-panel" id="teamPanel">
-        <div class="panel-head"><span>同图玩家 / TEAM</span><span id="teamCount" class="count">0</span></div>
-        <div id="teamList" class="team-list"><div class="team-empty">在线模式下显示</div></div>
-      </section>
-    </div>
-
-    <section class="panel player-panel">
-      <div class="panel-head">
-        <span>实时定位 / POSITION</span>
-        <button id="centerPlayerBtn" class="mini-btn" title="定位到角色">定位</button>
-      </div>
-      <div id="positionCard" class="position-card empty">
-        <div class="pos-empty">等待游戏截图…</div>
-        <div class="pos-data hidden">
-          <div class="pos-map"><span id="posMap">—</span><span id="posFloor" class="pill">—</span></div>
-          <div class="pos-coords">
-            <div><label>X</label><b id="posX">—</b></div>
-            <div><label>Y</label><b id="posY">—</b></div>
-            <div><label>Z</label><b id="posZ">—</b></div>
-          </div>
-          <div class="pos-meta"><span id="posTime">—</span><span id="posFov"></span></div>
-        </div>
-      </div>
-      <div class="share-box">
-        <div class="share-row">
-          <label class="share-name">名称</label>
-          <input id="nickname" maxlength="16" placeholder="玩家">
-          <span class="color-dot" id="myColorDot" title="点击设置玩家颜色"></span>
-        </div>
-        <div class="share-actions">
-          <button id="clearPosBtn" class="btn ghost small">清除我的共享位置</button>
-          <span id="shareState" class="tiny">共享关闭</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel memo-panel">
-      <div class="panel-head">
-        <span>战局备忘 / NOTES</span>
-        <span id="memoCount" class="count">0</span>
-      </div>
-      <div class="memo-compose">
-        <textarea id="memoInput" maxlength="300" rows="2" placeholder="输入需要记住的事项…"></textarea>
-        <button id="memoAddBtn" class="mini-btn">添加</button>
-      </div>
-      <div id="memoList" class="memo-list"></div>
-    </section>
-
-    <section class="panel extracts-panel">
-      <div class="panel-head">
-        <span>本层撤离点 / 拉闸</span>
-        <span id="extractCount" class="count">0</span>
-      </div>
-      <div id="extractList" class="extract-list"></div>
-    </section>
-
-    <section class="panel history-panel">
-      <div class="panel-head">
-        <span>截图记录 / RECENT</span>
-        <span class="tiny" id="historyCount">0</span>
-      </div>
-      <div id="historyList" class="history-list"></div>
-    </section>
-  </aside>
-</div>
-
-<div id="onlinePromptModal" class="modal hidden">
-  <div class="modal-box online-prompt-box">
-    <div class="modal-head"><span>在线模式连接失败</span></div>
-    <div class="online-prompt-body">
-      <p id="onlinePromptMsg">无法连接服务器。</p>
-      <p class="tiny">可以切回本地模式，保持当前地址稍后重试，或输入新的服务器地址。</p>
-    </div>
-    <div class="modal-actions online-prompt-actions">
-      <button id="onlinePromptLocal" class="btn ghost small">切回本地</button>
-      <button id="onlinePromptKeep" class="btn ghost small">保持地址重试</button>
-      <button id="onlinePromptNew" class="btn settings-save small">输入新地址</button>
-    </div>
-  </div>
-</div>
-
-<div id="opacityPopover" class="opacity-popover hidden">
-  <div class="opacity-pop-head"><span>不透明度</span><b id="penOpacityText">100%</b></div>
-  <input id="penOpacity" class="opacity-slider" type="range" min="10" max="100" value="100" step="1" aria-label="不透明度">
-</div>
-
-<div id="playerColorPopover" class="player-color-popover hidden">
-  <div class="player-color-head"><span>玩家颜色</span><button id="playerColorClose" class="player-color-close" title="关闭">×</button></div>
-  <input id="playerColorCustom" class="player-color-input" type="color" value="#ffb347" aria-label="玩家颜色全色盘">
-  <div class="player-color-meta"><span class="player-color-preview" id="playerColorPreview"></span><b id="playerColorHex">#ffb347</b></div>
-  <div class="player-color-hint">点击色块打开全色盘</div>
-</div>
-
-<div id="setupModal" class="modal hidden">
-  <div class="modal-box setup-box">
-    <div class="modal-head">
-      <span>首次设置 / FIRST RUN</span>
-      <span class="setup-step-indicator"><b id="setupStepLabel">1 / 2</b></span>
-    </div>
-    <div class="setup-progress"><i id="setupProgressBar"></i></div>
-    <div class="setup-body">
-      <div id="setupStep1" class="setup-step">
-        <h3>选择截图目录</h3>
-        <p class="setup-desc">用于监视 EFT 新截图并解析坐标。默认目录已按当前 Windows 用户填写。</p>
-        <label class="setting-field-label">截图目录</label>
-        <div class="path-row">
-          <input id="setupShots" type="text" spellcheck="false" autocomplete="off" placeholder="C:\Users\...\Documents\Escape from Tarkov\Screenshots">
-          <button id="browseSetupShots" class="btn icon-btn folder-btn" title="选择截图文件夹" aria-label="选择截图文件夹">
-            <svg viewBox="0 0 24 24"><path d="M3 5h6l2 2h10v12H3V5Zm2 4v8h14V9H5Zm7 1 4 3-4 3v-6Z"/></svg>
-          </button>
-        </div>
-        <div id="setupShotsInfo" class="setting-info">选择包含 EFT 截图的文件夹</div>
-      </div>
-      <div id="setupStep2" class="setup-step hidden">
-        <h3>选择日志目录</h3>
-        <p class="setup-desc">用于识别在线战局地图。本地战局/练习模式不会生成日志，可稍后手动设置。</p>
-        <label class="setting-field-label">日志目录</label>
-        <div class="path-row">
-          <input id="setupLogs" type="text" spellcheck="false" autocomplete="off" placeholder="例如 F:\EFTgame\Escape from Tarkov\Logs">
-          <button id="browseSetupLogs" class="btn icon-btn folder-btn" title="选择日志文件夹" aria-label="选择日志文件夹">
-            <svg viewBox="0 0 24 24"><path d="M3 5h6l2 2h10v12H3V5Zm2 4v8h14V9H5Zm7 1 4 3-4 3v-6Z"/></svg>
-          </button>
-        </div>
-        <div id="setupLogsInfo" class="setting-info">只读访问，用于识别地图</div>
-        <button id="setupDiscoverBtn" class="btn ghost small">自动检测 EFT 路径</button>
-      </div>
-    </div>
-    <div class="modal-actions setup-actions">
-      <button id="setupLater" class="btn ghost small">稍后设置</button>
-      <span class="setup-spacer"></span>
-      <button id="setupBack" class="btn ghost small hidden">上一步</button>
-      <button id="setupNext" class="btn settings-save">下一步</button>
-      <button id="setupFinish" class="btn settings-save hidden">保存并开始</button>
-    </div>
-  </div>
-</div>
-
-<div id="settingsModal" class="modal hidden">
-  <div class="modal-box settings-box">
-    <div class="modal-head"><span>路径设置 / SETTINGS</span><button id="closeSettings" class="btn icon-btn">✕</button></div>
-    <div class="settings-body">
-      <div class="setting-field">
-        <label for="settingsShots">截图目录</label>
-        <div class="path-row">
-          <input id="settingsShots" type="text" spellcheck="false" autocomplete="off" placeholder="例如 C:\Users\...\Documents\Escape from Tarkov\Screenshots">
-          <button id="browseSettingsShots" class="btn icon-btn folder-btn" title="选择截图文件夹" aria-label="选择截图文件夹">
-            <svg viewBox="0 0 24 24"><path d="M3 5h6l2 2h10v12H3V5Zm2 4v8h14V9H5Zm7 1 4 3-4 3v-6Z"/></svg>
-          </button>
-        </div>
-        <div id="settingsShotsInfo" class="setting-info">用于监视新截图并解析坐标</div>
-      </div>
-      <div class="setting-field">
-        <label for="settingsLogs">日志目录</label>
-        <div class="path-row">
-          <input id="settingsLogs" type="text" spellcheck="false" autocomplete="off" placeholder="例如 F:\EFTgame\Escape from Tarkov\Logs">
-          <button id="browseSettingsLogs" class="btn icon-btn folder-btn" title="选择日志文件夹" aria-label="选择日志文件夹">
-            <svg viewBox="0 0 24 24"><path d="M3 5h6l2 2h10v12H3V5Zm2 4v8h14V9H5Zm7 1 4 3-4 3v-6Z"/></svg>
-          </button>
-        </div>
-        <div id="settingsLogsInfo" class="setting-info">只读访问，用于识别当前地图</div>
-      </div>
-      <div class="settings-note">
-        保存后程序会立即停止旧目录监视并重连新目录，无需重启。支持粘贴完整路径；不支持相对路径。配置文件会同步更新。
-      </div>
-      <div class="discover-row">
-        <button id="discoverBtn" class="btn ghost small">自动检测 EFT 路径</button>
-        <span id="discoverInfo" class="setting-info">扫描常见 Battlestate / Steam 安装位置</span>
-      </div>
-      <div class="cleanup-panel">
-        <div class="cleanup-head">清理 / CLEANUP</div>
-        <label class="auto-delete-row">
-          <input id="autoDeleteToggle" type="checkbox">
-          <span>截图定位成功后自动删除截图</span>
-          <em>默认关闭 · 保存后生效</em>
-        </label>
-        <p class="cleanup-hint">只有位置已成功解析并显示在当前地图后才删除；识别失败或网页未连接时保留文件。删除不可恢复。</p>
-        <div class="cleanup-row">
-          <div><b>游戏截图</b><span id="cleanupShotsInfo">--</span></div>
-          <button id="cleanShotsBtn" class="btn danger small">一键删除截图</button>
-        </div>
-        <div class="cleanup-row">
-          <div><b>游戏日志</b><span id="cleanupLogsInfo">--</span></div>
-          <button id="cleanLogsBtn" class="btn danger small">一键删除日志</button>
-        </div>
-      </div>
-    </div>
-    <div class="modal-actions">
-      <button id="cancelSettings" class="btn ghost small">取消</button>
-      <button id="saveSettings" class="btn settings-save">保存并重连</button>
-    </div>
-  </div>
-</div>
-
-<div id="helpModal" class="modal hidden">
-  <div class="modal-box">
-    <div class="modal-head"><span>操作说明</span><button id="closeHelp" class="btn icon-btn">✕</button></div>
-    <div class="help-grid">
-      <div><kbd>1</kbd> 画笔</div><div><kbd>2</kbd> 橡皮</div>
-      <div><kbd>3</kbd> 拖动</div><div><kbd>F</kbd> 适应窗口</div>
-      <div><kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销</div><div><kbd>滚轮</kbd> 缩放</div>
-      <div><kbd>右键拖动</kbd> 平移</div><div><kbd>双击</kbd> 放大</div>
-    </div>
-    <p class="help-note">截图保存后，程序会解析文件名中的坐标与朝向，并显示在当前选中的地图上。新截图不会切换地图；只有打开网页和日志更新地图时才会自动换图。程序只读日志与截图，不修改游戏数据。</p>
-    <p class="help-note">战术笔迹与共享位置均绑定「地图 + 楼层」，切换地图后自动加载对应图层的内容。</p>
-  </div>
-</div>
-
-<script>
-  (function () {
-    function showError(text) {
-      let el = document.getElementById('jsError');
-      if (!el) {
-        el = document.createElement('pre');
-        el.id = 'jsError';
-        el.style.cssText = 'position:fixed;z-index:9999;left:12px;bottom:42px;max-width:70vw;max-height:26vh;overflow:auto;margin:0;padding:10px 14px;background:#2a0f0d;color:#ffb3a8;border:1px solid #7a3730;font:11px/1.5 Consolas,monospace;white-space:pre-wrap;';
-        document.body.appendChild(el);
-      }
-      el.textContent += text + '\n';
-    }
-    window.addEventListener('error', e => showError('JS ERROR: ' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '')));
-    window.addEventListener('unhandledrejection', e => showError('PROMISE: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
-  })();
-</script>
-<script src="/static/app.js?v=1.2.0"></script>
-</body>
-</html>
+<!doctype html>
+
+<html lang="zh-CN" class="theme-glass">
+
+<head>
+
+  <meta charset="utf-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>EFT // TACTICAL MAP</title>
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0e0d'/%3E%3Cpath d='M6 7h20v4H11v4h12v4H11v7H6z' fill='%23d9b571'/%3E%3C/svg%3E">
+
+  <link rel="stylesheet" href="/static/style.css?v=1.2.1">
+
+  <link rel="stylesheet" href="/static/glass.css?v=1.2.1">
+  <link rel="stylesheet" href="/static/tasks.css?v=1.2.1">
+
+</head>
+
+<body>
+
+<div id="app">
+
+  <aside id="sidebar" class="sidebar">
+
+    <div class="brand">
+
+      <div class="brand-mark">EFT</div>
+
+      <div class="brand-text">
+
+        <div class="brand-title">TACTICAL MAP</div>
+
+        <div class="brand-sub">本地战术地图</div>
+
+      </div>
+
+    </div>
+
+
+
+    <div class="side-section-head">
+
+      <span>地图 / MAPS</span>
+
+      <span id="mapCount" class="tiny">—</span>
+
+    </div>
+
+    <div class="search-wrap">
+
+      <svg viewBox="0 0 24 24" class="ico"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm5.8 10.4 4.2 4.2-1.4 1.4-4.2-4.2 1.4-1.4Z"/></svg>
+
+      <input id="mapSearch" type="text" autocomplete="off" placeholder="搜索地图…">
+
+    </div>
+
+    <div id="mapList" class="map-list"></div>
+
+
+
+    <div class="sidebar-bottom">
+
+      <div class="mini-status">
+
+        <span id="watcherDot" class="dot dot-idle"></span>
+
+        <div>
+
+          <div id="watcherText">正在连接本地服务…</div>
+
+          <div id="watcherSub" class="tiny">截图目录监视中</div>
+
+        </div>
+
+      </div>
+
+      <button id="rescanBtn" class="btn ghost tiny-btn">重扫日志 / 状态</button>
+
+      <div class="path-note" id="pathNote"></div>
+
+      <div class="credit">地图底图 © tarkov.dev SVG Maps · CC BY-NC-SA 4.0</div>
+
+    </div>
+
+  </aside>
+
+
+
+  <main class="main">
+
+    <header class="topbar">
+
+      <div class="map-heading">
+
+        <div id="mapName" class="map-name">海关</div>
+
+        <div class="map-heading-meta">
+
+          <span id="mapNameEn">CUSTOMS</span>
+
+          <span class="sep">/</span>
+
+          <span id="floorName" class="accent">地面层</span>
+
+          <span id="autoBadge" class="auto-badge">自动</span>
+
+        </div>
+
+      </div>
+
+
+
+      <div class="top-actions">
+
+        <button id="autoMapBtn" class="toggle on" title="新截图到达时自动切换地图">
+
+          <span class="toggle-led"></span>自动换图
+
+        </button>
+
+        <button id="autoFloorBtn" class="toggle on" title="按角色 Y 坐标自动切换楼层">
+
+          <span class="toggle-led"></span>自动分层
+
+        </button>
+
+        <button id="extractBtn" class="toggle on" title="显示撤离点">
+
+          <span class="toggle-led"></span>撤离点
+
+        </button>
+
+        <button id="labelsBtn" class="toggle" title="显示地名">
+
+          <span class="toggle-led"></span>地名
+
+        </button>
+
+        <button id="tasksBtn" class="toggle on" title="在地图上显示任务地点">
+
+          <span class="toggle-led"></span>任务点
+
+        </button>
+
+        <button id="shareBtn" class="toggle" title="将当前位置共享到本地/网站 API">
+
+          <span class="toggle-led"></span>共享位置
+
+        </button>
+
+        <span class="top-divider"></span>
+
+        <button id="settingsBtn" class="btn icon-btn" title="设置截图与日志目录">
+
+          <svg viewBox="0 0 24 24"><path d="M19.4 13a7.9 7.9 0 0 0 .1-1 7.9 7.9 0 0 0-.1-1l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.6 7.6 0 0 0-1.7 1L6.4 5.8l-2 3.4L6.5 11a7.9 7.9 0 0 0-.1 1 7.9 7.9 0 0 0 .1 1l-2.1 1.6 2 3.4 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.7a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.4L19.4 13ZM13 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z"/></svg>
+
+        </button>
+
+        <button id="fitBtn" class="btn icon-btn" title="适应窗口 (F)">
+
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3H4Zm10-5h5v5h-2V6h-3V4ZM4 15h2v3h3v2H4v-5Zm14 0h2v5h-5v-2h3v-3Z"/></svg>
+
+        </button>
+
+        <button id="helpBtn" class="btn icon-btn" title="快捷键与说明">
+
+          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm.1 15.6a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Zm.9-2.5h-1.8v-.7c0-1.4.6-2.1 1.7-2.9.9-.6 1.3-1.1 1.3-2 0-1.1-.8-1.8-2-1.8-1.1 0-1.9.6-2.2 1.7l-1.7-.6C10.8 5.8 12.1 5 14.2 5c2.3 0 3.9 1.3 3.9 3.3 0 1.5-.8 2.4-2 3.2-1 .7-1.1 1.2-1.1 2.1v.5Z"/></svg>
+
+        </button>
+
+      </div>
+
+    </header>
+
+
+
+    <div id="floorBar" class="floor-bar"></div>
+
+
+
+    <div id="viewport" class="viewport">
+
+      <div id="mapStage" class="map-stage"></div>
+
+      <canvas id="drawCanvas" class="draw-canvas"></canvas>
+
+      <svg id="linkLayer" class="link-layer"></svg>
+
+      <div id="markerLayer" class="marker-layer"></div>
+
+      <svg id="taskLayer" class="task-layer"></svg>
+
+      <div id="labelLayer" class="label-layer"></div>
+
+      <div id="interaction" class="interaction"></div>
+
+
+
+      <div id="assocBanner" class="assoc-banner hidden">
+
+        <span class="assoc-bolt">⚡</span>
+
+        <div class="assoc-copy">
+
+          <b id="assocTitle">关联</b>
+
+          <span id="assocDetail"></span>
+
+        </div>
+
+        <button id="assocClose" class="assoc-close" title="清除关联高亮">×</button>
+
+      </div>
+
+
+
+      <div class="map-vignette"></div>
+
+      <div id="loading" class="loading hidden"><div class="spinner"></div><span>载入地图…</span></div>
+
+      <div id="emptyOverlay" class="empty-overlay hidden"></div>
+
+
+
+      <div class="tool-rail">
+
+        <button class="tool" data-tool="pen" title="画笔 (1)">
+
+          <svg viewBox="0 0 24 24"><path d="m4 16 9.8-9.8 4 4L8 20H4v-4Zm11.2-11.2 1.4-1.4a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8l-1.4 1.4-3-3Z"/></svg>
+
+        </button>
+
+        <button class="tool" data-tool="rect" title="矩形 (4)">
+
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4V5Zm2 2v10h12V7H6Z"/></svg>
+
+        </button>
+
+        <button class="tool" data-tool="ellipse" title="椭圆 (5)">
+
+          <svg viewBox="0 0 24 24"><path d="M12 4c5 0 9 3.6 9 8s-4 8-9 8-9-3.6-9-8 4-8 9-8Zm0 2c-3.9 0-7 2.7-7 6s3.1 6 7 6 7-2.7 7-6-3.1-6-7-6Z"/></svg>
+
+        </button>
+
+        <button class="tool" data-tool="pin" title="标点 (6)">
+
+          <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 0 1 7-7Zm0 4.2A2.8 2.8 0 1 0 12 12a2.8 2.8 0 0 0 0-5.8Z"/></svg>
+
+        </button>
+
+        <button class="tool" data-tool="eraser" title="橡皮 (2)">
+
+          <svg viewBox="0 0 24 24"><path d="m15.5 3.5 5 5a2 2 0 0 1 0 2.8l-7.2 7.2H8.7l-4.2-4.2a2 2 0 0 1 0-2.8l8.2-8a2 2 0 0 1 2.8 0ZM8.7 16.5h3.9l2.2-2.2-5-5-3.4 3.4 2.3 2.3h0Z"/></svg>
+
+        </button>
+
+        <button class="tool active" data-tool="pan" title="拖动地图 (3)">
+
+          <svg viewBox="0 0 24 24"><path d="M9 11V6.5a1.5 1.5 0 0 1 3 0V11h.8V4.5a1.5 1.5 0 0 1 3 0V11h.7V6.5a1.5 1.5 0 0 1 3 0V16c0 3.3-2.2 5.5-5.5 5.5h-1.4c-2 0-3.4-.7-4.5-2.1L4 14.6a1.6 1.6 0 0 1 2.3-2.2L9 15.2V11Z"/></svg>
+
+        </button>
+
+        <div class="tool-sep"></div>
+
+        <button id="undoBtn" class="tool" title="撤销 (Ctrl+Z)">
+
+          <svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5v-3.5h5.2c2.4 0 3.8 1 4.6 3.1l1.7-.6C19.4 12.6 17.2 11 14.2 11H9V7Z"/></svg>
+
+        </button>
+
+        <button id="clearInkBtn" class="tool danger" title="清空本层笔迹">
+
+          <svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7Zm3-3h6l1 2H8V4Zm-4 2h14v2H5V6Z"/></svg>
+
+        </button>
+
+        <div class="tool-sep"></div>
+
+        <div class="pen-colors" id="penColors">
+
+          <button class="swatch" data-color="#ff5c5c" style="--c:#ff5c5c" title="红色"></button>
+
+          <button class="swatch" data-color="#ff9f43" style="--c:#ff9f43" title="橙色"></button>
+
+          <button class="swatch active" data-color="#ffb347" style="--c:#ffb347" title="琥珀"></button>
+
+          <button class="swatch" data-color="#ffd166" style="--c:#ffd166" title="黄色"></button>
+
+          <button class="swatch" data-color="#9bff6a" style="--c:#9bff6a" title="绿色"></button>
+
+          <button class="swatch" data-color="#55e0ff" style="--c:#55e0ff" title="青色"></button>
+
+          <button class="swatch" data-color="#5b8cff" style="--c:#5b8cff" title="蓝色"></button>
+
+          <button class="swatch" data-color="#b18cff" style="--c:#b18cff" title="紫色"></button>
+
+          <button class="swatch" data-color="#ff6ad5" style="--c:#ff6ad5" title="品红"></button>
+
+        </div>
+
+        <div class="pen-extra">
+
+          <label class="color-custom" title="画笔全色盘">
+
+            <input id="brushColorCustom" type="color" value="#ffb347" aria-label="画笔全色盘">
+
+          </label>
+
+          <button id="opacityBtn" class="opacity-mini" type="button" title="不透明度">
+
+            <svg viewBox="0 0 24 24"><path d="M12 2.5c3.7 4.2 6.4 7.4 6.4 10.7a6.4 6.4 0 0 1-12.8 0c0-3.3 2.7-6.5 6.4-10.7Z"/></svg>
+
+          </button>
+
+        </div>
+
+        <div class="pen-width-wrap" title="笔触粗细">
+
+          <input id="penWidth" type="range" min="1" max="14" value="3" step="1">
+
+        </div>
+
+      </div>
+
+
+
+      <div class="zoom-rail">
+
+        <button id="zoomIn" class="btn zoom-btn" title="放大">+</button>
+
+        <button id="zoomOut" class="btn zoom-btn" title="缩小">−</button>
+
+        <div id="zoomText" class="zoom-text">100%</div>
+
+      </div>
+
+
+
+      <div id="coordReadout" class="coord-readout">X — &nbsp; Z — &nbsp; 滚轮缩放 · 拖动平移</div>
+
+      <div id="toast" class="toast hidden"></div>
+
+    </div>
+
+
+
+    <footer class="statusbar">
+
+      <div class="status-item"><span class="dot" id="logDot"></span><span id="logStatus">日志：读取中</span></div>
+
+      <div class="status-item hide-sm" id="watcherStatus">截图：等待</div>
+
+      <div class="status-spacer"></div>
+
+      <div class="status-item" id="dataStamp">数据快照 —</div>
+
+      <div class="status-item hide-sm" id="serverStamp">LOCAL API v1</div>
+
+    </footer>
+
+  </main>
+
+
+
+    <aside class="rightbar">
+
+    <section class="panel mode-panel" data-panel="mode">
+
+      <div class="panel-head">
+
+        <span>地图模式 / MODE</span>
+
+        <span id="onlineDot" class="dot"></span>
+
+      </div>
+
+      <div class="mode-switch">
+
+        <button id="modeLocalBtn" class="mode-btn active" data-mode="local">本地</button>
+
+        <button id="modeOnlineBtn" class="mode-btn" data-mode="online">在线</button>
+
+      </div>
+
+      <div id="onlineConfig" class="online-config hidden">
+
+        <div class="server-line">
+
+          <input id="onlineServer" type="text" spellcheck="false" autocomplete="off" placeholder="http://服务器地址:端口">
+
+          <button id="onlineSaveBtn" class="mini-btn">连接</button>
+
+        </div>
+
+        <div id="onlineStatus" class="online-status">未连接</div>
+
+        <div id="onlineAlert" class="online-alert hidden"></div>
+
+      </div>
+
+    </section>
+
+
+
+
+      <section class="panel raid-panel online-only hidden" data-panel="raid">
+
+        <div class="panel-head"><span>战局 / RAID</span><span id="raidActive" class="tiny">默认</span></div>
+
+        <div class="raid-body">
+
+          <input id="raidInput" type="text" maxlength="32" spellcheck="false" autocomplete="off" placeholder="战局代码">
+
+          <button id="raidApplyBtn" class="mini-btn">切换</button>
+
+        </div>
+
+        <div class="raid-hint">同一战局代码的玩家才会互相显示</div>
+
+      </section>
+
+      <section class="panel team-panel online-only hidden" data-panel="team" id="teamPanel">
+
+        <div class="panel-head"><span>同图玩家 / TEAM</span><span id="teamCount" class="count">0</span></div>
+
+        <div id="teamList" class="team-list"><div class="team-empty">在线模式下显示</div></div>
+
+      </section>
+
+
+
+    <section class="panel tasks-panel" data-panel="tasks">
+
+      <div class="panel-head">
+
+        <span>任务 / TASKS</span>
+
+        <span class="panel-head-tools"><span id="taskCount" class="count">0</span><button id="taskMarkerBtn" class="mini-btn" title="在地图上显示任务地点">显示地点</button></span>
+
+      </div>
+
+      <div id="taskPlayers" class="task-players"></div>
+
+      <div id="taskQuick" class="task-quick"></div>
+
+    </section>
+
+
+
+    <section class="panel player-panel" data-panel="position">
+
+      <div class="panel-head">
+
+        <span>实时定位 / POSITION</span>
+
+        <button id="centerPlayerBtn" class="mini-btn" title="定位到角色">定位</button>
+
+      </div>
+
+      <div id="positionCard" class="position-card empty">
+
+        <div class="pos-empty">等待游戏截图…</div>
+
+        <div class="pos-data hidden">
+
+          <div class="pos-map"><span id="posMap">—</span><span id="posFloor" class="pill">—</span></div>
+
+          <div class="pos-coords">
+
+            <div><label>X</label><b id="posX">—</b></div>
+
+            <div><label>Y</label><b id="posY">—</b></div>
+
+            <div><label>Z</label><b id="posZ">—</b></div>
+
+          </div>
+
+          <div class="pos-meta"><span id="posTime">—</span><span id="posFov"></span></div>
+
+        </div>
+
+      </div>
+
+      <div class="share-box">
+
+        <div class="share-row">
+
+          <label class="share-name">名称</label>
+
+          <input id="nickname" maxlength="16" placeholder="玩家">
+
+          <span class="color-dot" id="myColorDot" title="点击设置玩家颜色"></span>
+
+        </div>
+
+        <div class="share-actions">
+
+          <button id="clearPosBtn" class="btn ghost small">清除我的共享位置</button>
+
+          <span id="shareState" class="tiny">共享关闭</span>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+
+    <section class="panel memo-panel" data-panel="memo">
+
+      <div class="panel-head">
+
+        <span>战局备忘 / NOTES</span>
+
+        <span id="memoCount" class="count">0</span>
+
+      </div>
+
+      <div class="memo-compose">
+
+        <textarea id="memoInput" maxlength="300" rows="2" placeholder="输入需要记住的事项…"></textarea>
+
+        <button id="memoAddBtn" class="mini-btn">添加</button>
+
+      </div>
+
+      <div id="memoList" class="memo-list"></div>
+
+    </section>
+
+
+
+    <section class="panel extracts-panel" data-panel="extracts">
+
+      <div class="panel-head">
+
+        <span>本层撤离点 / 拉闸</span>
+
+        <span id="extractCount" class="count">0</span>
+
+      </div>
+
+      <div id="extractList" class="extract-list"></div>
+
+    </section>
+
+
+
+    <section class="panel history-panel" data-panel="history">
+
+      <div class="panel-head">
+
+        <span>截图记录 / RECENT</span>
+
+        <span class="tiny" id="historyCount">0</span>
+
+      </div>
+
+      <div id="historyList" class="history-list"></div>
+
+    </section>
+
+  </aside>
+
+</div>
+
+
+
+<div id="onlinePromptModal" class="modal hidden">
+
+  <div class="modal-box online-prompt-box">
+
+    <div class="modal-head"><span>在线模式连接失败</span></div>
+
+    <div class="online-prompt-body">
+
+      <p id="onlinePromptMsg">无法连接服务器。</p>
+
+      <p class="tiny">可以切回本地模式，保持当前地址稍后重试，或输入新的服务器地址。</p>
+
+    </div>
+
+    <div class="modal-actions online-prompt-actions">
+
+      <button id="onlinePromptLocal" class="btn ghost small">切回本地</button>
+
+      <button id="onlinePromptKeep" class="btn ghost small">保持地址重试</button>
+
+      <button id="onlinePromptNew" class="btn settings-save small">输入新地址</button>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+
+<div id="opacityPopover" class="opacity-popover hidden">
+
+  <div class="opacity-pop-head"><span>不透明度</span><b id="penOpacityText">100%</b></div>
+
+  <input id="penOpacity" class="opacity-slider" type="range" min="10" max="100" value="100" step="1" aria-label="不透明度">
+
+</div>
+
+
+
+<div id="playerColorPopover" class="player-color-popover hidden">
+
+  <div class="player-color-head"><span>玩家颜色</span><button id="playerColorClose" class="player-color-close" title="关闭">×</button></div>
+
+  <input id="playerColorCustom" class="player-color-input" type="color" value="#ffb347" aria-label="玩家颜色全色盘">
+
+  <div class="player-color-meta"><span class="player-color-preview" id="playerColorPreview"></span><b id="playerColorHex">#ffb347</b></div>
+
+  <div class="player-color-hint">点击色块打开全色盘</div>
+
+</div>
+
+
+
+<div id="setupModal" class="modal hidden">
+
+  <div class="modal-box setup-box">
+
+    <div class="modal-head">
+
+      <span>首次设置 / FIRST RUN</span>
+
+      <span class="setup-step-indicator"><b id="setupStepLabel">1 / 2</b></span>
+
+    </div>
+
+    <div class="setup-progress"><i id="setupProgressBar"></i></div>
+
+    <div class="setup-body">
+
+      <div id="setupStep1" class="setup-step">
+
+        <h3>选择截图目录</h3>
+
+        <p class="setup-desc">用于监视 EFT 新截图并解析坐标。默认目录已按当前 Windows 用户填写。</p>
+
+        <label class="setting-field-label">截图目录</label>
+
+        <div class="path-row">
+
+          <input id="setupShots" type="text" spellcheck="false" autocomplete="off" placeholder="C:\Users\...\Documents\Escape from Tarkov\Screenshots">
+
+          <button id="browseSetupShots" class="btn icon-btn folder-btn" title="选择截图文件夹" aria-label="选择截图文件夹">
+
+            <svg viewBox="0 0 24 24"><path d="M3 5h6l2 2h10v12H3V5Zm2 4v8h14V9H5Zm7 1 4 3-4 3v-6Z"/></svg>
+
+          </button>
+
+        </div>
+
+        <div id="setupShotsInfo" class="setting-info">选择包含 EFT 截图的文件夹</div>
+
+      </div>
+
+      <div id="setupStep2" class="setup-step hidden">
+
+        <h3>选择日志目录</h3>
+
+        <p class="setup-desc">用于识别在线战局地图。本地战局/练习模式不会生成日志，可稍后手动设置。</p>
+
+        <label class="setting-field-label">日志目录</label>
+
+        <div class="path-row">
+
+          <input id="setupLogs" type="text" spellcheck="false" autocomplete="off" placeholder="例如 F:\EFTgame\Escape from Tarkov\Logs">
+
+          <button id="browseSetupLogs" class="btn icon-btn folder-btn" title="选择日志文件夹" aria-label="选择日志文件夹">
+
+            <svg viewBox="0 0 24 24"><path d="M3 5h6l2 2h10v12H3V5Zm2 4v8h14V9H5Zm7 1 4 3-4 3v-6Z"/></svg>
+
+          </button>
+
+        </div>
+
+        <div id="setupLogsInfo" class="setting-info">只读访问，用于识别地图</div>
+
+        <button id="setupDiscoverBtn" class="btn ghost small">自动检测 EFT 路径</button>
+
+      </div>
+
+    </div>
+
+    <div class="modal-actions setup-actions">
+
+      <button id="setupLater" class="btn ghost small">稍后设置</button>
+
+      <span class="setup-spacer"></span>
+
+      <button id="setupBack" class="btn ghost small hidden">上一步</button>
+
+      <button id="setupNext" class="btn settings-save">下一步</button>
+
+      <button id="setupFinish" class="btn settings-save hidden">保存并开始</button>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+
+<div id="settingsModal" class="modal hidden">
+
+  <div class="modal-box settings-box">
+
+    <div class="modal-head"><span>路径设置 / SETTINGS</span><button id="closeSettings" class="btn icon-btn">✕</button></div>
+
+    <div class="settings-body">
+
+      <div class="setting-field">
+
+        <label for="settingsShots">截图目录</label>
+
+        <div class="path-row">
+
+          <input id="settingsShots" type="text" spellcheck="false" autocomplete="off" placeholder="例如 C:\Users\...\Documents\Escape from Tarkov\Screenshots">
+
+          <button id="browseSettingsShots" class="btn icon-btn folder-btn" title="选择截图文件夹" aria-label="选择截图文件夹">
+
+            <svg viewBox="0 0 24 24"><path d="M3 5h6l2 2h10v12H3V5Zm2 4v8h14V9H5Zm7 1 4 3-4 3v-6Z"/></svg>
+
+          </button>
+
+        </div>
+
+        <div id="settingsShotsInfo" class="setting-info">用于监视新截图并解析坐标</div>
+
+      </div>
+
+      <div class="setting-field">
+
+        <label for="settingsLogs">日志目录</label>
+
+        <div class="path-row">
+
+          <input id="settingsLogs" type="text" spellcheck="false" autocomplete="off" placeholder="例如 F:\EFTgame\Escape from Tarkov\Logs">
+
+          <button id="browseSettingsLogs" class="btn icon-btn folder-btn" title="选择日志文件夹" aria-label="选择日志文件夹">
+
+            <svg viewBox="0 0 24 24"><path d="M3 5h6l2 2h10v12H3V5Zm2 4v8h14V9H5Zm7 1 4 3-4 3v-6Z"/></svg>
+
+          </button>
+
+        </div>
+
+        <div id="settingsLogsInfo" class="setting-info">只读访问，用于识别当前地图</div>
+
+      </div>
+
+      <div class="settings-note">
+
+        保存后程序会立即停止旧目录监视并重连新目录，无需重启。支持粘贴完整路径；不支持相对路径。配置文件会同步更新。
+
+      </div>
+
+      <div class="discover-row">
+
+        <button id="discoverBtn" class="btn ghost small">自动检测 EFT 路径</button>
+
+        <span id="discoverInfo" class="setting-info">扫描常见 Battlestate / Steam 安装位置</span>
+
+      </div>
+
+      <div class="cleanup-panel">
+
+        <div class="cleanup-head">清理 / CLEANUP</div>
+
+        <label class="auto-delete-row">
+
+          <input id="autoDeleteToggle" type="checkbox">
+
+          <span>截图定位成功后自动删除截图</span>
+
+          <em>默认关闭 · 保存后生效</em>
+
+        </label>
+
+        <p class="cleanup-hint">只有位置已成功解析并显示在当前地图后才删除；识别失败或网页未连接时保留文件。删除不可恢复。</p>
+
+        <div class="cleanup-row">
+
+          <div><b>游戏截图</b><span id="cleanupShotsInfo">--</span></div>
+
+          <button id="cleanShotsBtn" class="btn danger small">一键删除截图</button>
+
+        </div>
+
+        <div class="cleanup-row">
+
+          <div><b>游戏日志</b><span id="cleanupLogsInfo">--</span></div>
+
+          <button id="cleanLogsBtn" class="btn danger small">一键删除日志</button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="modal-actions">
+
+      <button id="cancelSettings" class="btn ghost small">取消</button>
+
+      <button id="saveSettings" class="btn settings-save">保存并重连</button>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+
+<div id="taskWindow" class="task-window hidden">
+
+  <div class="task-window-head">
+
+    <div class="task-window-copy"><span id="taskWindowKicker" class="task-window-kicker">任务</span><b id="taskWindowPlayer">玩家</b></div>
+
+    <div class="task-window-actions"><button id="taskPinBtn" class="mini-btn" title="固定此窗口">固定</button><button id="taskWindowClose" class="icon-btn" title="关闭">✕</button></div>
+
+  </div>
+
+  <div id="taskWindowList" class="task-window-list"></div>
+
+</div>
+
+<div id="taskHint" class="task-hint hidden"></div>
+
+
+
+<div id="helpModal" class="modal hidden">
+
+  <div class="modal-box">
+
+    <div class="modal-head"><span>操作说明</span><button id="closeHelp" class="btn icon-btn">✕</button></div>
+
+    <div class="help-grid">
+
+      <div><kbd>1</kbd> 画笔</div><div><kbd>2</kbd> 橡皮</div>
+
+      <div><kbd>3</kbd> 拖动</div><div><kbd>F</kbd> 适应窗口</div>
+
+      <div><kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销</div><div><kbd>滚轮</kbd> 缩放</div>
+
+      <div><kbd>右键拖动</kbd> 平移</div><div><kbd>双击</kbd> 放大</div>
+
+    </div>
+
+    <p class="help-note">截图保存后，程序会解析文件名中的坐标与朝向，并显示在当前选中的地图上。新截图不会切换地图；只有打开网页和日志更新地图时才会自动换图。程序只读日志与截图，不修改游戏数据。</p>
+
+    <p class="help-note">战术笔迹与共享位置均绑定「地图 + 楼层」，切换地图后自动加载对应图层的内容。</p>
+
+  </div>
+
+</div>
+
+
+
+<script>
+
+  (function () {
+
+    function showError(text) {
+
+      let el = document.getElementById('jsError');
+
+      if (!el) {
+
+        el = document.createElement('pre');
+
+        el.id = 'jsError';
+
+        el.style.cssText = 'position:fixed;z-index:9999;left:12px;bottom:42px;max-width:70vw;max-height:26vh;overflow:auto;margin:0;padding:10px 14px;background:#2a0f0d;color:#ffb3a8;border:1px solid #7a3730;font:11px/1.5 Consolas,monospace;white-space:pre-wrap;';
+
+        document.body.appendChild(el);
+
+      }
+
+      el.textContent += text + '\n';
+
+    }
+
+    window.addEventListener('error', e => showError('JS ERROR: ' + (e.message || e.error) + '\n' + (e.filename || '') + ':' + (e.lineno || '')));
+
+    window.addEventListener('unhandledrejection', e => showError('PROMISE: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
+
+  })();
+
+</script>
+
+<script src="/static/app.js?v=1.2.1"></script>
+
+</body>
+
+</html>
+

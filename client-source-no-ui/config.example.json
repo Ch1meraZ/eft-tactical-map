@@ -1,0 +1,11 @@
+{
+  "screenshots_dir": "D:\\Documents\\Escape from Tarkov\\Screenshots",
+  "logs_dir": "F:\\EFTgame\\Escape from Tarkov\\Logs",
+  "host": "127.0.0.1",
+  "port": 8765,
+  "screenshot_poll_seconds": 0.8,
+  "position_ttl_seconds": 75,
+  "max_history": 40,
+  "auto_delete_screenshots": false,
+  "setup_completed": true
+}
