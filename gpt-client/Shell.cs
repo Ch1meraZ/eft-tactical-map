@@ -7,7 +7,7 @@ using Microsoft.Web.WebView2.Core;
 class MapWindow : Form {
  WebView2 view=new WebView2();
  NotifyIcon tray=new NotifyIcon();
- bool done=false,busy=false,ready=false;
+ bool done=false,busy=false,ready=false,choosing=false;
  int result=1;
  string endpoint;
  MapWindow(string url,int pid){
@@ -27,11 +27,32 @@ class MapWindow : Form {
     view.CoreWebView2.WindowCloseRequested+=delegate{done=true;Close();};
     view.CoreWebView2.NavigationStarting+=(o,e)=>{if(e.Uri!=endpoint)e.Cancel=true;};
     view.CoreWebView2.WebMessageReceived+=(o,e)=>{
-     if(!busy||e.Source!=endpoint)return;
+     if(e.Source!=endpoint)return;
      string reply;
      try{reply=e.TryGetWebMessageAsString();}catch{return;}
-     if(reply=="north:cancel")busy=false;
-     if(reply=="north:quit"){done=true;BeginInvoke(new Action(Close));}
+     if(reply.StartsWith("eftmap:choose:")){
+      var msg=reply.Substring(14);int colon=msg.IndexOf(':');if(colon<1)return;
+      string id=msg.Substring(0,colon),path=msg.Substring(colon+1),selected="";
+      if(!System.Text.RegularExpressions.Regex.IsMatch(id,@"^\d+$"))return;
+      if(choosing){view.CoreWebView2.PostWebMessageAsString("eftmap:folder:"+id+":");return;}
+      choosing=true;
+      BeginInvoke(new Action(delegate{
+       try{
+        RestoreMap();
+        using(var picker=new FolderBrowserDialog()){
+         picker.Description="选择游戏文件夹";picker.ShowNewFolderButton=false;
+         if(System.IO.Directory.Exists(path))picker.SelectedPath=path;
+         if(picker.ShowDialog(this)==DialogResult.OK)selected=picker.SelectedPath;
+        }
+       }catch(Exception ex){MessageBox.Show(this,ex.Message,"EFT Tactical Map");}
+       finally{choosing=false;}
+       if(!IsDisposed&&view.CoreWebView2!=null)view.CoreWebView2.PostWebMessageAsString("eftmap:folder:"+id+":"+selected);
+      }));
+      return;
+     }
+     if(!busy)return;
+     if(reply=="eftmap:cancel")busy=false;
+     if(reply=="eftmap:quit"){done=true;BeginInvoke(new Action(Close));}
     };
     view.Source=new Uri(endpoint);ready=true;result=0;
    }catch{done=true;Close();}
@@ -49,7 +70,7 @@ class MapWindow : Form {
    }
   };
  }
- void RestoreMap(){Show();WindowState=FormWindowState.Normal;Activate();}
+ void RestoreMap(){Show();if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Activate();}
  [STAThread] static int Main(string[] args){
   Application.EnableVisualStyles();
   var frm=new MapWindow(args[0],int.Parse(args[1]));Application.Run(frm);return frm.result;

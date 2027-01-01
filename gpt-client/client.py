@@ -1,5 +1,5 @@
 from atlas import BASE, taskdb, poidb
-import os,sys,time,json,math,re,uuid,subprocess,threading,webbrowser,traceback,shutil
+import os,sys,time,json,math,re,uuid,subprocess,threading,webbrowser,traceback,shutil,stat
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.request import Request,urlopen
@@ -29,8 +29,44 @@ def parse(name):
  x,y,z,a,b,c,d,f=map(float,m.groups('0'))
  if not all(math.isfinite(v) and abs(v)<1e6 for v in (x,y,z,a,b,c,d,f)):return
  return dict(x=x,y=y,z=z,heading=math.degrees(math.atan2(2*(a*c+b*d),1-2*(a*a+b*b)))%360,fov=f,name=name)
+LOG_TYPE=r'(application|notifications|backend|traces|errors|network-connection|output|sentry|push-notifications)'
+LOG_FILE=re.compile(r'^(?P<prefix>.+?[ _.-])(?P<kind>'+LOG_TYPE+r')(?:_\d+)?\.log$',re.I)
+def regular(p,root):
+ try:
+  return p.is_file() and not p.is_symlink() and not getattr(p,'is_junction',lambda:False)() and p.resolve().is_relative_to(root.resolve()) and not (getattr(p.lstat(),'st_file_attributes',0)&0x400)
+ except OSError:return False
+def shot_identity(p):
+ st=p.stat()
+ return dict(name=p.name,ts=st.st_mtime_ns//1000000,identity=str(st.st_mtime_ns)+':'+str(st.st_size)+':'+str(st.st_ino))
+def file_identity(p):
+ st=p.stat()
+ return (st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns)
+def log_clean_candidates():
+ # Only direct files in EFT log sessions; never recurse into another application.
+ value=cfg.get('logs','')
+ if not value:return []
+ root=Path(value).absolute()
+ if not root.is_dir() or root.is_symlink() or getattr(root,'is_junction',lambda:False)():return []
+ sessions=[root] if root.name.lower().startswith('log_') else []
+ if root.name.lower()=='logs':
+  sessions.extend(p for p in root.iterdir() if p.is_dir() and p.name.lower().startswith('log_') and not p.is_symlink() and not getattr(p,'is_junction',lambda:False)())
+ result=[]
+ for session in sessions:
+  if not session.resolve().is_relative_to(root.resolve()):continue
+  matching=[]
+  for p in session.iterdir():
+   m=LOG_FILE.fullmatch(p.name)
+   if m and regular(p,root):matching.append((p,m))
+  # A session must have an application or push-notification log. Other types must
+  # share its filename prefix, so arbitrary errors.log and nested files stay untouched.
+  prefixes={m['prefix'].casefold() for p,m in matching if m['kind'].lower() in ('application','push-notifications')}
+  result.extend(p for p,m in matching if m['prefix'].casefold() in prefixes)
+ return sorted(result)
+previews={}
+def clean_candidates(key):
+ return log_clean_candidates() if key=='logs' else files('shots')
 def files(key):
- p=Path(cfg[key])
+ p=Path(cfg[key]).absolute()
  if not cfg[key] or not p.is_dir() or p==Path(p.anchor):return []
  try:
   items=[x for x in (p.glob('*') if key=='shots' else p.glob('**/*.log')) if x.is_file() and not x.is_symlink() and x.resolve().is_relative_to(p.resolve()) and (x.suffix.lower() in ['.png','.jpg','.jpeg'] and parse(x.name) if key=='shots' else re.search(r'(application|notifications|backend|traces|errors|network-connection|output|sentry|push-notifications)(?:_\d+)?\.log$',x.name,re.I))]
@@ -57,8 +93,8 @@ def events(s):
 indexes={}
 def scan():
  shots=files('shots');logs=files('logs')
- stamp=[]
- active=set();loc=''
+ stamp=[];loc_events=[]
+ active=set();loc='';loc_event=''
  for p in reversed(logs):
   try:
    st=p.stat();marker=(st.st_mtime_ns,st.st_size)
@@ -68,15 +104,22 @@ def scan():
     with p.open('rb') as f:
      if not signal:f.seek(max(0,st.st_size-4000000))
      s=f.read().decode('utf8','ignore')
-    locations=re.findall(r'(?i)(?:location(?:id)?|map(?:name)?|scene|loaded level)[\s":=|]+([a-z_0-9]+)',s)
-    here=next((aliases[v.lower()] for v in reversed(locations) if v.lower() in aliases),'')
-    indexes[p]=(marker,events(s) if signal or 'application' in p.name.lower() else [],here)
-   _,items,here=indexes[p]
+    locations=list(re.finditer(r'(?i)(?:location(?:id)?|map(?:name)?|scene|loaded level)[\s":=|]+([a-z_0-9]+)',s))
+    match=next((v for v in reversed(locations) if v[1].lower() in aliases),None)
+    here=aliases[match[1].lower()] if match else ''
+    offset=(0 if signal else max(0,st.st_size-4000000))
+    event=str(p.resolve())+':'+str(st.st_ino)+':'+str(offset+len(s[:match.start()].encode('utf8')))+':'+here if match else ''
+    indexes[p]=(marker,events(s) if signal or 'application' in p.name.lower() else [],here,event)
+   _,items,here,event=indexes[p]
    for i,on in items:(active.add if on else active.discard)(i)
-   loc=here or loc
+   if here:loc=here;loc_event=event;loc_events.append(event)
   except OSError:continue
  for path in set(indexes)-set(logs):indexes.pop(path,None)
- return dict(stamp=stamp[-20:],loc=loc,activeTasks=sorted(active),shots=[dict(parse(p.name),ts=p.stat().st_mtime_ns//1000000) for p in shots[:80] if p.is_file()])
+ out=[]
+ for p in shots:
+  try:out.append(dict(parse(p.name),**shot_identity(p)))
+  except OSError:continue
+ return dict(stamp=stamp[-20:],loc=loc,locEvent=loc_event,locEvents=loc_events,activeTasks=sorted(active),shots=out)
 token=uuid.uuid4().hex
 last=time.time()
 lock=threading.Lock()
@@ -91,17 +134,45 @@ def api(key,d):
  if key=='save':
   cfg.update(d);save(DB,cfg);return True
  if key=='choose':
-  ps="Add-Type -AssemblyName System.Windows.Forms; $f=New-Object Windows.Forms.FolderBrowserDialog; if($f.ShowDialog() -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; [Console]::Write($f.SelectedPath)}"
-  return subprocess.check_output(['powershell','-NoProfile','-STA','-Command',ps],creationflags=0x8000000).decode('utf-8-sig')
+  # Fallback for explicitly opened browser edition. Native shell uses its own
+  # owned dialog immediately, without starting a new process.
+  env=dict(os.environ,EFT_PICK_PATH=str(d.get('path','')))
+  ps="""Add-Type -AssemblyName System.Windows.Forms; $owner=New-Object Windows.Forms.Form; $owner.TopMost=$true; $owner.ShowInTaskbar=$false; $owner.Opacity=0; $owner.Size=New-Object Drawing.Size(1,1); $owner.StartPosition='CenterScreen'; $owner.Show(); $owner.Activate(); try{$f=New-Object Windows.Forms.FolderBrowserDialog; $f.Description='选择文件夹'; $f.ShowNewFolderButton=$false; if(Test-Path -LiteralPath $env:EFT_PICK_PATH -PathType Container){$f.SelectedPath=$env:EFT_PICK_PATH}; if($f.ShowDialog($owner) -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; [Console]::Write($f.SelectedPath)}}finally{$owner.Dispose()}"""
+  return subprocess.check_output(['powershell','-NoProfile','-STA','-Command',ps],env=env,creationflags=0x8000000).decode('utf-8-sig')
+ if key=='cleanPreview':
+  k=d.get('key')
+  if k not in ('logs','shots'):raise ValueError('未知清理类型')
+  root=Path(cfg.get(k,'')).resolve()
+  snapshots=[]
+  for p in clean_candidates(k):
+   try:snapshots.append((p,file_identity(p)))
+   except OSError:continue
+  ticket=uuid.uuid4().hex
+  previews.clear()
+  previews[ticket]=(k,root,time.monotonic(),snapshots)
+  return dict(ticket=ticket,files=[str(p.relative_to(root)) if p.is_relative_to(root) else str(p) for p,_ in snapshots])
  if key=='clean':
-  k=d['key'];assert k in ('logs','shots')
-  if k=='logs' and (Path(cfg[k]).name.lower()!='logs' or not any(re.search(r'(?i)(?:^|[ _])(?:application|push-notifications)(?:_\d+)?\.log$',f.name) and ('log_' in f.parent.name.lower() or 'tarkov' in str(f.parent).lower() or 'eft' in str(f.parent).lower()) for f in files('logs'))):raise ValueError('仅允许清理 EFT 的 Logs 目录')
-  count=0
-  for p in files(k):
-   if d.get('name') and (p.name!=d['name'] or not cfg.get('autoDelete') or k!='shots'):continue
-   try:p.unlink();count+=1
-   except OSError:pass
-  return count
+  k=d.get('key')
+  if k not in ('logs','shots'):raise ValueError('未知清理类型')
+  if d.get('name'):
+   # Screenshot auto-clean: match the exact file generation localized by UI.
+   if k!='shots' or not cfg.get('autoDelete') or not d.get('identity'):return 0
+   for p in files(k):
+    if p.name==d['name'] and shot_identity(p)['identity']==d['identity']:
+     try:p.unlink();return 1
+     except OSError:return 0
+   return 0
+  snapshot=previews.pop(d.get('ticket',''),None)
+  if not snapshot or snapshot[0]!=k or snapshot[1]!=Path(cfg.get(k,'')).resolve() or time.monotonic()-snapshot[2]>600:
+   raise ValueError('清理清单已失效，请重新预览')
+  allowed=set(clean_candidates(k))
+  count=0;skipped=0
+  for p,identity in snapshot[3]:
+   try:
+    if p not in allowed or file_identity(p)!=identity:skipped+=1;continue
+    p.unlink();count+=1
+   except OSError:skipped+=1
+  return dict(deleted=count,skipped=skipped)
  if key=='update':return update(d.get('which','all'))
  if key=='status':return status
  raise KeyError(key)
@@ -111,18 +182,23 @@ class Handler(BaseHTTPRequestHandler):
   self.send_response(code);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(data)
  def do_GET(self):
   if self.path=='/'+token:self.reply((ROOT/'index.html').read_bytes(),'text/html; charset=utf-8')
-  elif (m:=re.fullmatch(r'/maps/([a-zA-Z0-9_-]+)\.svg\?floor=(\d+)',self.path)):
-   k,level=m[1],int(m[2])
+  elif (m:=re.fullmatch(r'/maps/([a-zA-Z0-9_-]+)\.svg\?floor=(\d+)(?:&part=(context|structure))?',self.path)):
+   k,level=m[1],int(m[2]);part=m[3]
    meta=localmaps().get(k,{})
    if not meta or level>len(meta['layers']):return self.send_error(404)
    external=meta.get('files')
-   path=DATA/'floors'/meta['files'][level] if external else BASE/'maps'/(k+'.svg')
+   path=BASE/'maps'/meta['bundledFloors'][level] if meta.get('bundledFloors') else DATA/'floors'/meta['files'][level] if external else BASE/'maps'/(k+'.svg')
    if not path.is_file():return self.send_error(404)
    raw=path.read_bytes()
-   if not external:
+   if not external and not meta.get('bundledFloors'):
     ids=[meta['svgLayer']]+[x['svgLayer'] for x in meta['layers']]
     show={ids[level]}|set(meta.get('static',[]) if level==0 else [])
-    css=''.join('svg > g#'+v+'{display:'+('inline' if v in show else 'none')+'!important;}' for v in set(ids+meta.get('static',[])))
+    context=meta.get('contextLayers',[])
+    if context:
+     show=set(context) if part=='context' else {ids[level]}
+    elif level==0 and part=='context':show={ids[0]}
+    elif level==0 and part=='structure':show=set(meta.get('static',[]))
+    css=''.join('svg > g#'+v+'{display:'+('inline' if v in show else 'none')+'!important;}' for v in set(ids+meta.get('static',[])+context))
     raw=raw.replace(b'</svg>',b'<style>'+css.encode()+b'</style></svg>')
    self.send_response(200);self.send_header('Content-Type','image/svg+xml');self.send_header('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; sandbox");self.end_headers();self.wfile.write(raw)
   else:self.send_error(404)
@@ -140,13 +216,16 @@ def localmaps():
  data=read(DATA/'extras.json',{})
  baseline=read(BASE/'maps.json',{})
  for k,spec in data.items():
-  if k in baseline and all((DATA/'floors'/f).is_file() and re.fullmatch(r'[a-z0-9-]+\.svg',f) for f in spec.get('files',[])):
+  if k in baseline and not baseline[k].get('sourceProjection') and all((DATA/'floors'/f).is_file() and re.fullmatch(r'[a-z0-9-]+\.svg',f) for f in spec.get('files',[])):
    baseline[k].update(spec)
  return baseline
 def catalog():
  baseline=localmaps()
  latest=read(DATA/'catalog-v2.json',{})
- return dict(maps=baseline,tasks=latest.get('tasks') or read(BASE/'tasks.json',{}),poi=latest.get('poi') or read(BASE/'poi.json',{}))
+ basepoi=read(BASE/'poi.json',{})
+ points=latest.get('poi') or basepoi
+ for k in ('lighthouse','the-lab','ground-zero','ground-zero-21','icebreaker','the-labyrinth','terminal'):points[k]=basepoi[k]
+ return dict(maps=baseline,tasks=latest.get('tasks') or read(BASE/'tasks.json',{}),poi=points)
 def download(addr):
  with urlopen(Request(addr,headers={'User-Agent':'EFT-Map/1.2.1'}),timeout=12 if 'nuget.org' in addr else 18) as r:return r.read(90000000)
 def feed(key):
@@ -207,7 +286,7 @@ def native(target):
  import zipfile,io
  dest=DATA/'shell'
  dest.mkdir(exist_ok=True)
- shell=dest/'EFTTacticalMap5.exe'
+ shell=dest/'EFTTacticalMap6.exe'
  if not shell.exists():
   dlls=['Microsoft.Web.WebView2.'+x+'.dll' for x in ['Core','WinForms']]
   if not all((dest/d).is_file() for d in dlls+['WebView2Loader.dll']):
@@ -217,7 +296,7 @@ def native(target):
     path=next(k for k in sdk.namelist() if k.endswith('/'+dll) and ('/net4' in k or '/win-x64/native/' in k) and (k.startswith('lib/') or k.startswith('runtimes/')))
     (dest/dll).write_bytes(sdk.read(path))
   csc=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-  subprocess.run([str(csc),'/target:winexe','/platform:x64','/codepage:65001','/out:EFTTacticalMap5.exe','/win32icon:'+str(BASE/'North.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll']+['/r:'+d for d in dlls]+[str(ROOT/'Shell.cs')],cwd=dest,creationflags=0x8000000,check=True,capture_output=True)
+  subprocess.run([str(csc),'/target:winexe','/platform:x64','/codepage:65001','/out:EFTTacticalMap6.exe','/win32icon:'+str(BASE/'TacticalMap.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll']+['/r:'+d for d in dlls]+[str(ROOT/'Shell.cs')],cwd=dest,creationflags=0x8000000,check=True,capture_output=True)
  return subprocess.call([str(shell),target,str(os.getpid())],cwd=dest)==0
 
 def main():
@@ -243,6 +322,8 @@ def main():
  global last
  last=time.time()
  edge=next((p for var in ['ProgramFiles(x86)','ProgramFiles','LOCALAPPDATA'] if (p:=Path(os.getenv(var,'.'))/'Microsoft/Edge/Application/msedge.exe').exists()),None)
+ if '--edge' not in sys.argv:
+  ctypes.windll.user32.MessageBoxW(0,'原生窗口启动失败。请检查 WebView2 Runtime 或运行 Start-Edge.bat 手动启动。','EFT Tactical Map',16);return
  if edge:subprocess.Popen([str(edge),'--app='+target,'--user-data-dir='+str(DATA/'Edge'),'--no-first-run','--no-default-browser-check'])
  else:ctypes.windll.user32.MessageBoxW(0,'未找到 Microsoft Edge，请使用批处理版。','EFT Tactical Map',16);return
  while time.time()-last<100:time.sleep(2)

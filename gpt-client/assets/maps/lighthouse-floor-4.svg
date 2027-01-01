@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="1100" height="1700" viewBox="1000 1000 1100 1700" class="svg-map map_lighthouse" style="opacity: 1;" version="1.1" id="svg380" sodipodi:docname="-2.svg" inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)" preserveAspectRatio="none">
+  <sodipodi:namedview id="namedview1456" pagecolor="#ffffff" bordercolor="#000000" borderopacity="0.25" inkscape:showpageshadow="2" inkscape:pageopacity="0.0" inkscape:pagecheckerboard="0" inkscape:deskcolor="#d1d1d1" inkscape:zoom="1.941632" inkscape:cx="499.32222" inkscape:cy="1268.778" inkscape:window-width="2560" inkscape:window-height="1369" inkscape:window-x="1432" inkscape:window-y="-8" inkscape:window-maximized="1" inkscape:current-layer="g1456" />
+  <defs id="defs1">
+    <clipPath id="lighthouse-map-clip" clipPathUnits="userSpaceOnUse">
+      <path d="M1000,1000H2100V2700H1000ZM1293.286,1000l69.192,122.088,59.522-18.838-12.75-35.107,48-13.714h246v196.821l221.121,2.75,104.629,146-51.75,93.25,68,144,25.179,157.75-11.657,29.75-83.429,26.25-16.686,71.25s-116.343,40.521-116.816,40.521-38.591,3.479-38.591,3.479l-27.004-46.236h-23.996l-22.5,192.681,21.67,82.69,13.33,50.865,28,174.75,63.25,22v42.514c5.053-.002,22.267.446,25.514,2.057,4.236,2.101,7.886,5.257,7.886,5.257,2.668,2.307,3.84,3.978,5.943,4,1.068.011,2.123-.406,4.343-2.286,4.764-4.036,6.013-7.293,10.629-12.229,1.745-1.866,2.618-2.799,3.657-3.543,5.429-3.885,9.673-1.685,18.171-3.2,5.996-1.069,10.057-3.265,16.914-6.971,3.446-1.863,6.44-3.805,9.257-6.971,1.296-1.456,2.222-2.797,2.829-3.757l22.371-18.471c1.439.782,4.441,2.154,8.4,2.057,2.745-.067,4.728-.811,5.143-.971,3.116-1.204,3.889-3.07,7.771-6.171,6.157-4.918,6.545-5.296,8-5.943,2.717-1.207,4.517-1.289,9.371-3.429,1.185-.522,2.15-.99,2.8-1.314l75,39.6V1000h-806.714Z" clip-rule="evenodd" fill-rule="evenodd" id="path2" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#lighthouse-map-clip)" id="g1456">
+    <g id="level-2" style="display:inline;opacity:1">
+      <path d="m 1659,2124 -2,-2 3.5,-4.6 3,3 1.5,-2.2 6,5.8 -4.7,4.8 v 11.9 h -4.2 v 7.1 h 4.2 v 14 h 7.9 v -4.1 h 3.8 v 2.4 h 6.675 v -2.4 H 1683 v -3 h 4 v 10.7 h -23.5 V 2153 h -4.5 z" opacity="1" fill="#59595b" stroke="none" id="path1392" />
+      <path d="m 1659,2125.017 h -4.259 v 1.925 h -0.962 l -1.781,2.455 v 5.775 l -2.454,3.561 v 14.053 l 4.235,2.743 v 3.032 h 9.721 V 2153 h -4.5 z" opacity="1" fill="#59595b" stroke="none" id="path1393" />
+      <path d="m 1650.939,2144.797 c 0.241,-1.259 1.155,-1.444 1.444,-2.021 0.289,-0.578 -0.072,-1.204 0.289,-1.444 0.361,-0.241 1.492,-0.241 1.877,0 0.385,0.24 0.08,0.922 0.433,1.444 0.353,0.521 1.403,0.441 1.684,1.684 0.281,1.243 0.152,4.612 0,5.775 -0.152,1.163 -0.168,1.002 -0.914,1.203 -0.746,0.201 -2.76,0.184 -3.562,0 -0.802,-0.184 -1.042,0 -1.251,-1.107 -0.208,-1.107 -0.241,-4.275 0,-5.534 z" opacity="1" fill="#97c9d6" stroke="none" id="path1394" />
+      <path d="m 1659,2128.8 h 7.3 l 4.7,-4.8 7,6.696 -2.517,1.973 -2.283,-1.78 v 8.133 h 4.8 v 4.178 h -1.8 v 4.6 h -3 v 1.6 h 9.8 v 8.3 2.4 h -5 v -2.4 h -3.8 v 4.1 h -7.9 v -9.5 h -7.3 z" opacity="1" fill="#a1d4a8" stroke="none" id="path1395" />
+      <path d="m 1654.741,2125.017 v -1.636 l 1.54,-1.492 2.214,1.685 0.505,1.443 z" opacity="1" fill="#59595b" stroke="none" id="path1396" />
+      <path d="m 1659,2128.8 h 7.3 l 4.7,-4.8 7,6.696 -2.517,1.973 -2.283,-1.78 v 8.133 h 4.8 v 4.178 h -1.8 v 4.6 h -3 v 1.6 h 9.8 v 8.3 0.2" opacity="1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1397" />
+      <path d="m 1683,2159.9 v 0.2 h -5 v -2.4 h -3.8 v 1.5" opacity="1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1398" />
+      <path d="m 1674.2,2161.6 v 0.2 h -7.9 v -9.5" opacity="1" fill="none" stroke="#000000" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1399" />
+      <path d="M 1666.3,2152.3 H 1659" opacity="1" fill="none" stroke="#000000" stroke-width="0.8" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1400" />
+      <path d="m 1659,2152.3 v -23.5" opacity="1" fill="none" stroke="#000000" stroke-width="0.65" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" id="path1401" />
+      <path d="M 1666.3,2128.8 V 2141" opacity="1" fill="none" stroke="#000000" stroke-width="0.8" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1402" />
+      <path d="m 1666.3,2143 v 16" opacity="1" fill="none" stroke="#000000" stroke-width="0.8" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1403" />
+      <path d="m 1666.3,2159 h 7.9" opacity="1" fill="none" stroke="#000000" stroke-width="0.8" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1404" />
+      <path d="m 1666.3,2128.8 4.7,-4.8 -6,-5.8 -1.5,2.2 -3,-3 -3.5,4.6 2,2 v 4.8" opacity="1" fill="none" stroke="#000000" stroke-width="0.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1405" />
+      <path d="m 1663.5,2152.3 v 13.1 h 23.5 v -10.7 h -4" opacity="1" fill="none" stroke="#000000" stroke-width="0.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1406" />
+      <path d="m 1662.1,2126.2 2.2,-2.2 0.9,0.5 2.1,-2 -3.8,-2.1" opacity="1" fill="none" stroke="#000000" stroke-width="0.8" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1407" />
+      <path d="m 1662.1,2126.2 v 2.6" opacity="1" fill="none" stroke="#000000" stroke-width="0.8" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1408" />
+      <path d="m 1655.2,2124.3 h 3.8 v 2 h -3.8 z" opacity="1" fill="#59595b" stroke="none" id="path1409" />
+      <path d="m 1655.31,2124.3 v 2 m 0.716,-2 v 2 m 0.716,-2 v 2 m 0.716,-2 v 2 m 0.716,-2 v 2 m 0.716,-2 v 2" opacity="1" fill="none" stroke="#fff200" stroke-width="0.22" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1410" />
+      <path d="m 1655.2,2124.3 h 3.8 m 0,2 h -3.8" opacity="1" fill="none" stroke="#000000" stroke-width="0.16" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1411" />
+      <path d="m 1656.14,2121.283 1.54,-1.733 2.014,1.791 -1.54,1.732 z" opacity="1" fill="#59595b" stroke="none" id="path1417" />
+      <path d="m 1656.239,2121.172 2.014,1.79 m -1.343,-2.545 2.014,1.79 m -1.342,-2.546 2.014,1.791" opacity="1" fill="none" stroke="#fff200" stroke-width="0.296" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1418" />
+      <path d="m 1656.14,2121.283 1.54,-1.733 m 2.014,1.791 -1.54,1.732" opacity="1" fill="none" stroke="#000000" stroke-width="0.185" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1419" />
+      <path d="m 1663.5,2158.464 h -7.027 v -2.695 h 7.027 z" opacity="1" fill="#59595b" stroke="none" id="path1425" />
+      <path d="m 1663.352,2158.464 v -2.695 m -0.962,2.695 v -2.695 m -0.961,2.695 v -2.695 m -0.962,2.695 v -2.695 m -0.961,2.695 v -2.695 m -0.961,2.695 v -2.695 m -0.962,2.695 v -2.695 m -0.961,2.695 v -2.695" opacity="1" fill="none" stroke="#fff200" stroke-width="0.296" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1426" />
+      <path d="m 1663.5,2158.464 h -7.027 m 0,-2.695 h 7.027" opacity="1" fill="none" stroke="#000000" stroke-width="0.216" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1427" />
+      <path d="m 1676.2,2159.2 v 2.6 h -2 v -2.6 z" opacity="1" fill="#59595b" stroke="none" id="path1433" />
+      <path d="m 1676.2,2159.31 h -2 m 2,0.793 h -2 m 2,0.794 h -2 m 2,0.793 h -2" opacity="1" fill="none" stroke="#fff200" stroke-width="0.22" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1434" />
+      <path d="m 1676.2,2159.2 v 2.6 m -2,0 v -2.6" opacity="1" fill="none" stroke="#000000" stroke-width="0.16" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1435" />
+      <path d="m 1685,2158 v 2.1 h -2 v -2.1 z" opacity="1" fill="#59595b" stroke="none" id="path1441" />
+      <path d="m 1685,2158.11 h -2 m 2,0.94 h -2 m 2,0.94 h -2" opacity="1" fill="none" stroke="#fff200" stroke-width="0.22" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1442" />
+      <path d="m 1685,2158 v 2.1 m -2,0 v -2.1" opacity="1" fill="none" stroke="#000000" stroke-width="0.16" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1443" />
+      <path d="m 1666.3,2141.038 h 4.274 v 1.925 h -4.274 z" opacity="1" fill="#59595b" stroke="none" id="path1449" />
+      <path d="m 1666.406,2141.038 v 1.925 m 0.677,-1.925 v 1.925 m 0.677,-1.925 v 1.925 m 0.677,-1.925 v 1.925 m 0.677,-1.925 v 1.925 m 0.677,-1.925 v 1.925 m 0.677,-1.925 v 1.925" opacity="1" fill="none" stroke="#fff200" stroke-width="0.212" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1450" />
+      <path d="m 1666.3,2141.038 h 4.274 m 0,1.925 h -4.274" opacity="1" fill="none" stroke="#000000" stroke-width="0.154" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" id="path1451" />
+    </g>
+  </g>
+</svg>
