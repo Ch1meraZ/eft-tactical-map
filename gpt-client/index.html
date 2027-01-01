@@ -183,11 +183,18 @@ dialog hr{margin:20px 0 15px;border:0;border-top:1px solid var(--line)}dialog .r
 .kind.pmc,#tabpmc.on{color:#68f597;background:#42e97f19;box-shadow:inset 0 0 0 1px #68f59733}
 .kind.scav,#tabscav.on{color:#ffe15a;background:#f8d02919;box-shadow:inset 0 0 0 1px #ffdf5533}
 .kind.coop,#tabcoop.on{color:#69baff;background:#49a0ff20;box-shadow:inset 0 0 0 1px #6bbaff38}
-.kind.common{color:#83f7a3;background:linear-gradient(135deg,#61ed9236 50%,#f9d05252 50%);box-shadow:inset 0 0 0 1px #ffe15a80}
+#legend .kind.common,.kind.common{
+ background:linear-gradient(to right,var(--tone-common) 0 50%,var(--tone-scav) 50% 100%);
+ border:0;box-shadow:0 0 0 1px #06161d99
+}
+.kind.common .ic{stroke-width:2.45}
+.kind.common .ic:first-child{grid-area:1/1;color:var(--shared-ink-common);clip-path:inset(0 50% 0 0)}
+.kind.common .ic:last-child{grid-area:1/1;color:var(--shared-ink-scav);clip-path:inset(0 0 0 50%)}
+#exit button .kind.common .ic:first-child{color:var(--shared-ink-common)}
+#exit button .kind.common .ic:last-child{color:var(--shared-ink-scav)}
 .kind.tr,#tabtransit.on{color:#ff6c76;background:#ff43551c;box-shadow:inset 0 0 0 1px #ff788033}
 .kind.sw,#tabpower.on{color:#ffad61;background:#f582271c;box-shadow:inset 0 0 0 1px #ffb86c35}
 #legend{gap:15px;background:#07111bd4;box-shadow:0 3px 16px #0002,inset 0 1px 1px #d7ecff1a;padding:7px 13px}
-#legend .common{border-right-color:#ffe15a;border-bottom-color:#ffe15a}
 .noGap #legend>div+div{margin-left:14px}
 #exit button .badge.scav{color:#ffdf76}#exit button .badge.pmc{color:#81e9a6}#exit button .badge.coop{color:#8fc9ff}#exit button .badge.tr{color:#ff8990}#exit button .badge.sw{color:#ffb675}
 @media(max-width:1120px){#legend{gap:9px;font-size:11px}.noGap #legend>div+div{margin-left:8px}}
@@ -246,7 +253,6 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 #legend button{display:flex;gap:7px;border-radius:17px;padding:5px 7px;color:#dce7f3;font-size:12px}
 .noGap #legend button+button{margin-left:7px}
 #legend .kind{border-color:currentColor}
-#legend .common{border-right-color:var(--tone-scav);border-bottom-color:var(--tone-scav)}
 #legend .pmc,#exit .badge.pmc,.kind.pmc,#tabpmc.on{color:var(--tone-pmc)}
 #legend .scav,#exit .badge.scav,.kind.scav,#tabscav.on{color:var(--tone-scav)}
 #legend .coop,#exit .badge.coop,.kind.coop,#tabcoop.on{color:var(--tone-coop)}
@@ -435,7 +441,7 @@ const symbols={
  pmc:['exit','pmc','#68f597','#0b3125','PMC'],
  scav:['exit','scav','#ffe15a','#3a3010','SCAV'],
  coop:['team','coop','#69baff','#102b4c','合作'],
- common:['exit','common','#68f597','#182e24','通用'],
+ common:['exit','common','#68f597','#182e24','共用'],
  other:['exit','other','#e7eefa','#223142','未分类'],
  transit:['transfer','tr','#ff6c76','#411d2b','转移'],
  power:['switch','sw','#ffad61','#432415','开关']
@@ -445,27 +451,55 @@ function faction(p){
  let k={'night-factory':'factory','ground-zero-21':'ground-zero'}[c.map]
  return (k&&poi[k]?.find(q=>q.kind===p.kind&&q.name===p.name&&Math.hypot(q.x-p.x,q.z-p.z)<.08)?.faction)||''
 }
-function family(p){
+function sourceFamily(p){
  if(p.kind==='转移')return 'transit'
  if(p.kind==='拉闸')return 'power'
  if(/合作撤离|co[- ]?op\b/i.test(p.name))return 'coop'
  let a=faction(p)
  return a==='shared'?'common':a==='scav'||a==='pmc'?a:'other'
 }
+// Some maps store a common exit as two faction rows. Pair by identity
+// in world space, never by the on-screen cluster or the zoom level.
+const pairedExits=new WeakMap(),indexedPlaces=new WeakSet()
+function indexSharedExits(){
+ const rows=poi[c.map]
+ if(!rows||indexedPlaces.has(rows))return
+ indexedPlaces.add(rows)
+ const nameOf=p=>p.name?.normalize('NFKC').toLowerCase().replace(/\s+/g,'')
+ const scav=rows.filter(q=>sourceFamily(q)==='scav')
+ for(const p of rows){
+  if(sourceFamily(p)!=='pmc'||!nameOf(p))continue
+  const q=scav.find(q=>!pairedExits.has(q)&&nameOf(q)===nameOf(p)&&Math.hypot(q.x-p.x,q.z-p.z)<=5)
+  if(q){pairedExits.set(p,q);pairedExits.set(q,p)}
+ }
+}
+const family=p=>pairedExits.has(p)?'common':sourceFamily(p)
+function uniqueExits(rows,seen=new Set()){
+ return rows.filter(p=>{
+  if(!pairedExits.has(p))return true
+  if(seen.has(p))return false
+  seen.add(pairedExits.get(p));return true
+ })
+}
 const sym=p=>symbols[family(p)]
 const badge=p=>sym(p)[4]
-const kindIcon=p=>'<span class="kind '+sym(p)[1]+'">'+ico(sym(p)[0])+'</span>'
-const matches=p=>filterKey==='all'||family(p)===filterKey||(['scav','pmc'].includes(filterKey)&&['coop','common'].includes(family(p)))
-const byRank=p=>p===highlight?-3:isLinked(p)?-2:({coop:0,pmc:1,common:2,scav:3,transit:4,power:5,other:6}[family(p)])
+function placeIcon(key){
+ const [id,cl]=symbols[key],glyph=ico(id)
+ return '<span class="kind '+cl+'">'+glyph+(key==='common'?glyph:'')+'</span>'
+}
+const kindIcon=p=>placeIcon(family(p))
+const matches=p=>filterKey==='all'||sourceFamily(p)===filterKey||(['scav','pmc'].includes(filterKey)&&['coop','common'].includes(sourceFamily(p)))
+const byRank=p=>p===highlight?-3:isLinked(p)?-2:({coop:0,pmc:1,common:2,scav:3,transit:4,power:5,other:6}[sourceFamily(p)])
 function legend(){
+ indexSharedExits()
  let keys=['pmc','scav','coop','transit','power']
  if((poi[c.map]||[]).some(p=>family(p)==='common'))keys.splice(3,0,'common')
- $('legend').innerHTML=keys.map(k=>{let [id,cl,,,label]=symbols[k];return '<button id="paint-'+k+'" type="button" title="设置'+label+'颜色" class="markLabel"><span class="kind '+cl+'">'+ico(id)+'</span>'+label+'</button>'}).join('')
+ $('legend').innerHTML=keys.map(k=>{let [id,cl,,,label]=symbols[k];return '<button id="paint-'+k+'" type="button" title="设置'+label+'颜色" class="markLabel">'+placeIcon(k)+label+'</button>'}).join('')
  for(let k of keys)on('paint-'+k,e=>palette(e.currentTarget,k))
  $('legend').hidden=!c.poi
 }
 
-function visiblePlaces(){return (poi[c.map]||[]).filter(p=>matches(p)||isLinked(p)).sort((a,b)=>byRank(a)-byRank(b))}
+function visiblePlaces(){indexSharedExits();return (poi[c.map]||[]).filter(p=>matches(p)||isLinked(p)).sort((a,b)=>byRank(a)-byRank(b))}
 function closePeek(){stay=false;peekTarget=null;conceal($('peek'),'peek')}
 function showPeek(t,fixed){
  if(!t)return closePeek()
@@ -502,17 +536,34 @@ function marker(t){
  ctx.restore()
  ctx.shadowColor=hi?col:'#010911';ctx.shadowBlur=hi?14:6
  ctx.strokeStyle='#041018e6';ctx.lineWidth=5;ctx.stroke();ctx.shadowBlur=0
+ const shared=family(p)==='common'
+ if(shared){
+  const halves=ctx.createLinearGradient(-r,0,r,0)
+  halves.addColorStop(0,col);halves.addColorStop(.5,col)
+  halves.addColorStop(.5,symbols.scav[2]);halves.addColorStop(1,symbols.scav[2])
+  ctx.fillStyle=halves;ctx.fill()
+  if(hi){ctx.strokeStyle='#faffff';ctx.lineWidth=2.5;ctx.stroke()}
+ }else{
  ctx.fillStyle=hi?col:contrastColor(col)==='#f2f7ff'?'#dce9f4':bg;ctx.fill();ctx.lineWidth=hi?2.5:1.6;ctx.strokeStyle=hi?'#faffff':col;ctx.stroke()
+ }
  if(typeof Path2D!=='undefined'){
   ctx.save();let size=hi?20:16;ctx.scale(size/24,size/24);ctx.translate(-12,-12);ctx.lineWidth=2.45;ctx.strokeStyle=hi?contrastColor(col):col
+  if(shared){
+   const ink=ctx.createLinearGradient(0,0,24,0)
+   ink.addColorStop(.5,contrastColor(col));ink.addColorStop(.5,contrastColor(symbols.scav[2]))
+   ctx.strokeStyle=ink
+  }
   ctx.stroke(shapes[icon]||(shapes[icon]=new Path2D(glyphs[icon])));ctx.restore()
  }
- let extra=[...new Set(members.map(family))].filter(a=>a!==family(p)&&['scav','pmc','common','coop'].includes(a))
- if(family(p)==='common'&&!extra.includes('scav'))extra.push('scav')
+ // Preserve the original transfer badge, including its surrounding arcs.
+ const groupFamily=t.transitGroup?sourceFamily:family
+ if(t.transitGroup)members=t.transitGroup
+ let extra=[...new Set(members.map(groupFamily))].filter(a=>a!==family(p)&&['scav','pmc','common','coop'].includes(a))
+ if(shared)extra=[]
  extra.forEach((key,i)=>{ctx.beginPath();ctx.arc(0,0,r,Math.PI*(.23+i*.6),Math.PI*(.78+i*.6));ctx.lineWidth=3;ctx.strokeStyle=symbols[key][2];ctx.stroke()})
  let secondary=members.find(a=>a.kind!==p.kind)
  if(secondary){
-  let [key,,hue,base]=sym(secondary)
+  let [key,,hue,base]=symbols[groupFamily(secondary)]
   ctx.save();ctx.translate(-r+1,r-1)
   roundBox(-9,-9,18,18,5);ctx.strokeStyle='#071522';ctx.lineWidth=3.2;ctx.stroke();ctx.fillStyle=contrastColor(hue)==='#f2f7ff'?'#dce9f4':base;ctx.fill();ctx.strokeStyle=hue;ctx.lineWidth=1.4;ctx.stroke()
   if(typeof Path2D!=='undefined'){ctx.scale(.54,.54);ctx.translate(-12,-12);ctx.lineWidth=2.75;ctx.stroke(shapes[key]||(shapes[key]=new Path2D(glyphs[key])))}
@@ -538,6 +589,19 @@ function drawPlaces(){
   if(g){g.members.push(p);continue}
   groups.push({x,y,poi:p,members:[p]})
  }
+ // Keep the original clustering order and anchors, including all transit points.
+ const seenExits=new Set()
+ groups=groups.filter(g=>{
+  if(g.poi.kind==='转移')g.transitGroup=g.members
+  const members=uniqueExits(g.members,seenExits)
+  if(!members.length)return false
+  if(members[0]!==g.poi){
+   if(members.some(a=>a.kind==='转移'))members.unshift(g.poi)
+   else{g.poi=members[0];[g.x,g.y]=screen([g.poi.x,g.poi.z])}
+  }
+  g.members=members
+  return true
+ })
  for(let g of groups){marker(g);targets.push(g);occupied.push([g.x-18,g.y-18,37,36])}
  for(let p of [...positions,c.pos])if(p?.map_id===c.map){let [x,y]=screen([p.x,p.z]);occupied.push([x-20,y-19,86,38])}
  for(let p of players())if(!c.hidden[p.clientId])for(let id of p.tasks||[])for(let v of tasks[id]?.places||[])if(v.map===c.map){let [x,y]=screen([v.x,v.z]);occupied.push([x-6,y-24,23,25])}
@@ -880,6 +944,7 @@ function pointColors(){
   if(k==='common'&&!v)v=c.pointColors?.pmc
   let col=validHex(v)?v:baseTones[k]
   symbols[k][2]=col
+  if(k==='common'||k==='scav')document.documentElement.style.setProperty('--shared-ink-'+k,contrastColor(col))
   if(document.documentElement){document.documentElement.style.setProperty('--tone-'+k,col);document.documentElement.style.setProperty('--tone-alpha-'+k,c.pointAlpha?.[k]??1)}
  }
 }
@@ -887,8 +952,8 @@ function palette(input,key=null,brush=false){
  const point=key!==null,ink=input.id==='ink',old=point?symbols[key][2]:input.value,original=point?baseTones[key]:ink?'#ffc669':'#7deace'
  let oldAlpha=point?(c.pointAlpha[key]??1):ink?c.alpha:c.playerAlpha,currentAlpha=Number.isFinite(oldAlpha)?oldAlpha:1
  let colors=['#ff6479','#ff9d4e','#ffdf58','#68ef96','#53efd7','#54afff','#ae8cff','#fb86d4']
- const title=point?({pmc:'PMC 撤离点',scav:'SCAV 撤离点',coop:'合作撤离点',transit:'转移点',power:'开关',common:'通用撤离点'}[key]+'颜色'):ink?'标记颜色':'玩家颜色'
- const tip=point?'仅更改本机地图与列表':''
+ const title=point?({pmc:'PMC 撤离点',scav:'SCAV 撤离点',coop:'合作撤离点',transit:'转移点',power:'开关',common:'共用撤离点左半'}[key]+'颜色'):ink?'标记颜色':'玩家颜色'
+ const tip=key==='common'?'右半跟随 SCAV 颜色，不透明度作用于整个图标':point?'仅更改本机地图与列表':''
  const caption=point?tip:ink?'新绘制的线条、图形和图钉':'方向箭头、任务水滴和区域'
  const legacy=['#ff846d','#ffd988','#87efce','#6ecaff','#9884ff','#ee95e7']
  const initialWidth=c.width
@@ -1285,7 +1350,7 @@ function refresh(){
  let ps=players()
  if($('team')){$('team').innerHTML=button('switchRaid',esc(c.raid)+' ⇄')+'<div>'+esc(ps.filter(p=>p.clientId===c.id||positions.some(x=>x.player_id===p.playerId&&x.map_id===c.map)).map(p=>p.nickname).join(' / '))+'</div>';on('switchRaid',()=>network())}
  $('mTitle').textContent=names[c.map];$('fTitle').textContent=$('floor').selectedOptions?.[0]?.text||map().base||'主层';if(document.activeElement!==$('userName'))$('userName').value=c.name
- legend();let sorted=visiblePlaces()
+ legend();let sorted=uniqueExits(visiblePlaces())
  for(let k in filters)$('tab'+k).className=k===filterKey?'on':''
  $('exitCount').textContent=sorted.length
  $('questCount').textContent=c.online?ps.length+' 人':ps.reduce((n,p)=>n+p.tasks.length,0)
