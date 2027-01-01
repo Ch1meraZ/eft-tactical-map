@@ -41,3 +41,4 @@
 | 2026-12-29 21:19 | 1.3.0-beta3 | 在线玩家颜色圆点、撤离点悬停详情与截图识别间隔。 | [v1.3.0-beta3](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.0-beta3) |
 | 2026-12-29 21:33 | 1.3.0-beta4 | 重新核对撤离条件，分行显示 PVE/PVP/PVP S 差异。 | [v1.3.0-beta4](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.0-beta4) |
 | 2026-12-29 21:42 | 1.3.0-beta5 | 在线切换仅在未填写 IP 时弹出设置；修复无效地址切回本地。 | [v1.3.0-beta5](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.0-beta5) |
+| 2026-12-29 21:47 | 1.3.0-beta6 | 截图识别间隔、输入框和秒单位同一行。 | [v1.3.0-beta6](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.0-beta6) |
