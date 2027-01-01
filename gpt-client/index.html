@@ -1,0 +1,282 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>北标 · EFT 战术地图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10171b;color:#e8eeed;font:14px "Microsoft YaHei",sans-serif;overflow:hidden;--a:#85eed0;--line:#ffffff19}button,input,select{background:#ffffff09;border:1px solid var(--line);color:inherit;border-radius:9px;padding:9px 12px;font:inherit;min-width:0;outline-color:var(--a)}button,select{cursor:pointer}option{background:#152225}button:hover,button.on{background:#92ffdf22;color:var(--a);border-color:#80ffcc55}button.on{box-shadow:inset 0 0 14px #7affcb10}.glass,dialog,section{border:1px solid var(--line);background:linear-gradient(140deg,#182125ed,#080c10ed);backdrop-filter:blur(22px);border-radius:17px;box-shadow:0 10px 30px #0004}header,footer,.row,nav{display:flex;align-items:center;gap:8px}header,footer,nav,aside,#info,#warn{position:fixed}header{left:18px;top:16px;right:18px;padding:10px 13px}strong{font-size:16px;letter-spacing:1px;margin-right:12px}em{font:12px monospace;color:var(--a);letter-spacing:1px}small,.dim{font-size:12px;color:#93a7ae}nav{left:18px;top:100px;padding:7px;flex-direction:column}nav button{font-size:20px;line-height:24px;width:44px;padding:8px;border-color:transparent}input[type=color]{width:36px;padding:3px;height:32px;cursor:pointer}input[type=range]{width:80px;accent-color:var(--a)}aside{right:18px;top:94px;bottom:20px;width:283px;overflow:auto}section{margin-bottom:10px;min-height:102px;display:flex;flex-direction:column;overflow:hidden}h3{font-size:14px;padding:12px 15px;margin:0;border-bottom:1px solid var(--line);cursor:grab}section article{padding:9px 12px;overflow:auto;flex:1}section i{height:8px;cursor:ns-resize;background:linear-gradient(#ffffff45,#ffffff45) center/32px 2px no-repeat}article button{padding:6px 8px;text-align:left;margin:2px 0}article p{margin:6px 0;word-break:break-word}footer{bottom:20px;left:18px;padding:8px}#info{bottom:26px;right:324px;text-align:right;pointer-events:none}#warn{top:90px;left:25%;color:#ff9595;background:#39191e}#warn:not(:empty){padding:10px}dialog{color:inherit;width:470px;padding:24px;max-height:90vh}dialog::backdrop{background:#010608aa;backdrop-filter:blur(6px)}h2{margin:0 0 20px}label{display:block;margin:16px 0 6px}input:not([type]),input[type=text]{flex:1;width:100%}input[type=checkbox]{accent-color:var(--a)}.row{margin:6px 0}.grow{flex:1}.primary{background:var(--a);color:#042920;font-weight:bold}#board{width:100vw;height:100vh;touch-action:none;cursor:grab;background:radial-gradient(ellipse at 40% 45%,#233539,#0c1216 85%)}#card{position:fixed;right:316px;top:100px;width:330px;padding:16px;max-height:73vh;overflow:auto}#card p{line-height:1.7}#card button{padding:5px 9px}#dataMsg{color:#efc88d;font-size:12px;max-width:220px}::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:#45575d;border-radius:8px}@media(max-width:1100px){strong span,header em,#info{display:none}aside{width:238px}header{gap:4px}header button,select{padding:8px}}
+
+body{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif}header{gap:9px}h4{margin:10px 0 4px;color:#79d7c3}#dataMsg{max-width:none;text-align:center}#team{display:flex;gap:10px;align-items:center}#team button{width:42%;overflow-wrap:anywhere}#team div{flex:1;border-left:1px solid var(--line);padding-left:9px;font-size:12px}.questItem{margin:6px 0;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.7}.questItem p{margin:4px 0}#close{border-radius:100%;color:#9faab3;background:#0006;width:30px;height:30px}#close:hover{color:white}#exit button{width:100%;border:0;background:transparent;padding:5px 4px;display:flex;align-items:center;gap:7px;font-size:13px}#exit button:hover{background:#ffffff0b}#exit .linked{color:#ffcc78;background:#e8aa3921}#exit button span{font-size:11px;color:#a0b2bb}#quest button[id^=vis]{background:transparent;border:none;font-size:18px}#quest button[id^=person]{flex:1}#card .row{position:sticky;top:-16px;background:#172125;padding:8px;border-radius:10px}#choices{max-height:53vh;overflow:auto}#choices p{margin:4px 0}#choices button{width:100%;text-align:left}#info{background:#071216bd;padding:5px 10px;border-radius:9px}#tools{max-height:calc(100vh - 200px);overflow:auto}#tools button{flex-shrink:0}#ink{flex-shrink:0}#warn{z-index:2}#squest{min-height:145px}
+#cal{position:fixed;top:96px;right:20px;width:290px;padding:19px}#cal input{width:180px}#cal button{padding:8px 15px}#cal p{margin:10px 0}
+#mapImg{position:fixed;pointer-events:none;opacity:.93}#board{position:fixed;inset:0;background:transparent}body{background:radial-gradient(ellipse at 40% 45%,#233539,#0c1216 85%) fixed;height:100vh}
+#dataMsg{font-size:12px}#exit button{font-size:13px}#team{overflow:auto}#team button{flex-shrink:0}
+@media(max-width:1170px){footer{gap:3px}footer button{font-size:12px;padding:8px}}
+</style>
+<img alt="" id="mapImg" hidden><canvas id="board"></canvas>
+<header class="glass"><strong><svg width="25" height="24" viewBox="0 0 24 24" style="vertical-align:middle"><path fill="#85eed0" d="M12 0 23 23 12 16 1 23Z"/><path fill="#338570" d="M12 0V16L1 23Z"/></svg> 北标 <span> / EFT</span></strong><select id="map"></select><select id="floor"></select><button id="auto">自动分层</button><div class="grow" id="dataMsg"></div><button id="local">本地</button><button id="online">在线</button><input type="color" id="color" title="玩家颜色"><button id="settings">设置</button><em>1.2.1 B2</em></header>
+<nav class="glass" id="tools"></nav><aside id="panels"></aside><div id="warn"></div><div class="glass" id="card" hidden></div>
+<footer class="glass"><button id="minus">−</button><button id="plus">＋</button><button id="zoom">100%</button><button id="center">定位</button><button id="historyBtn">历史截图</button><button id="labels">地名</button><button id="poi">点位</button><button id="adjust">校准</button><button id="download">地图数据</button></footer>
+<div id="info"><em id="coords"></em><br><small id="monitor"></small></div>
+<div class="glass" id="cal" hidden><small></small><p>拖动底图，对齐已知点位。仅影响本机本层。</p><label>宽度 <input type=range min=".4" max="2" step=".001" id="adjustw"></label><label>高度 <input type=range min=".4" max="2" step=".001" id="adjusth"></label><p><button id="calreset">还原</button> <button id="calcancel">取消</button> <button id="calok" class="primary">保存</button></p></div><dialog id="dlg"></dialog>
+<script>
+const $=id=>document.getElementById(id),ctx=$('board').getContext('2d'),uid=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),button=(id,label)=>'<button id="'+id+'">'+label+'</button>',row=s=>'<div class="row">'+s+'</div>',on=(id,f)=>$(id).onclick=f
+const names={'customs':'海关','woods':'森林','shoreline':'海岸线','interchange':'立交桥','reserve':'储备站','factory':'工厂','the-lab':'实验室','lighthouse':'灯塔','streets-of-tarkov':'塔科夫街区','ground-zero':'中心区','the-labyrinth':'迷宫','terminal':'码头','icebreaker':'破冰船'}
+let c,maps,tasks,poi,state,mode=0,scale=1,ox=0,oy=0,art=null,drag,draft,active,remote={},peers=[],positions=[],notes=[],cursor=0,pending=[],full=true,generation=0,selected,pinned=false,highlight=null,locked=false,dirty=0
+const adjustKey=()=>c.map+(map().files?'-wiki':'-base')+'-'+c.level
+let adjusting=false,calStart
+function alignment(){return c.align[adjustKey()]||(c.align[adjustKey()]={x:0,y:0,w:1,h:1})}
+function calibration(){
+ adjusting=true;calStart={...alignment()};mode=0;tools();$('cal').hidden=false
+ for(let k of ['w','h']){$('adjust'+k).value=alignment()[k];$('adjust'+k).oninput=e=>{alignment()[k]=Number(e.target.value);draw()}}
+ $('cal').querySelector('small').textContent=names[c.map]+' / '+$('floor').selectedOptions[0].text
+}
+function endCalibration(action){
+ if(!adjusting)return
+ if(action==='cancel')c.align[adjustKey()]=calStart
+ if(action==='reset')delete c.align[adjustKey()]
+ adjusting=false;$('cal').hidden=true;drag=null;save();draw()
+}
+function dataWindow(){
+ let source=Object.entries(maps).filter(([k])=>['lighthouse','icebreaker','the-lab','the-labyrinth'].includes(k))
+ dialog('离线数据', '<p>'+Object.keys(maps).length+' 张地图 · '+Object.keys(tasks).length+' 项任务 · '+Object.values(poi).flat().length+' 个点位</p><p>可单独更新中文 Wiki 楼层，或从 tarkov.dev 更新任务与点位。失败时保留当前数据。</p>'+source.map(([k,m])=>row('<span class="grow">'+esc(names[k])+' · '+(m.files?'Wiki':'内置')+' '+(m.layers.length+1)+' 层</span>'+button('update-'+k,'更新'))).join('')+row('<span class="grow">任务、撤离、转移、开关</span>'+button('update-data','更新'))+'<p id="status"></p><small>迷宫和破冰船内置示意图。替换图源后可用底栏“校准”对齐坐标。素材和许可见随包说明。</small>',button('resetData','恢复内置')+button('go','全部更新'))
+ const reload=async()=>{({maps,tasks,poi}=await api('load'));c.level=0;loadMap()}
+ on('resetData',async()=>{if((await api('status')).busy)return alert('请等待更新完成');if(!confirm('恢复内置地图和任务目录？绘图与备忘将保留。'))return;await api('restore');await reload();$('dlg').close()})
+ let timer
+ async function watch(){let s=await api('status');if($('status'))$('status').textContent=s.msg
+ if(!s.busy){clearInterval(timer);if($('go'))$('go').disabled=false;await reload()}}
+ async function start(which){$('go').disabled=true;clearInterval(timer);await api('update',{which});$('status').textContent='正在下载，请保持应用打开…';timer=setInterval(watch,1000)}
+ for(let k of [...source.map(([k])=>k),'data'])on('update-'+k,()=>start(k))
+ on('go',()=>start('all'))
+ api('status').then(s=>{if($('status'))$('status').textContent=s.msg;if(s.busy)timer=setInterval(watch,1200)})
+}
+
+async function api(key,d={}){let r=await fetch('/'+key,{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify(d)}),v=await r.json();if(!r.ok)throw Error(v);return v}
+function save(){clearTimeout(dirty);dirty=setTimeout(()=>api('save',c),100)}
+const room=()=>{let k=c.online?c.server+'#'+c.raid:'local';return c.rooms[k]||(c.rooms[k]={ink:[],notes:[]})},map=()=>maps[c.map]||{},layers=()=>map().layers||[],floorNames=()=>['Ground',...layers().map(x=>x.name)],rot=()=>Number(map().coordinateRotation||0)*Math.PI/180
+function project(x,z){let a=rot();return [x*Math.cos(a)-z*Math.sin(a),-x*Math.sin(a)-z*Math.cos(a)]}
+function world(x,y){x=(x-ox)/scale;y=(y-oy)/scale;let a=rot();return [x*Math.cos(a)-y*Math.sin(a),-x*Math.sin(a)-y*Math.cos(a)]}
+function screen([x,z]){let [u,v]=project(x,z);return [ox+scale*u,oy+scale*v]}
+function focus(x,z){let [u,v]=project(x,z);ox=innerWidth/2-134-scale*u;oy=innerHeight/2-scale*v;draw()}
+function fit(){let [[a,b],[x,z]]=map().svgBounds||[[-500,300],[500,-300]];let [[u,v],[w,h]]=[project(a,b),project(x,z)];scale=Math.max(.08,Math.min((innerWidth-522)/Math.abs(u-w),(innerHeight-226)/Math.abs(v-h)));focus((x+a)/2,(z+b)/2)}
+function loadMap(reset=true){
+ if(adjusting){adjusting=false;drag=null;$('cal').hidden=true}
+ $('mapImg').hidden=true
+ $('map').value=c.map
+ $('floor').innerHTML=floorNames().map((f,i)=>'<option value="'+i+'">'+esc(i?({'2nd Floor':'2层','3rd Floor':'3层','4th Floor':'4层','5th Floor':'5层',Underground:'地下层',Tunnels:'地道',Bunkers:'掩体',Garage:'车库',Technical:'技术层','Second Level':'2层'}[f]||f):(map().base||'主层'))+'</option>').join('')
+ if(!floorNames()[c.level])c.level=0
+ $('floor').value=c.level;art=null;highlight=null
+ $('dataMsg').textContent='坐标网格 · 点击下方下载地图'
+ if(map().guide)$('dataMsg').textContent='地标示意 · 请下载完整底图'
+ if(maps[c.map]&&!map().guide){
+  let img=new Image(),id=c.map,level=c.level
+  img.onload=()=>{if(id===c.map&&level===c.level){art=img;$('mapImg').src=img.src;$('dataMsg').textContent=map().notice||'';draw()}}
+  img.onerror=()=>{$('dataMsg').textContent='底图读取失败，请恢复内置数据'}
+  img.src='/maps/'+id+'.svg?floor='+level
+ }
+ if(reset)fit();refresh();draw();save()
+}
+function floorFor(p){let i=layers().findIndex(l=>(l.extents||[]).some(e=>p.y>=e.height[0]&&p.y<e.height[1]&&(!e.bounds?.length||e.bounds.some(([[x,z],[X,Z]])=>(x-p.x)*(X-p.x)<=0&&(z-p.z)*(Z-p.z)<=0))));return i+1}
+function locate(p){
+ c.pos={...p,map_id:c.map};if(c.auto&&c.level!==floorFor(p)){c.level=floorFor(p);loadMap(false)}
+ c.pos.floor=floorNames()[c.level];focus(p.x,p.z);save()
+}
+function zoom(f,x=innerWidth/2-134,y=innerHeight/2){let s=Math.min(150,Math.max(.04,scale*f));ox=x+(ox-x)*s/scale;oy=y+(oy-y)*s/scale;scale=s;draw()}
+function shape(s,hit){
+ let pts=s.points.map(screen);if(!pts.length)return
+ let [[x,y],[a,b]=[x,y]]=pts
+ ctx.beginPath();ctx.lineWidth=hit?15:Number(s.width)||3;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=ctx.fillStyle=s.color;ctx.globalAlpha=Number(s.opacity)||1
+ if(s.type==='rect')ctx.rect(x,y,a-x,b-y)
+ else if(s.type==='ellipse')ctx.ellipse((a+x)/2,(b+y)/2,Math.abs(x-a)/2,Math.abs(y-b)/2,0,0,7)
+ else if(s.type==='pin'){ctx.moveTo(x,y);ctx.lineTo(x+5,y-17);ctx.arc(x+5,y-17,5,0,7);if(!hit)ctx.fill()}
+ else{ctx.moveTo(x,y);pts.forEach(p=>ctx.lineTo(...p))}
+ if(!hit)ctx.stroke();ctx.globalAlpha=1;return hit&&ctx.isPointInStroke(...hit)
+}
+function text(t,x,y,col='#d4dfdf'){ctx.font='13px Microsoft YaHei,sans-serif';ctx.lineWidth=4;ctx.strokeStyle='#0c1519';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y)}
+let targets=[]
+function draw(){
+ targets=[];ctx.clearRect(0,0,innerWidth,innerHeight)
+ if(art){
+ let [a,b]=map().svgBounds.map(screen),al=alignment(),w=Math.abs(a[0]-b[0])*al.w,h=Math.abs(a[1]-b[1])*al.h
+ let el=$('mapImg');el.hidden=false;Object.assign(el.style,{left:((a[0]+b[0]-w)/2+scale*al.x)+'px',top:((a[1]+b[1]-h)/2+scale*al.y)+'px',width:w+'px',height:h+'px'})
+ }else{
+ let step=10**Math.ceil(Math.log10(60/scale));if(step*scale>240)step/=2
+ ctx.beginPath();ctx.lineWidth=1;ctx.strokeStyle='#93e8eb1b'
+ for(let x=ox%(step*scale);x<innerWidth;x+=step*scale){ctx.moveTo(x,0);ctx.lineTo(x,innerHeight);text(Math.round(world(x,oy)[Math.abs(Math.cos(rot()))>.5?0:1]),x+4,96,'#738a8d')}
+ for(let y=oy%(step*scale);y<innerHeight;y+=step*scale){ctx.moveTo(0,y);ctx.lineTo(innerWidth,y);text(Math.round(world(ox,y)[Math.abs(Math.cos(rot()))>.5?1:0]),80,y-5,'#738a8d')}ctx.stroke()
+ text('＋  0, 0',ox-6,oy+5,'#91b2b1')
+ }
+ const used=[]
+ function label(t,x,y,col,force=false){
+  if(x<6||x>innerWidth-300||y<91||y>innerHeight-67)return
+  let w=t.length*13+10;if(x+w>innerWidth-306)x-=w+18
+  if(!force&&used.some(([u,v,d])=>Math.abs(y-v)<19&&x<u+d&&x+w>u))return
+  used.push([x,y,w]);text(t,x,y,col)
+ }
+ let points=c.poi?(poi[c.map]||[]):[],chosen=points.filter(p=>isLinked(p)),unselected=points.filter(p=>!isLinked(p))
+ if(highlight&&chosen.length>1){
+  ctx.strokeStyle='#ffca64';ctx.setLineDash([5,5]);ctx.lineWidth=2
+  for(let p of chosen){ctx.beginPath();ctx.moveTo(...screen([highlight.x,highlight.z]));ctx.lineTo(...screen([p.x,p.z]));ctx.stroke()}
+  ctx.setLineDash([])
+ }
+ for(let p of [...unselected,...chosen]){
+  let [x,y]=screen([p.x,p.z]),hi=isLinked(p),col=hi?'#ffca64':p.kind==='拉闸'?'#ffac71':p.kind==='转移'?'#81c9ff':'#93f3cc'
+  ctx.fillStyle='#102025';ctx.strokeStyle=col;ctx.lineWidth=hi?3:1.6;ctx.beginPath();ctx.arc(x,y,hi?12:8,0,7);ctx.fill();ctx.stroke()
+  text(p.kind==='拉闸'?'ϟ':p.kind==='转移'?'⇄':'↗',x-5,y+4,col)
+  if(hi||c.labels)label(p.name,x+13,y+4,col,hi)
+  targets.push({x,y,poi:p})
+ }
+ if(c.labels)for(let l of map().labels||[])if(Array.isArray(l.position)){
+  let [x,y]=screen(l.position)
+  if(l.bottom!==undefined&&floorFor({x:l.position[0],y:l.bottom+.3,z:l.position[1]})!==c.level)continue
+  label(l.text,x+6,y+4,'#e1e8f0')
+ }
+ for(let o of [...Object.values(remote),...room().ink,draft])if(o&&o.mapId===c.map&&Array.isArray(o.stroke?.points))shape(o.stroke)
+ for(let p of players())if(!c.hidden[p.clientId])for(let id of p.tasks||[])for(let v of tasks[id]?.places||[])if(v.map===c.map){
+ let [x,y]=screen([v.x,v.z]);ctx.fillStyle=p.color
+ if(Array.isArray(v.area)&&v.area.length>2){ctx.beginPath();for(let a of v.area)ctx.lineTo(...screen([a.x??a[0],a.z??a[1]]));ctx.closePath();ctx.globalAlpha=.23;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.stroke()}
+ ctx.strokeStyle='#eef5ee';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+6,y-15);ctx.stroke();ctx.beginPath();ctx.arc(x+6,y-16,6,0,7);ctx.fill();ctx.stroke();targets.push({x:x+6,y:y-16,id,area:v.area})
+ }
+ for(let p of [...positions.filter(p=>p.player_id!==c.id),c.pos])if(p?.map_id===c.map){
+ let [x,y]=screen([p.x,p.z]),col=p.color||c.color;ctx.save();ctx.translate(x,y);ctx.rotate(p.heading*Math.PI/180-rot());ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=14;ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(10,11);ctx.lineTo(0,6);ctx.lineTo(-10,11);ctx.closePath();ctx.fill();ctx.restore();text(p.nickname||c.name,x+16,y+4,col)}
+ $('zoom').textContent=Math.round(scale*100)+'%'
+}
+function canvasSize(){let d=devicePixelRatio;$('board').width=innerWidth*d;$('board').height=innerHeight*d;ctx.setTransform(d,0,0,d,0,0);if(c)draw()}
+window.onresize=canvasSize;canvasSize()
+function op(type,more){return {opId:uid(),type,mapId:c.map,floor:floorNames()[c.level],clientId:c.id,author:c.id,ts:Date.now(),...more}}
+function push(o){if(c.online)pending.push(o);save();draw()}
+function remove(list){if(!list.length)return;room().ink=room().ink.filter(o=>!list.includes(o));push(op('erase',{deletedIds:list.map(o=>o.stroke.id)}))}
+function tools(){
+ $('tools').innerHTML=['✥','✎','▭','◯','⚑','◇','↶','⌫'].map((t,i)=>'<button id="t'+i+'" title="'+['拖动','画笔','矩形','椭圆','图钉','橡皮','撤销','清空本层'][i]+'">'+t+'</button>').join('')+'<input type=color id="ink"><button id="opacity" title="透明度" style="font-size:12px;padding:4px">'+Math.round(c.alpha*100)+'%</button>'
+ $('ink').value=c.ink;$('ink').oninput=e=>{c.ink=e.target.value;save()};$('t'+mode).className='on'
+ for(let i=0;i<8;i++)on('t'+i,()=>{let ink=room().ink.filter(o=>o.mapId===c.map&&o.floor===floorNames()[c.level]);if(i===6)return remove(ink.slice(-1));if(i===7)return confirm('清除自己在本层的所有标记？')&&remove(ink);mode=i;tools()})
+ on('opacity',()=>{dialog('画笔样式','透明度 <input type=range min=10 max=100 id=alpha> <span id=val></span><p>线宽 <input type=range min=1 max=12 id=width></p>'+['#87efce','#ffd988','#ff846d','#ee95e7','#6ecaff','#9884ff'].map(v=>'<button style="background:'+v+'" data-col="'+v+'"></button>').join(' '));$('alpha').value=c.alpha*100;$('width').value=c.width;$('alpha').oninput=()=>{c.alpha=$('alpha').value/100;$('val').textContent=$('alpha').value+'%';tools();save()};$('width').oninput=()=>{c.width=+$('width').value;save()};document.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{c.ink=b.dataset.col;tools();save()})})
+}
+let board=$('board')
+board.onwheel=e=>{e.preventDefault();if(e.altKey&&!adjusting){c.level=(c.level+(e.deltaY<0?1:-1)+floorNames().length)%floorNames().length;c.auto=false;loadMap(false);return}zoom(e.deltaY<0?1.2:1/1.2,e.x,e.y)}
+board.onpointerdown=e=>{
+ if(!pinned){selected=null;card()}
+ board.setPointerCapture(e.pointerId);if(adjusting){drag=[e.x-scale*alignment().x,e.y-scale*alignment().y];return}let p=world(e.x,e.y)
+ if(!mode){let t=targets.slice().reverse().find(t=>Math.hypot(t.x-e.x,t.y-e.y)<14)||targets.find(t=>t.area?.length>2&&inArea(t.area,e.x,e.y));if(t){if(t.poi){selectPoi(t.poi,false)}else dialog(tasks[t.id].name,tasks[t.id].details.map(esc).join('<br>'));return}drag=[e.x-ox,e.y-oy];return}
+ if(mode===5)return remove(room().ink.filter(o=>o.mapId===c.map&&shape(o.stroke,[e.x,e.y])).slice(-1))
+ draft=op('stroke',{stroke:{id:uid(),type:['','stroke','rect','ellipse','pin'][mode],points:[p],width:c.width,color:c.ink,opacity:c.alpha,createdAt:Date.now()}});draw()
+}
+board.onpointermove=e=>{let p=world(e.x,e.y);$('coords').textContent='X '+p[0].toFixed(1)+'   Z '+p[1].toFixed(1);if(drag&&adjusting){alignment().x=(e.x-drag[0])/scale;alignment().y=(e.y-drag[1])/scale;draw();return}if(drag){ox=e.x-drag[0];oy=e.y-drag[1];draw()}if(draft&&mode!==4){if(mode===1&&draft.stroke.points.length<25000)draft.stroke.points.push(p);else draft.stroke.points[1]=p;draw()}}
+board.onpointerup=board.onpointercancel=()=>{drag=null;if(draft){let o=draft;draft=null;room().ink.push(o);push(o)}}
+function dialog(title,body,actions=''){let d=$('dlg');d.innerHTML='<h2>'+esc(title)+'</h2>'+body+'<hr style="border:0;border-top:1px solid #ffffff18;margin:20px 0">'+row(button('cancel','关闭')+'<div class=grow></div>'+actions);on('cancel',()=>d.close());if(!d.open)d.showModal()}
+function players(){return [{clientId:c.id,nickname:c.name,color:c.color,tasks:[...new Set([...state.activeTasks,...c.manual])]},...peers.filter(p=>p.clientId!==c.id)]}
+function taskList(p){
+ let groups=[[],[]]
+ for(let id of p.tasks||[]){
+  let t=tasks[id],here=t?.maps?.includes(c.map),place=t?.places?.find(v=>v.map===c.map),html='<div class="questItem"><b>'+esc(t?.name||id)+'</b>'
+  if(place)html+=' <button data-jump="'+esc(id)+'" title="定位任务点">◎</button>'
+  if(!here&&t)html+='<br><small>'+esc(t.maps.map(k=>names[k]).join(' / ')||'不限地图')+'</small>'
+  html+='<p>'+esc(t?.details?.join(' · ')||'目录中无此任务')+'</p></div>'
+  groups[here?0:1].push(html)
+ }
+ return groups.map((a,i)=>a.length?'<div class="'+(i?'dim':'')+'"><h4>'+esc(i?'其他地图 / 通用':names[c.map])+' · '+a.length+'</h4>'+a.join('')+'</div>':'').join('')||'<small>暂无任务 · 可从目录添加</small>'
+}
+document.addEventListener('click',e=>{let id=e.target.dataset?.jump;if(id){let v=tasks[id].places.find(v=>v.map===c.map);if(v){if(c.auto){c.level=floorFor(v);loadMap(false)}focus(v.x,v.z)}}})
+function isLinked(p){return highlight&&(p===highlight||(p.kind!==highlight.kind&&(p.links?.includes(highlight.id)||highlight.links?.includes(p.id))))}
+function selectPoi(p,center){
+ highlight=p===highlight?null:p
+ if(center&&highlight){if(c.auto&&floorFor(p)!==c.level){c.level=floorFor(p);loadMap(false);highlight=p}focus(p.x,p.z)}
+ refresh()
+}
+function inArea(v,x,y){
+ let a=v.map(screen),inside=false
+ for(let i=0,j=a.length-1;i<a.length;j=i++){
+  let [X,Y]=a[i],[u,w]=a[j]
+  if((Y>y)!==(w>y)&&x<(u-X)*(y-Y)/(w-Y)+X)inside=!inside
+ }
+ return inside
+}
+document.addEventListener('pointerdown',e=>{if(selected&&!pinned&&!$('card').contains(e.target)&&!$('quest').contains(e.target)){selected=null;card()}})
+function card(){let p=players().find(x=>x.clientId===selected);$('card').hidden=!p;if(!p){selected=null;pinned=false;return}
+ $('card').innerHTML=row('<b class=grow>'+esc(p.nickname)+' / '+esc(names[c.map])+'</b>'+button('pin',pinned?'取消固定':'固定')+button('close','×'))+taskList(p);on('pin',()=>{pinned=!pinned;card()});on('close',()=>{selected=null;card()})}
+function panels(){
+ let titles={team:'战局与同图玩家',exit:'撤离与转移',quest:'任务',memo:'战局备忘'}
+ $('panels').innerHTML=c.order.filter(k=>k!=='team'||c.online).map(k=>'<section id="s'+k+'" style="height:'+c.heights[k]+'px"><h3 draggable=true>'+esc(titles[k])+'</h3><article id="'+k+'"></article><i></i></section>').join('')
+ let from
+ for(let k of c.order){let el=$('s'+k);if(!el)continue;el.firstChild.ondragstart=()=>from=k;el.ondragover=e=>e.preventDefault();el.ondrop=e=>{e.preventDefault();if(!from)return;let a=c.order.indexOf(from),b=c.order.indexOf(k);c.order.splice(a,1);c.order.splice(b,0,from);save();panels()}
+ el.lastChild.onpointerdown=e=>{let h=el.offsetHeight-e.y;document.onpointermove=t=>{el.style.height=(c.heights[k]=Math.max(102,t.y+h))+'px'};document.onpointerup=()=>{document.onpointermove=null;save()}}}
+ $('memo').innerHTML=row('<input maxlength="300" placeholder="记录路线或物资" id="note">'+button('send','＋'))+'<div id="messages"></div>'
+ on('send',()=>{let v=$('note').value.trim();if(!v)return;if(room().notes.length>=50)return alert('最多 50 条');room().notes.push({id:uid(),text:v,createdAt:Date.now()});$('note').value='';refresh();save()});$('note').onkeydown=e=>{if(e.key==='Enter')$('send').click()};refresh()
+}
+function refresh(){
+ for(let k of ['auto','labels','poi','online','local'])$(k).className=(k==='local'?!c.online:c[k])?'on':''
+ let ps=players()
+ if($('team')){$('team').innerHTML=button('switchRaid',esc(c.raid)+' ⇄')+'<div>'+esc(ps.filter(p=>p.clientId===c.id||positions.some(x=>x.player_id===p.playerId&&x.map_id===c.map)).map(p=>p.nickname).join(' / '))+'</div>';on('switchRaid',()=>network())}
+ let sorted=(poi[c.map]||[]).slice().sort((a,b)=>Number(!!isLinked(b))-Number(!!isLinked(a)))
+ $('exit').innerHTML=sorted.map((p,i)=>'<button class="'+(isLinked(p)?'linked':'')+'" id="exit'+i+'"><span>'+esc(p.kind==='撤离'?(p.faction||'撤离').toUpperCase():p.kind)+'</span>'+esc(p.name)+(p.links.length?' ⚡':'')+'</button>').join('')||'<small>数据源未列出撤离点</small>'
+ sorted.forEach((p,i)=>on('exit'+i,()=>{c.poi=true;selectPoi(p,true);$('exit').scrollTop=0}))
+ $('quest').innerHTML=button('catalog','任务目录 · '+Object.keys(tasks).length)+ps.map((p,i)=>row(button('vis'+i,c.hidden[p.clientId]?'○':'●')+button('person'+i,esc(p.nickname)+' · '+p.tasks.length))).join('')+(c.online?'':taskList(ps[0]))
+ ps.forEach((p,i)=>{let dot=$('vis'+i);dot.title='切换任务地点';dot.style.color=c.hidden[p.clientId]?'#819099':p.color;dot.style.textShadow=c.hidden[p.clientId]?'none':'0 0 11px '+p.color;on('vis'+i,()=>{c.hidden[p.clientId]=!c.hidden[p.clientId];save();refresh()});on('person'+i,()=>{selected=p.clientId;card()})})
+ on('catalog',()=>{dialog('任务目录','<input id="filter" placeholder="名称或任务 ID"><div id="choices"></div>');function filter(){let ids=Object.keys(tasks).filter(i=>(tasks[i].name+i).toLowerCase().includes($('filter').value.toLowerCase()));$('choices').innerHTML=ids.map((i,j)=>'<p>'+button('q'+j,(c.manual.includes(i)?'− ':'＋ ')+esc(tasks[i].name)+'<br><small>'+esc(tasks[i].maps.map(k=>names[k]).join(' / ')||'通用')+'</small>')+'</p>').join('')||'请先下载任务数据';ids.forEach((i,j)=>on('q'+j,()=>{c.manual=c.manual.includes(i)?c.manual.filter(x=>x!==i):[...c.manual,i];save();refresh();filter()}))}$('filter').oninput=filter;filter()})
+ $('messages').innerHTML=room().notes.map((m,i)=>'<p>'+button('del'+i,'×')+' '+esc(m.text)+'</p>').join('')+notes.filter(p=>p.clientId!==c.id).map(p=>'<small>'+esc(p.nickname)+'</small>'+p.items.map(m=>'<p>'+esc(m.text)+'</p>').join('')).join('')
+ room().notes.forEach((m,i)=>on('del'+i,()=>{room().notes.splice(i,1);save();refresh()}));card();draw()
+}
+function leave(){if(c.online)navigator.sendBeacon(c.server+'/api/online/leave',JSON.stringify({clientId:c.id,raidId:c.raid}))}
+function switchRoom(online,server=c.server,raid=c.raid){leave();generation++;Object.assign(c,{online,server,raid,pos:null});pending=[];remote={};positions=[];peers=[];notes=[];cursor=0;full=true;$('warn').textContent='';panels();save();if(online)sync(generation,true)}
+async function sync(g,first=false){
+ if(!c.online||g!==generation)return
+ let delay=2500
+ try{
+ if(first&&!(await (await fetch(c.server+'/api/health',{signal:AbortSignal.timeout?.(4500)})).json()).ok)throw Error()
+ if(g!==generation)return
+ if(full)pending=room().ink.map(o=>({...o,opId:uid()}))
+ let ops=[],size=0,m=c.map
+ for(let o of pending){let bytes=JSON.stringify(o).length;if(size+bytes>1600000&&ops.length)break;size+=bytes;ops.push(o)}
+ let n=ops.length
+ let body={clientId:c.id,playerId:c.id,author:c.id,raidId:c.raid,mapId:m,floor:floorNames()[c.level],nickname:c.name,color:c.color,ops,cursor,resync:full,memos:room().notes,tasks:players()[0].tasks,position:c.share?c.pos:null}
+ let r=await (await fetch(c.server+'/api/online/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout?.(5500)})).json()
+ if(g!==generation)return
+ if(!r.ok||r.cursor<cursor)throw Error()
+ full=false;cursor=r.cursor;pending.splice(0,n);peers=r.players;notes=r.memos;positions=r.positions
+ for(let o of r.ops){if(o.clientId===c.id)continue
+ if(o.type==='stroke'&&o.stroke?.points?.every(p=>Array.isArray(p)&&p.every(Number.isFinite)))remote[o.stroke.id]=o
+ if(o.type==='erase')for(let id of o.deletedIds||[])delete remote[id]
+ if(['clear','purge'].includes(o.type))for(let [id,s] of Object.entries(remote))if(s.author===o.author&&(o.type==='purge'||(s.mapId===o.mapId&&s.floor===o.floor)))delete remote[id]
+ }
+ $('warn').textContent='';refresh()
+ }catch(e){if(g!==generation)return;delay=3000;full=true;cursor=0;remote={};peers=[];positions=[];notes=[];$('warn').textContent='连接异常 · 每 3 秒重试';refresh();if(first)network('连接失败，关闭窗口将保留地址并重试。')}
+ setTimeout(()=>sync(g),delay)
+}
+function network(msg='请使用可信的服务器，同战局玩家可查看共享内容。'){
+ dialog('在线协作',esc(msg)+'<label>服务器地址</label><input id="address" placeholder="192.168.1.20:8765"><label>战局 ID</label><input id="raid" maxlength=64>',button('offline','本地模式')+button('connect','连接'))
+ $('address').value=c.server;$('raid').value=c.raid;on('offline',()=>{$('dlg').close();switchRoom(false)})
+ on('connect',()=>{try{let s=$('address').value.trim();let u=new URL(s.includes('://')?s:'http://'+s);if(!['http:','https:'].includes(u.protocol)||!$('raid').value.trim())throw Error();$('dlg').close();switchRoom(true,u.origin,$('raid').value.trim())}catch{alert('请填写有效地址与战局 ID')}})
+}
+function settings(step=0){
+ let fields=step?[step===1?'shots':'logs']:['shots','logs']
+ dialog(step?'初始配置 · '+step+' / 2':'设置',fields.map(k=>'<label>'+(k==='shots'?'截图文件夹':'游戏日志文件夹')+'</label>'+row('<input id="'+k+'">'+button('pick'+k,'📁'))).join('')+(step?'可留空，之后在设置里修改。':'<label>玩家名称</label><input id="name" maxlength=32>'+['share','autoMap','autoDelete'].map((k,i)=>'<label><input type=checkbox id="'+k+'">'+['共享我的位置','日志更新时自动换图','成功定位后删除新截图'][i]+'</label>').join('')+row(button('clearPos','清除位置')+button('clearShots','删除截图')+button('clearLogs','删除日志'))+button('end','退出应用')),button('ok',step===1?'下一步':'保存'))
+ for(let k of fields){$(k).value=c[k];on('pick'+k,async()=>{let path=await api('choose');if(path)$(k).value=path})}
+ if(!step){$('name').value=c.name;for(let k of ['share','autoMap','autoDelete'])$(k).checked=c[k]
+ on('clearPos',()=>{c.pos=null;save();draw();if(c.online)switchRoom(true)})
+ for(let k of ['Shots','Logs'])on('clear'+k,async()=>{if($(k.toLowerCase()).value!==c[k.toLowerCase()])return alert('请先保存新的目录。');if(confirm('永久删除该目录内可识别的游戏文件？\n'+c[k.toLowerCase()]))alert('已删除 '+await api('clean',{key:k.toLowerCase()})+' 个文件')})
+ on('end',async()=>{if(confirm('是否删除本战局的本地绘图与备忘？取消则保留并退出。')){room().ink=[];room().notes=[];c.pos=null}await api('save',c);leave();window.close();document.body.innerText='已退出，请关闭窗口。';generation++;locked=true})}
+ on('ok',async()=>{for(let k of fields)c[k]=$(k).value.trim();if(step===1)return settings(2)
+ if(!step){c.name=$('name').value.trim()||'玩家';for(let k of ['share','autoMap','autoDelete'])c[k]=$(k).checked;if(!c.share&&c.online)switchRoom(true)}
+ c.ready=true;$('dlg').close();await api('save',c);state=await api('scan');refresh();if(state.loc&&c.autoMap&&names[state.loc]){c.map=state.loc;c.level=0;loadMap()}})
+}
+async function poll(){if(locked)return;try{let s=await api('scan'),p=s.shots[0],old=state;state=s
+ if(JSON.stringify(s.stamp)!==JSON.stringify(old.stamp)){if(!adjusting&&c.autoMap&&s.loc&&names[s.loc]&&c.map!==s.loc){c.map=s.loc;c.level=0;loadMap()}refresh()}
+ if(!adjusting&&p&&p.ts>(old.shots[0]?.ts||0)&&p.ts>started){locate(p);if(c.autoDelete&&art&&!map().notice&&map().svgBounds.every((v,i,arr)=>i||((v[0]-p.x)*(arr[1][0]-p.x)<=0&&(v[1]-p.z)*(arr[1][1]-p.z)<=0)))await api('clean',{key:'shots',name:p.name})}
+ $('monitor').textContent=(s.stamp.length?'日志已发现':'等待日志')+'  /  '+(p?'截图 '+new Date(p.ts).toLocaleTimeString():'等待截图')
+ }catch(e){$('monitor').textContent='本地服务异常'}setTimeout(poll,1500)}
+window.addEventListener('unhandledrejection',e=>{alert(String(e.reason?.message||e.reason).slice(0,180))})
+const started=Date.now()
+async function exitNative(del){locked=true;generation++;clearTimeout(dirty);if(del){room().ink=[];room().notes=[];c.pos=null}leave();await api('save',c)}
+async function boot(){
+ state=await api('load');({maps,tasks,poi}=state)
+ c={align:{},poi:true,map:'customs',level:0,auto:true,labels:true,autoMap:true,share:true,name:'玩家',server:'',raid:'team-01',color:'#7deace',ink:'#ffc669',alpha:1,width:3,manual:[],rooms:{},hidden:{},order:['team','exit','quest','memo'],heights:{team:105,exit:157,quest:218,memo:177},...state.config}
+ for(let k of Object.keys(maps))names[k]=maps[k].title||names[k]||k
+ if(c.autoMap&&names[state.loc]&&c.map!==state.loc){c.map=state.loc;c.level=0}
+ $('map').innerHTML=Object.keys(names).map(k=>'<option value="'+esc(k)+'">'+esc(names[k])+'</option>').join('')
+ $('map').onchange=e=>{endCalibration('cancel');c.map=e.target.value;c.level=0;loadMap()}
+ $('floor').onchange=e=>{endCalibration('cancel');c.level=+e.target.value;c.auto=false;loadMap(false)}
+ $('color').value=c.color;$('color').oninput=e=>{c.color=e.target.value;save();draw()}
+ for(let k of ['auto','labels','poi'])on(k,()=>{c[k]=!c[k];if(k==='auto'&&c.auto&&c.pos?.map_id===c.map)locate(c.pos);save();refresh()})
+ on('zoom',fit);on('plus',()=>zoom(1.25));on('minus',()=>zoom(.8));on('center',()=>c.pos?.map_id===c.map?focus(c.pos.x,c.pos.z):alert('当前地图暂无定位，请在游戏中截图'))
+ on('local',()=>{if(c.online)switchRoom(false)});on('online',()=>network());on('settings',()=>settings())
+ on('historyBtn',()=>{dialog('截图历史',state.shots.map((p,i)=>'<p>'+button('h'+i,esc(new Date(p.ts).toLocaleString()+' · '+p.x+' / '+p.z))+'</p>').join('')||'未发现可解析的截图');state.shots.forEach((p,i)=>on('h'+i,()=>{locate(p);$('dlg').close()}))})
+ on('download',dataWindow);on('adjust',calibration);on('calreset',()=>endCalibration('reset'));on('calcancel',()=>endCalibration('cancel'));on('calok',()=>endCalibration('done'))
+ window.onkeydown=e=>{if($('dlg').open||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.ctrlKey&&e.key.toLowerCase()==='z')$('t6').click();if(e.key==='Escape'){endCalibration('cancel');mode=0;tools();highlight=null;refresh()}};window.onpagehide=()=>{leave();fetch('/save',{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify(c),keepalive:true}).catch(()=>{})};tools();panels();loadMap();poll();if(!c.ready)settings(1);if(c.online)sync(generation,true)
+}
+boot().catch(e=>{$('warn').textContent=e.message})
+</script></html>
