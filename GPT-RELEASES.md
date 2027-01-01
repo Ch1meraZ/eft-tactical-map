@@ -43,3 +43,4 @@
 | 2026-12-29 21:42 | 1.3.0-beta5 | 在线切换仅在未填写 IP 时弹出设置；修复无效地址切回本地。 | [v1.3.0-beta5](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.0-beta5) |
 | 2026-12-29 21:47 | 1.3.0-beta6 | 截图识别间隔、输入框和秒单位同一行。 | [v1.3.0-beta6](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.0-beta6) |
 | 2026-12-29 21:56 | 1.3.1 | 蓝色折叠地图图标统一至应用、快捷方式、任务栏、托盘及安装包。 | [v1.3.1](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1) |
+| 2026-12-30 16:52 | 1.3.1-beta | 优化在线模式玩家列表弹窗排版。 | [v1.3.1-beta](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1-beta) |
