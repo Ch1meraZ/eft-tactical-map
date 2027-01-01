@@ -704,6 +704,7 @@ function drawPlaces(strokes=[],spots=[]){
  ctx.restore()
 }
 function hitSymbol(g,x,y){
+ if(!g.poi)return false
  const power=family(g.poi)==='power',r=isLinked(g.poi)?15:12
  if(Math.hypot(g.x-x,g.y-y)<(power?17:14))return true
  if(g.members?.length<=1)return false
@@ -711,6 +712,11 @@ function hitSymbol(g,x,y){
   (g.members.some(p=>p.kind!==g.poi.kind)&&Math.hypot(g.x-r+1-x,g.y+r-1-y)<13)||
   (!power&&g.members.some(p=>family(p)==='power')&&Math.hypot(g.x+r+1-x,g.y+r-1-y)<13)||
   (!isFactionExit(g.poi)&&dualExitGroup(g.members)&&Math.hypot(g.x-r+1-x,g.y-r-1-y)<13)
+}
+function mapClickTarget(x,y){
+ // Task drops and POIs have different data shapes. Areas are click targets only.
+ return targets.slice().reverse().find(t=>t.poi?hitSymbol(t,x,y):t.id&&(Math.hypot(t.x-x,t.y-y)<14||Math.hypot(t.u-x,t.w-y)<6))
+  ||targets.find(t=>t.area?.length>2&&inArea(t.area,x,y))
 }
 function centerPoi(p){
  let same=(poi[c.map]||[]).filter(isLinked)
@@ -723,7 +729,7 @@ function centerPoi(p){
 
 let mapTicket=0,mapReady=Promise.resolve(false),deckMap='',deck=[],groundContext=null,groundBackdrop=null
 function loadMap(reset=true){glideTicket++;
- closePeek();adjusting=false;drag=null
+ closePeek();adjusting=false;drag=null;panPress=null
  $('map').value=c.map
  $('floor').innerHTML=floorNames().map((f,i)=>'<option value="'+i+'">'+esc(i?({'2nd Floor':'2层','3rd Floor':'3层','4th Floor':'4层','5th Floor':'5层',Underground:'地下层',Tunnels:'地道',Bunkers:'掩体',Garage:'车库',Technical:'技术层','Second Level':'2层'}[f]||f):(map().base||'主层'))+'</option>').join('')
  if(!floorNames()[c.level])c.level=0
@@ -1321,20 +1327,42 @@ function tools(){
  for(let i=0;i<8;i++)on('t'+i,async()=>{let ink=room().ink.filter(o=>o.mapId===c.map&&o.floor===floorNames()[c.level]);if(i===6)return remove(ink.slice(-1));if(i===7)return (await ask('清除自己在本层的所有标记？','清空','清空绘图'))&&remove(ink);mode=i;tools()})
  on('opacity',()=>palette($('ink'),true))
 }
-let board=$('board')
+let board=$('board'),panPress=null
 board.onwheel=e=>{e.preventDefault();if(e.altKey&&!adjusting){c.level=(c.level+(e.deltaY<0?1:-1)+floorNames().length)%floorNames().length;c.auto=false;loadMap(false);return}zoom(e.deltaY<0?1.2:1/1.2,e.x,e.y)}
 board.onpointerdown=e=>{glideTicket++;
  if(!pinned){selected=null;card()}
  board.setPointerCapture(e.pointerId);if(adjusting){drag=[e.x-scale*alignment().x,e.y-scale*alignment().y];return}let p=world(e.x,e.y)
- if(!mode){let t=targets.slice().reverse().find(t=>hitSymbol(t,e.x,e.y)||(t.id&&Math.hypot(t.u-e.x,t.w-e.y)<6))||targets.find(t=>t.area?.length>2&&inArea(t.area,e.x,e.y));if(t){if(t.poi){if(t.members.length>1)showPeek(t,true);else selectPoi(t.poi,false)}else showTask(t);return}drag=[e.x-ox,e.y-oy];return}
+ if(!mode){
+  // Defer icon/area activation until release: a drag can start anywhere, including a task area.
+  panPress={id:e.pointerId,x:e.x,y:e.y,moved:false,target:mapClickTarget(e.x,e.y)}
+  drag=[e.x-ox,e.y-oy];return
+ }
  if(mode===5)return remove(room().ink.filter(o=>o.mapId===c.map&&shape(o.stroke,[e.x,e.y])).slice(-1))
  draft=op('stroke',{stroke:{id:uid(),type:['','stroke','rect','ellipse','pin'][mode],points:[p],width:c.width,color:c.ink,opacity:c.alpha,createdAt:Date.now()}});draw()
 }
 board.onpointerleave=()=>{if(!stay)closePeek()}
 board.onpointermove=e=>{
+ if(panPress&&panPress.id===e.pointerId&&!panPress.moved){
+  if(Math.hypot(e.x-panPress.x,e.y-panPress.y)<5)return
+  panPress.moved=true;closePeek();board.style.cursor='grabbing'
+ }
  if(!stay&&!mode&&!adjusting&&!drag){let t=targets.find(g=>g.poi&&hitSymbol(g,e.x,e.y));board.style.cursor=t?'pointer':'grab';showPeek(t,false)}
  let p=world(e.x,e.y);$('coords').textContent='X '+p[0].toFixed(1)+'   Z '+p[1].toFixed(1);if(drag&&adjusting){alignment().x=(e.x-drag[0])/scale;alignment().y=(e.y-drag[1])/scale;draw();return}if(drag){fitted=false;ox=e.x-drag[0];oy=e.y-drag[1];draw()}if(draft&&mode!==4){if(mode===1&&draft.stroke.points.length<25000)draft.stroke.points.push(p);else draft.stroke.points[1]=p;draw()}}
-board.onpointerup=board.onpointercancel=()=>{drag=null;if(draft){let o=draft;draft=null;room().ink.push(o);push(o)}}
+function finishPointer(e,cancelled=false){
+ const press=panPress
+ if(press&&press.id!==e.pointerId)return
+ panPress=null;drag=null
+ if(!mode)board.style.cursor='grab'
+ if(draft){let o=draft;draft=null;room().ink.push(o);push(o)}
+ if(!cancelled&&press&&!press.moved&&Math.hypot(e.x-press.x,e.y-press.y)<5){
+  const t=press.target
+  if(t?.poi){if(t.members.length>1)showPeek(t,true);else selectPoi(t.poi,false)}
+  else if(t?.id)showTask(t)
+ }
+}
+board.onpointerup=e=>finishPointer(e)
+board.onpointercancel=e=>finishPointer(e,true)
+board.onlostpointercapture=e=>{if(panPress?.id===e.pointerId)finishPointer(e,true)}
 function dialog(title,body,actions='',symbol=''){closeMenu();let d=$('dlg');d.className='';d.innerHTML='<h2>'+ico(symbol||(/任务/.test(title)?'quest':/数据/.test(title)?'database':/截图历史/.test(title)?'history':/画笔/.test(title)?'pen':/战局|在线/.test(title)?'team':'settings'))+esc(title)+'</h2>'+body+'<hr style="border:0;border-top:1px solid #ffffff18;margin:20px 0">'+row(button('cancel','关闭')+'<div class=grow></div>'+actions);on('cancel',()=>dismiss(d));enterModal(d)}
 function players(){return [{clientId:c.id,nickname:c.name,color:c.color,tasks:[...new Set([...state.activeTasks,...c.manual])]},...peers.filter(p=>p.clientId!==c.id)]}
 function taskList(p){

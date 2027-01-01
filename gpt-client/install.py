@@ -2,12 +2,16 @@
 from pathlib import Path, PurePosixPath
 import os, sys, shutil, struct, tempfile, traceback, zipfile, uuid, time
 SOURCE=Path(__file__).resolve().parent
-VERSION="1.2.1 Beta 20"
+VERSION="1.2.1 Beta 21"
 LOG=Path(tempfile.gettempdir())/"EFT-Tactical-Map-Setup.log"
 APP="EFT Tactical Map"
 def log(message):
     with LOG.open("a",encoding="utf-8") as f:
         f.write(time.strftime("%Y-%m-%d %H:%M:%S")+" "+str(message)+"\n")
+def existing_app(p):
+    return (p/"client.py").is_file() and (p/"assets/maps.json").is_file()
+def same_name(p):
+    return p.name.casefold() in {n.casefold() for n in (APP,APP+" Batch","EFT-North","EFT-North-Batch")}
 def verify_destination(raw,source=SOURCE):
     if not str(raw).strip(): raise ValueError("请选择安装目录。")
     p=Path(str(raw).strip().strip('"')).expanduser()
@@ -16,8 +20,8 @@ def verify_destination(raw,source=SOURCE):
     if p==Path(p.anchor): raise ValueError("不能安装到磁盘根目录。")
     if p==source or source in p.parents or p in source.parents:
         raise ValueError("安装目录必须与安装文件所在目录分开。")
-    if p.exists() and (not p.is_dir() or (any(p.iterdir()) and not ((p/"client.py").is_file() and (p/"assets/maps.json").is_file()))):
-        raise ValueError("请选择空目录或已有 EFT Tactical Map 安装目录。")
+    if p.exists() and (not p.is_dir() or (any(p.iterdir()) and not (same_name(p) or existing_app(p)))):
+        raise ValueError("请选择空目录、同名 EFT Tactical Map 目录或已有安装目录。")
     return p
 def payload_files(source,stage):
     if (source/"payload.zip").is_file():
@@ -43,6 +47,9 @@ def payload_files(source,stage):
 def install_files(dest,source=SOURCE):
     dest=verify_destination(dest,source)
     dest.parent.mkdir(parents=True,exist_ok=True)
+    # A same-name but not-yet-recognized directory may contain personal files.
+    # Preserve any colliding originals in a separate backup after a successful install.
+    preserve_originals=dest.is_dir() and not existing_app(dest)
     with tempfile.TemporaryDirectory(prefix="EFT-install-",dir=dest.parent) as work:
         stage=Path(work)/"new";stage.mkdir()
         backup=Path(work)/"old";backup.mkdir()
@@ -58,11 +65,18 @@ def install_files(dest,source=SOURCE):
                 target.parent.mkdir(parents=True,exist_ok=True)
                 old=backup/rel
                 had=target.exists()
+                if target.is_symlink() or (had and not target.is_file()):
+                    raise ValueError("安装文件与现有目录或链接冲突: "+str(target))
                 if had:
                     old.parent.mkdir(parents=True,exist_ok=True)
                     os.replace(target,old)
                 replaced.append((target,old,had))
                 os.replace(f,target)
+            if preserve_originals and any(had for _,_,had in replaced):
+                saved=dest.parent/(dest.name+" - preinstall backup "+uuid.uuid4().hex[:8])
+                os.replace(backup,saved)
+                try:log("Original same-name files backed up: "+str(saved))
+                except OSError:pass
         except Exception:
             for target,old,had in reversed(replaced):
                 if target.exists():target.unlink()

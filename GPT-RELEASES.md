@@ -27,3 +27,4 @@
 | 2026-12-24 14:34 | 1.2.1-beta18 | 新增玩家任务追踪总开关；安装器曾出现双击无响应。 | 仅历史记录 |
 | 2026-12-24 18:17 | 1.2.1-beta19 | 重写 EXE 安装器和启动器，新增错误提示、诊断日志与完整性校验。 | [v1.2.1-beta19](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta19) |
 | 2026-12-24 21:11 | 1.2.1-beta20 | PMC/SCAV 合并撤离点左右双色；闸点放大，固定撤离点颜色；优化高 DPI 字体与玻璃边缘。 | [v1.2.1-beta20](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta20) |
+| 2026-12-24 21:26 | 1.2.1-beta21 | 任务开启时修复地图拖动；改进已有安装目录处理。 | [v1.2.1-beta21](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta21) |
