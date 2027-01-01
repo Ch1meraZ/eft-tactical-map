@@ -17,3 +17,4 @@
 | 2026-12-23 09:44 | 1.2.1-beta8 | 应用内弹窗使用动态半透明玻璃材质、折射与开合动画。 | [v1.2.1-beta8](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta8) |
 | 2026-12-23 10:03 | 1.2.1-beta9 | 优化液态玻璃动态模糊、折射和弹窗交互。 | [v1.2.1-beta9](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta9) |
 | 2026-12-23 10:13 | 1.2.1-beta10 | 新增画笔调色、透明度和线宽设置。 | [v1.2.1-beta10](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta10) |
+| 2026-12-23 11:33 | 1.2.1-beta11 | 任务追踪对当前地图及通用任务高亮。 | [v1.2.1-beta11](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta11) |

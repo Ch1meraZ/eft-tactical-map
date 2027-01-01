@@ -1174,15 +1174,21 @@ board.onpointerup=board.onpointercancel=()=>{drag=null;if(draft){let o=draft;dra
 function dialog(title,body,actions='',symbol=''){closeMenu();let d=$('dlg');d.className='';d.innerHTML='<h2>'+ico(symbol||(/任务/.test(title)?'quest':/数据/.test(title)?'database':/截图历史/.test(title)?'history':/画笔/.test(title)?'pen':/战局|在线/.test(title)?'team':'settings'))+esc(title)+'</h2>'+body+'<hr style="border:0;border-top:1px solid #ffffff18;margin:20px 0">'+row(button('cancel','关闭')+'<div class=grow></div>'+actions);on('cancel',()=>dismiss(d));enterModal(d)}
 function players(){return [{clientId:c.id,nickname:c.name,color:c.color,tasks:[...new Set([...state.activeTasks,...c.manual])]},...peers.filter(p=>p.clientId!==c.id)]}
 function taskList(p){
- let groups=[[],[]]
- for(let id of p.tasks||[]){
-  let t=tasks[id],here=t?.maps?.includes(c.map),place=t?.places?.find(v=>v.map===c.map),html='<div class="questItem"><b>'+esc(t?.name||id)+'</b>'
+ const current=[],general=[],other=[]
+ for(const id of p.tasks||[]){
+  const t=tasks[id],place=t?.places?.find(v=>v.map===c.map)
+  const group=t?.maps?.includes(c.map)?current:t?.maps?.length===0?general:other
+  let html='<div class="questItem"><b>'+esc(t?.name||id)+'</b>'
   if(place)html+=' <button data-jump="'+esc(id)+'" title="定位任务点">'+ico('aim')+'</button>'
-  if(!here&&t)html+='<br><small>'+esc(t.maps.map(k=>names[k]).join(' / ')||'不限地图')+'</small>'
+  if(group===other&&t?.maps?.length)html+='<br><small>'+esc(t.maps.map(k=>names[k]||k).join(' / '))+'</small>'
   html+='<p>'+esc(t?.details?.join(' · ')||'目录中无此任务')+'</p></div>'
-  groups[here?0:1].push(html)
+  group.push(html)
  }
- return groups.map((a,i)=>a.length?'<div class="'+(i?'dim':'')+'"><h4>'+esc(i?'其他地图 / 通用':names[c.map])+' · '+a.length+'</h4>'+a.join('')+'</div>':'').join('')||'<small>暂无任务 · 可从目录添加</small>'
+ function section(title,items){
+  if(!items.length)return ''
+  return '<div class="'+(items===other?'dim':'')+'"><h4>'+esc(title)+' · '+items.length+'</h4>'+items.join('')+'</div>'
+ }
+ return section(names[c.map],current)+section('通用（不限地图）',general)+section('其他地图',other)||'<small>暂无任务 · 可从目录添加</small>'
 }
 document.addEventListener('click',e=>{let id=e.target.dataset?.jump;if(id){let v=tasks[id].places.find(v=>v.map===c.map);if(v){if(c.auto&&c.level!==floorFor(v)){c.level=floorFor(v);loadMap(false)}
  let next=scale;if(v.area?.length>2){
