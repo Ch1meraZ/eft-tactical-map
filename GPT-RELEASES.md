@@ -47,3 +47,4 @@
 | 2026-12-30 17:22 | 1.3.1-beta2 | 新增独立浮窗地图、渐隐侧栏、默认蓝色玩家与画笔颜色。 | [v1.3.1-beta2](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1-beta2) |
 | 2026-12-30 17:32 | 1.3.1-beta3 | 优化浮窗动画；修复设置开关关闭窗口，使主地图保持可操作。 | [v1.3.1-beta3](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1-beta3) |
 | 2026-12-30 17:41 | 1.3.1-beta4 | 将卸载选项、进度、结果和失败重试整合为一个窗口。 | [v1.3.1-beta4](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1-beta4) |
+| 2026-12-30 17:48 | 1.3.1-beta5 | 临时置顶定位浮窗、控制条自动折叠、缩放设置动画与连接超时提示。 | [v1.3.1-beta5](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1-beta5) |

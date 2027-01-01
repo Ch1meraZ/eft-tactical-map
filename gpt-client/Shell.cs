@@ -6,8 +6,8 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 [assembly: System.Reflection.AssemblyTitle("EFT Tactical Map")]
-[assembly: System.Reflection.AssemblyVersion("1.3.1.4")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.3.1-beta4")]
+[assembly: System.Reflection.AssemblyVersion("1.3.1.5")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.3.1-beta5")]
 
 class Pane:Form {
  public bool Through;
@@ -67,7 +67,36 @@ class Mini:Pane {
  readonly System.Diagnostics.Stopwatch clock=System.Diagnostics.Stopwatch.StartNew();
  readonly bool motion=SystemInformation.IsMenuAnimationEnabled;
  long lastActive,lastTick;
- bool settingsOpen,changingOrder,leaving;
+ bool settingsOpen,changingOrder,leaving,located,movingPanel,adjustPending;
+ int pendingX;
+ Point panelStart,panelEnd;
+ double travel;
+ IntPtr foreground;
+ const int Fast=15,Idle=85;
+ readonly bool windows=Environment.OSVersion.Platform==PlatformID.Win32NT;
+ [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+ void Animate(){
+  if(tick.Interval!=Fast){lastTick=clock.ElapsedMilliseconds;tick.Interval=Fast;}
+ }
+ bool OwnWindow(IntPtr h){
+  return h==Handle||h==bar.Handle||(panel.Visible&&h==panel.Handle)||(notice.Visible&&h==notice.Handle);
+ }
+ void CheckLocate(){
+  if(!located||!windows)return;
+  var active=GetForegroundWindow();
+  bool other=active!=IntPtr.Zero&&active!=foreground&&!OwnWindow(active);
+  if(active!=IntPtr.Zero)foreground=active;
+  if(drag||slide>=0)return;
+  Point pt=Cursor.Position;
+  bool outside=!bar.Bounds.Contains(pt)&&!(panel.Visible&&panel.Bounds.Contains(pt))&&
+   !(notice.Visible&&notice.Bounds.Contains(pt))&&(locked||!Bounds.Contains(pt)||!Region.IsVisible(PointToClient(pt)));
+  RestoreOrder(other,outside&&(GetAsyncKeyState(1)<0||GetAsyncKeyState(2)<0));
+ }
+ void RestoreOrder(bool switched,bool outsideClick){
+  if(!located||!(switched||outsideClick))return;
+  located=false;ApplyOrder();
+ }
  double expansion=1,settingsAmount=0,visibility=0,topAmount,followAmount,shapeAmount;
  int corner;
  static double Smooth(double t){return t*t*(3-2*t);}
@@ -78,7 +107,8 @@ class Mini:Pane {
  void ApplyOrder(){
   changingOrder=true;
   try{
-   foreach(Pane w in new Pane[]{this,bar,panel,notice})if(w.TopMost!=top)w.TopMost=top;
+   bool above=top||located;
+   foreach(Pane w in new Pane[]{this,bar,panel,notice})if(w.TopMost!=above)w.TopMost=above;
    if(settingsOpen&&panel.Visible)panel.BringToFront();
   }finally{changingOrder=false;}
  }
@@ -90,7 +120,7 @@ class Mini:Pane {
  void Settings(bool value){
   if(settingsOpen==value)return;
   settingsOpen=value;
-  Wake();bar.Invalidate();
+  Animate();bar.Invalidate();
   if(value){
    Place(false);
    if(!panel.Visible){panel.Opacity=motion?.03:.98;panel.Show();}
@@ -99,7 +129,7 @@ class Mini:Pane {
  }
  void ExitMini(){
   if(leaving)return;
-  leaving=true;Settings(false);notice.Hide();tick.Interval=16;
+  leaving=true;Settings(false);notice.Hide();Animate();
   if(!motion||visibility<=0)Close();
  }
  static int Bound(int x,int lo,int hi){return Math.Max(lo,Math.Min(x,hi));}
@@ -126,33 +156,62 @@ class Mini:Pane {
   try{File.WriteAllText(prefs,String.Join(",",new int[]{Left,Top,size,alpha,Flag(square),Flag(locked),Flag(follow),Flag(top),zoom}));}catch{}
  }
  void State(){Send("view "+Width+" "+zoom+" "+Flag(follow));}
+ Point PanelTarget(Rectangle b){
+  int x=Right+10;
+  if(x+panel.Width>b.Right)x=Left-10-panel.Width;
+  if(x<b.Left)x=Left+(Width-panel.Width)/2;
+  return new Point(Bound(x,b.Left,b.Right-panel.Width),Bound(Top,b.Top,b.Bottom-panel.Height));
+ }
+ void MovePanel(){
+  panelStart=panel.Location;
+  panelEnd=PanelTarget(Screen.FromPoint(new Point(Left+Width/2,Top+Height/2)).WorkingArea);
+  travel=0;
+  movingPanel=motion&&settingsOpen&&panel.Visible&&panelStart!=panelEnd;
+  if(movingPanel)Animate();else panel.Location=panelEnd;
+ }
+ void EndSlide(){
+  if(slide<0)return;
+  if(adjustPending){adjustPending=false;Adjust(pendingX);}
+  bool resized=slide==1;
+  slide=-1;panel.Capture=false;
+  if(resized)MovePanel();
+  SavePrefs();
+ }
  void Place(bool resize){
   Rectangle b=Screen.FromPoint(new Point(Left+Width/2,Top+Height/2)).WorkingArea;
   if(resize){
    int n=Math.Min(size,Math.Min(b.Width,b.Height-54));
    AdjustShape(n);
    Opacity=Math.Max(.01,alpha/100.0*Smooth(visibility));Pin(locked);
-   ApplyOrder();
+   if(slide<0)ApplyOrder();
   }
   Location=new Point(Bound(Left,b.Left,b.Right-Width),Bound(Top,b.Top,b.Bottom-Height-52));
   bar.Location=new Point(Left+(Width-bar.Width)/2,Bottom+6);
   if(slide<0){
-   int x=Right+10;
-   if(x+panel.Width>b.Right)x=Left-10-panel.Width;
-   if(x<b.Left)x=Left+(Width-panel.Width)/2;
-   panel.Location=new Point(Bound(x,b.Left,b.Right-panel.Width),Bound(Top,b.Top,b.Bottom-panel.Height));
+   movingPanel=false;
+   panel.Location=PanelTarget(b);
   }
-  notice.Location=new Point(Bound(Left+(Width-notice.Width)/2,b.Left,b.Right-notice.Width),Top+(Height-notice.Height)/2);
+  notice.Location=new Point(Left,Top-b.Top>=notice.Height+5?Top-notice.Height-5:Top);
  }
  void Wake(){
   lastActive=clock.ElapsedMilliseconds;
-  if(tick.Enabled&&expansion<1)tick.Interval=16;
+  if(expansion<1)Animate();
  }
  void Fade(){
   long now=clock.ElapsedMilliseconds;
   double delta=Math.Max(1,Math.Min(50,now-lastTick));lastTick=now;
-  if(drag||settingsOpen||notice.Visible||bar.Bounds.Contains(Cursor.Position)||(!locked&&Bounds.Contains(Cursor.Position)))Wake();
-  bool show=now-lastActive<2000;
+  CheckLocate();
+  if(slide>=0&&adjustPending){adjustPending=false;Adjust(pendingX);}
+  if(movingPanel&&slide<0){
+   travel=Math.Min(1,travel+delta/235.0);
+   double t=Smooth(travel);
+   panel.Location=new Point((int)Math.Round(panelStart.X+(panelEnd.X-panelStart.X)*t),
+                            (int)Math.Round(panelStart.Y+(panelEnd.Y-panelStart.Y)*t));
+   if(travel>=1)movingPanel=false;
+  }
+  if(drag||bar.Bounds.Contains(Cursor.Position))lastActive=now;
+  bool show=now-lastActive<1000;
+  if(!show&&expansion==1)delta=Math.Min(delta,Fast);
   double oldVis=visibility;
   visibility=Step(visibility,!leaving,delta,leaving?145:220);
   if(leaving&&visibility<=0){Close();return;}
@@ -190,7 +249,7 @@ class Mini:Pane {
   if(a0!=topAmount||a1!=followAmount||a2!=shapeAmount)panel.Invalidate();
   bool moving=visibility!=1||leaving||expansion!=Flag(show)||settingsAmount!=Flag(settingsOpen)
     ||topAmount!=Flag(top)||followAmount!=Flag(follow)||shapeAmount!=Flag(square);
-  int rate=moving?16:50;
+  int rate=(moving||movingPanel||slide>=0||drag)?Fast:(located?40:Idle);
   if(tick.Interval!=rate)tick.Interval=rate;
  }
  void PaintMap(Graphics g){
@@ -227,7 +286,7 @@ class Mini:Pane {
    g.FillEllipse(Brushes.White,17+val[i],y+25,15,15);
   }
   Fill(g,Color.FromArgb(45,50,60),18,194,232,32,16);Fill(g,blue,18+(int)Math.Round(116*Smooth(shapeAmount)),194,116,32,16);
-  LabelAt(g,"圆形",18,194,116,32,Color.White);LabelAt(g,"圆角方形",134,194,116,32,Color.White);
+  LabelAt(g,"圆形",18,194,116,32,Color.White);LabelAt(g,"方形",134,194,116,32,Color.White);
   for(int i=0;i<2;i++){
    double on=Smooth(i==0?topAmount:followAmount);int y=237+i*34;
    LabelAt(g,i==0?"窗口置顶":"跟随玩家",14,y,72,24,Color.White);
@@ -237,20 +296,32 @@ class Mini:Pane {
  void Adjust(int x){
   int v=Bound(x-24,0,220);
   if(slide==0){alpha=10+(v*90+110)/220;Opacity=alpha/100.0;Pin(locked);}
-  if(slide==1){size=180+(v*620+110)/220;Place(true);State();}
-  if(slide==2){zoom=(v*88+110)/220-32;State();}
+  if(slide==1){
+   int n=180+(v*620+110)/220;
+   if(n==size)return;
+   int previous=Width;
+   size=n;Place(true);if(previous!=Width)State();
+  }
+  if(slide==2){
+   int z=(v*88+110)/220-32;
+   if(z==zoom)return;
+   zoom=z;State();
+  }
   panel.Invalidate();
  }
  void Options(MouseEventArgs e){
   if(e.Button!=MouseButtons.Left)return;
   if(!settingsOpen)return;
   if(e.Y<40&&e.X>220){Settings(false);return;}
-  for(int i=0;i<3;i++)if(Math.Abs(e.Y-74-50*i)<16){slide=i;panel.Capture=true;Adjust(e.X);return;}
+  for(int i=0;i<3;i++)if(Math.Abs(e.Y-74-50*i)<16){
+   if(i==1)movingPanel=false;
+   slide=i;panel.Capture=true;Animate();Adjust(e.X);return;
+  }
   if(e.Y>=194&&e.Y<=226)square=e.X>=134;
-  else if(e.Y>=233&&e.Y<267){top=!top;ApplyOrder();}
+  else if(e.Y>=233&&e.Y<267){located=false;top=!top;ApplyOrder();}
   else if(e.Y>=267&&e.Y<=302){follow=!follow;State();}
   else return;
-  tick.Interval=16;panel.Invalidate();SavePrefs();
+  Animate();panel.Invalidate();SavePrefs();
  }
  void Receive(string line){
   if(line==null){ExitMini();return;}
@@ -258,27 +329,39 @@ class Mini:Pane {
   if(line=="find"){
    Rectangle b=Screen.PrimaryScreen.WorkingArea;
    Location=new Point(b.Left+(b.Width-Width)/2,b.Top+(b.Height-Height-52)/2);
-   Place(true);Wake();BringToFront();bar.BringToFront();SavePrefs();return;
+   located=!top;
+   Place(true);Wake();BringToFront();bar.BringToFront();
+   if(settingsOpen)panel.BringToFront();
+   if(notice.Visible)notice.BringToFront();
+   if(located&&windows)foreground=GetForegroundWindow();
+   Animate();SavePrefs();return;
   }
   if(line=="online"){offline=false;notice.Hide();return;}
   if(line=="offline"){
    if(!offline){notice.Show();notice.BringToFront();}
    offline=true;return;
   }
-  if(line.StartsWith("image ")){
-   using(var mem=new MemoryStream(Convert.FromBase64String(line.Substring(6))))
-   using(var img=Image.FromStream(mem)){
-    var old=picture;picture=new Bitmap(img);
-
-    if(old!=null)old.Dispose();Invalidate();
-   }
-  }
+ }
+ void DecodeFrame(string line){
+  // Decode off the UI thread. Synchronous dispatch keeps at most one new bitmap waiting.
+  Bitmap next;
+  using(var mem=new MemoryStream(Convert.FromBase64String(line.Substring(6))))
+  using(var img=Image.FromStream(mem))next=new Bitmap(img);
+  try{
+   Invoke(new Action(delegate{
+    if(leaving)return;
+    var old=picture;picture=next;next=null;
+    if(old!=null)old.Dispose();
+    Invalidate();
+   }));
+  }finally{if(next!=null)next.Dispose();}
  }
  void Listen(){
   try{
    while(true){
     string s=Console.ReadLine();
-    Invoke(new Action(delegate{Receive(s);}));
+    if(s!=null&&s.StartsWith("image "))DecodeFrame(s);
+    else Invoke(new Action(delegate{Receive(s);}));
     if(s==null)return;
    }
   }catch{if(!IsDisposed&&IsHandleCreated)BeginInvoke(new Action(Close));}
@@ -286,14 +369,20 @@ class Mini:Pane {
  public Mini(){
   Text="EFT Tactical Map";ReadPrefs();topAmount=Flag(top);followAmount=Flag(follow);shapeAmount=Flag(square);
   Render=PaintMap;bar.Render=PaintBar;panel.Render=PaintPanel;
-  bar.Shape(176,44,22);panel.Shape(268,310,22);notice.Shape(228,120,22);
+  bar.Shape(176,44,22);panel.Shape(268,310,22);notice.Shape(128,32,16);
   panel.Opacity=.98;bar.Opacity=.01;notice.Opacity=.99;
+  notice.BackColor=Color.FromArgb(188,45,56);
+  tip.SetToolTip(notice,"连接超时，正在自动重试");
   notice.Render=delegate(Graphics g){
-   LabelAt(g,"连接超时",0,12,228,24,Color.FromArgb(255,145,145));
-   LabelAt(g,"正在每 3 秒自动重试",0,40,228,22,soft);
-   Fill(g,blue,48,73,132,32,16);LabelAt(g,"知道了",48,73,132,32,Color.White);
+   g.FillEllipse(Brushes.White,11,13,6,6);
+   LabelAt(g,"连接超时",20,0,66,32,Color.White);
+   using(var p=new Pen(Color.White,1.7f)){
+    p.StartCap=p.EndCap=LineCap.Round;
+    g.DrawLine(p,103,11,113,21);g.DrawLine(p,113,11,103,21);
+   }
   };
-  notice.MouseDown+=delegate(object o,MouseEventArgs e){if(e.Y>=70&&e.X>44&&e.X<184)notice.Hide();};
+  notice.MouseMove+=delegate(object sender,MouseEventArgs e){notice.Cursor=e.X>=90?Cursors.Hand:Cursors.Default;};
+  notice.MouseDown+=delegate(object o,MouseEventArgs e){if(e.Button==MouseButtons.Left&&e.X>=90)notice.Hide();};
   bar.VisibleChanged+=delegate{bar.Invalidate();};panel.VisibleChanged+=delegate{bar.Invalidate();};
   bar.MouseEnter+=delegate{Wake();};
   bar.MouseMove+=delegate(object o,MouseEventArgs e){
@@ -307,7 +396,7 @@ class Mini:Pane {
     tip.SetToolTip(bar,new string[]{locked?"解除固定后可拖动":"拖动浮窗","浮窗设置",locked?"解除固定":"固定并穿透鼠标","退出浮窗模式"}[i]);
    }
   };
-  bar.MouseLeave+=delegate{hover=-1;bar.Invalidate();};
+  bar.MouseLeave+=delegate{lastActive=clock.ElapsedMilliseconds;hover=-1;bar.Invalidate();};
   bar.MouseDown+=delegate(object o,MouseEventArgs e){
    if(e.Button!=MouseButtons.Left||compact)return;
    Wake();int i=Bound(e.X*4/bar.Width,0,3);
@@ -317,12 +406,12 @@ class Mini:Pane {
    if(i==2){locked=!locked;Pin(locked);SavePrefs();hover=-1;bar.Invalidate();}
    if(i==3)ExitMini();
   };
-  bar.MouseUp+=delegate{drag=false;bar.Capture=false;SavePrefs();};
+  bar.MouseUp+=delegate{drag=false;bar.Capture=false;Wake();SavePrefs();};
   bar.MouseCaptureChanged+=delegate{if(!bar.Capture)drag=false;};
   panel.MouseDown+=delegate(object o,MouseEventArgs e){Options(e);};
-  panel.MouseMove+=delegate(object o,MouseEventArgs e){if(slide>=0)Adjust(e.X);};
-  panel.MouseUp+=delegate{bool moved=slide==1;slide=-1;panel.Capture=false;if(moved)Place(false);SavePrefs();};
-  panel.MouseCaptureChanged+=delegate{if(!panel.Capture)slide=-1;};
+  panel.MouseMove+=delegate(object o,MouseEventArgs e){if(slide>=0){pendingX=e.X;adjustPending=true;}};
+  panel.MouseUp+=delegate{EndSlide();};
+  panel.MouseCaptureChanged+=delegate{if(!panel.Capture)EndSlide();};
   panel.Deactivate+=delegate{
    // Toggling TopMost can transiently deactivate an owned window.
    if(!settingsOpen||changingOrder||slide>=0||panel.Capture||leaving)return;
@@ -332,7 +421,7 @@ class Mini:Pane {
   };
   MouseDown+=delegate{Settings(false);};
   MouseWheel+=delegate(object o,MouseEventArgs e){if(!locked){zoom=Bound(zoom+Math.Sign(e.Delta)*2,-32,56);State();panel.Invalidate();SavePrefs();}};
-  MouseEnter+=delegate{Wake();};
+
   bar.FormClosing+=delegate(object o,FormClosingEventArgs e){if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;BeginInvoke(new Action(Close));}};
   foreach(Pane child in new Pane[]{panel,notice}){
    child.FormClosing+=delegate(object o,FormClosingEventArgs e){if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;if(o==panel)Settings(false);else ((Pane)o).Hide();}};
@@ -341,7 +430,7 @@ class Mini:Pane {
    bar.Owner=this;panel.Owner=this;notice.Owner=this;
    Place(true);bar.Show();State();Wake();
    var reader=new System.Threading.Thread(Listen);reader.IsBackground=true;reader.Start();
-   lastTick=clock.ElapsedMilliseconds;tick.Interval=16;tick.Tick+=delegate{Fade();};tick.Start();
+   lastTick=clock.ElapsedMilliseconds;tick.Interval=Fast;tick.Tick+=delegate{Fade();};tick.Start();
   };
   FormClosed+=delegate{tick.Dispose();tip.Dispose();SavePrefs();if(picture!=null)picture.Dispose();};
   Place(true);
@@ -362,9 +451,9 @@ using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 [assembly: System.Reflection.AssemblyTitle("EFT Tactical Map")]
 [assembly: System.Reflection.AssemblyProduct("EFT Tactical Map")]
-[assembly: System.Reflection.AssemblyVersion("1.3.1.4")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.1.4")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.3.1-beta4")]
+[assembly: System.Reflection.AssemblyVersion("1.3.1.5")]
+[assembly: System.Reflection.AssemblyFileVersion("1.3.1.5")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.3.1-beta5")]
 class MapWindow : Form {
  ToolStripMenuItem miniItem=new ToolStripMenuItem("进入浮窗模式");
  WebView2 view=new WebView2();

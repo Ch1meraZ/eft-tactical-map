@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map 1.3.1-beta4</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1.3.1">
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map 1.3.1-beta5</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1.3.1">
 <style>*{box-sizing:border-box}html{color-scheme:dark;--sky:#91ccff;--accent:#0A84FF;--glass-fg:#fff;--gold:#ffc476;--line:#c7e3ff1a;--soft:#a5b5c5;--g:22px;--side:316px;--inset:calc(var(--side) + var(--g) * 2);--font:"Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif}
 html{background:#212121}
 body{margin:0;height:100vh;overflow:hidden;color:#f1f6ff;background:#212121;font:14px/1.45 var(--font);-webkit-font-smoothing:auto;user-select:none}
@@ -451,7 +451,7 @@ button:focus-visible{outline-color:var(--accent)}
 #panels{top:calc(var(--g) + 54px);padding-top:20px;bottom:0;padding-bottom:var(--g);border-radius:0}
 #miniBtn .ic{width:21px;height:21px}
 #miniBtn[aria-pressed=true]{background:#0a84ff44;color:#b9dfff}
-#miniMode{position:fixed;z-index:2;top:calc(var(--g) + 66px);left:calc((100vw - var(--inset) + var(--g) + 56px)/2);transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px 6px 5px 14px;border:1px solid #ffffff1c;background:#151e2cdd;backdrop-filter:blur(14px);box-shadow:0 4px 18px #0004;border-radius:28px;white-space:nowrap;font-size:12px;pointer-events:none}
+#miniMode{position:fixed;z-index:2;top:calc(var(--g) + 66px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px 6px 5px 14px;border:1px solid #ffffff1c;background:#151e2cdd;backdrop-filter:blur(14px);box-shadow:0 4px 18px #0004;border-radius:28px;white-space:nowrap;font-size:12px;pointer-events:none}
 #miniMode[hidden]{display:none}
 #miniMode>.ic{width:18px;height:18px;color:#71baff}
 #miniMode strong{font-weight:600;padding:0 9px 0 3px}
@@ -462,12 +462,12 @@ button:focus-visible{outline-color:var(--accent)}
 @keyframes miniEnter{from{opacity:0;transform:translate(-50%,-8px) scale(.97)}}
 @media(prefers-reduced-motion:reduce){#miniMode:not([hidden]){animation:none}}
 body.miniOn #warn,body.miniOn #dataMsg{top:calc(var(--g) + 115px)}
-@media(max-width:820px){#miniMode{left:50%}}
+
 @media(max-width:1070px){footer{gap:6px}#dock button{padding:0 7px}}
 </style>
 <div aria-hidden="true" id="mapImg" hidden></div><canvas id="board"></canvas>
 <header>
-<div id="brand" title="EFT Tactical Map 1.3.1-beta4"><strong>EFT Tactical Map</strong></div>
+<div id="brand" title="EFT Tactical Map 1.3.1-beta5"><strong>EFT Tactical Map</strong></div>
 <div id="switches" class="glass pill">
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg><b id="mTitle">海关</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择地图" id="map"></select></div><i></i>
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7 12 2l9.5 5L12 12zM3 12l9 4.8 9-4.8M3 17l9 4.8 9-4.8"/></svg><b id="fTitle">主层</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择楼层" id="floor"></select></div><i></i>
@@ -734,7 +734,11 @@ function queueMini(){
   if(mini!==m)return
   m.dirty=false;m.sending=true
   try{
+   const start=performance.now()
    let jpeg=renderMini(m)
+   // Coalesce bursts. Limit expensive map frames independently from native UI animations.
+   const cost=performance.now()-start
+   m.next=start+Math.max(m.size>600?42:33,Math.min(110,cost*2.5))
    if(jpeg!==m.last){
     await api('overlay',{sid:m.sid,command:'frame',jpeg})
     m.last=jpeg
@@ -743,14 +747,14 @@ function queueMini(){
    if(mini===m){stopMini(m);inform('浮窗绘制失败，浮窗已关闭。')}
    console.error(e)
   }finally{m.sending=false;if(m.dirty&&mini===m)queueMini()}
- },m.last?50:16)
+ },m.next?Math.max(0,m.next-performance.now()):0)
 }
 async function miniEvents(m){
  try{
   while(mini===m){
    const events=await api('overlay',{command:'events',sid:m.sid})
    if(mini!==m)return
-   for(let event of events){
+   for(let event of events.slice(-1)){
     if(event==='closed'){
      stopMini(m)
      if(!m.size)inform('未能启动浮窗。请检查 .NET Framework 和 profile 目录写入权限。')
