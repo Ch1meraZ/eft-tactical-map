@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map 1.3.2-beta5</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1.3.2-beta5">
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map 1.3.2-beta6</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1.3.2-beta6">
 <style>*{box-sizing:border-box}html{color-scheme:dark;--sky:#91ccff;--accent:#0A84FF;--glass-fg:#fff;--gold:#ffc476;--line:#c7e3ff1a;--soft:#a5b5c5;--g:22px;--side:316px;--inset:calc(var(--side) + var(--g) * 2);--font:"Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif}
 html{background:#212121}
 body{margin:0;height:100vh;overflow:hidden;color:#f1f6ff;background:#212121;font:14px/1.45 var(--font);-webkit-font-smoothing:auto;user-select:none}
@@ -95,6 +95,8 @@ section>i:hover{background-size:48px 3px;filter:brightness(2)}
 #quest .taskMaster{display:flex;align-items:center;gap:9px;width:100%;margin:0 0 10px;padding:10px 12px;border:1px solid #0a84ff80;border-radius:14px;background:#0a84ff18;color:#f5f9ff;font-weight:600;text-align:left}
 #quest .taskMaster .ic{width:18px;color:#0a84ff}
 #quest .taskMaster .taskState{margin-left:auto;font-size:11px;color:#8fc7ff}
+#quest .taskMaster[aria-pressed="false"]{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.16);color:#dedede}
+#quest .taskMaster[aria-pressed="false"] .ic,#quest .taskMaster[aria-pressed="false"] .taskState{color:#b5b5b5}
 #quest button[id^=vis]{position:relative;flex:none;width:40px;height:32px;padding:0;background:transparent;box-shadow:none;transform:none;touch-action:manipulation}
 #quest button[id^=vis]::before,#quest button[id^=vis]::after{content:"";position:absolute;border-radius:99px;pointer-events:none}
 #quest button[id^=vis]::before{inset:4px 0;background:#3d4a50;transition:background-color .18s ease}
@@ -470,7 +472,7 @@ body.miniOn #warn,body.miniOn #dataMsg{top:calc(var(--g) + 115px)}
 </style>
 <div aria-hidden="true" id="mapImg" hidden></div><canvas id="board"></canvas>
 <header>
-<div id="brand" title="EFT Tactical Map 1.3.2-beta5"><strong>EFT Tactical Map</strong></div>
+<div id="brand" title="EFT Tactical Map 1.3.2-beta6"><strong>EFT Tactical Map</strong></div>
 <div id="switches" class="glass pill">
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg><b id="mTitle">海关</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择地图" id="map"></select></div><i></i>
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7 12 2l9.5 5L12 12zM3 12l9 4.8 9-4.8M3 17l9 4.8 9-4.8"/></svg><b id="fTitle">主层</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择楼层" id="floor"></select></div><i></i>
@@ -1977,7 +1979,7 @@ function refresh(){
  if($('teamCount'))$('teamCount').textContent=ps.length
  $('exit').innerHTML=sorted.map((p,i)=>'<button title="'+esc(p.name)+'" class="'+(isLinked(p)?'linked':'')+'" id="exit'+i+'">'+kindIcon(p)+'<b>'+esc(p.name)+'</b>'+(p.links?.length?'<span class="link">'+ico('switch')+'</span>':'')+'<span class="badge '+sym(p)[1]+'">'+esc(badge(p))+'</span>'+ico('next')+'</button>').join('')||'<div class="empty">'+((poi[c.map]||[]).length?'当前分类暂无点位':'当前地图暂无已收录点位')+'</div>'
  sorted.forEach((p,i)=>on('exit'+i,()=>{c.poi=true;selectPoi(p,true);$('exit').scrollTop=0;save()}))
- $('quest').innerHTML='<button id="taskMaster" class="taskMaster">'+ico('target')+'<span>所有玩家任务</span><span class="taskState">'+(c.tasksVisible===false?'已隐藏':'已显示')+'</span></button>'+(c.online?ps.map((p,i)=>'<div class="row crew">'+button('vis'+i,'')+button('person'+i,'<i class="playerColorBadge" style="--player-color:'+safeColor(p.color)+'" title="玩家颜色"></i><b>'+esc(p.nickname)+'</b>'+(i?'':'<small>我</small>')+'<small>'+p.tasks.length+' 项</small>'+ico('next'))+'</div>').join(''):row(button('vis0','')+button('person0',esc(c.name)+' · '+ps[0].tasks.length)+button('catalog',ico('grid')+'目录 · '+Object.keys(tasks).length))+taskList(ps[0]));
+ $('quest').innerHTML='<button id="taskMaster" class="taskMaster" aria-pressed="'+(c.tasksVisible!==false)+'">'+ico('target')+'<span>所有玩家任务</span><span class="taskState">'+(c.tasksVisible===false?'已隐藏':'已显示')+'</span></button>'+(c.online?ps.map((p,i)=>'<div class="row crew">'+button('vis'+i,'')+button('person'+i,'<i class="playerColorBadge" style="--player-color:'+safeColor(p.color)+'" title="玩家颜色"></i><b>'+esc(p.nickname)+'</b>'+(i?'':'<small>我</small>')+'<small>'+p.tasks.length+' 项</small>'+ico('next'))+'</div>').join(''):row(button('vis0','')+button('person0',esc(c.name)+' · '+ps[0].tasks.length)+button('catalog',ico('grid')+'目录 · '+Object.keys(tasks).length))+taskList(ps[0]));
  on('taskMaster',()=>{c.tasksVisible=c.tasksVisible===false;save();refresh()});
  ps.forEach((p,i)=>{
   const toggle=$('vis'+i)

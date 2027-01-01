@@ -1,4 +1,7 @@
-EFT Tactical Map | 1.3.2-beta5 | Windows 10 / 11 x64
+EFT Tactical Map | 1.3.2-beta6 | Windows 10 / 11 x64
+
+1.3.2-beta6
+• “所有玩家任务”隐藏时使用灰色玻璃样式，显示时保留蓝色强调。
 
 1.3.2-beta5
 • 浮窗设置优先显示在地图左侧。首次启动新版浮窗时会重新编译，保留 overlay.ini。
