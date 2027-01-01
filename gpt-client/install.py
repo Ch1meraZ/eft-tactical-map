@@ -2,7 +2,7 @@
 from pathlib import Path, PurePosixPath
 import os, sys, shutil, struct, tempfile, traceback, zipfile, uuid, time
 SOURCE=Path(__file__).resolve().parent
-VERSION="1.3.2-beta4"
+VERSION="1.3.2-beta5"
 LOG=Path(tempfile.gettempdir())/"EFT-Tactical-Map-Setup.log"
 APP="EFT Tactical Map"
 def log(message):
@@ -85,13 +85,12 @@ def install_files(dest,source=SOURCE):
     return dest
 def default_path(batch=False):
     base=Path(os.environ.get("LOCALAPPDATA",Path.home()))/"Programs"
-    if not batch:
-        import winreg
-        try:
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r"Software\Microsoft\Windows\CurrentVersion\Uninstall\EFTNorth") as k:
-                old=Path(winreg.QueryValueEx(k,"InstallLocation")[0])
-                if (old/"client.py").is_file() and (old/"assets/maps.json").is_file():return old
-        except OSError:pass
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r"Software\Microsoft\Windows\CurrentVersion\Uninstall\EFTNorth"+("Batch" if batch else "")) as k:
+            old=Path(winreg.QueryValueEx(k,"InstallLocation")[0])
+            if (old/"client.py").is_file() and (old/"assets/maps.json").is_file():return old
+    except OSError:pass
     legacy=base/("EFT-North-Batch" if batch else "EFT-North")
     return legacy if (legacy/"client.py").is_file() else base/("EFT Tactical Map Batch" if batch else APP)
 def windows():
@@ -206,9 +205,40 @@ def windows():
     return alert,dialog,shortcut,ole
 def register(dest):
     import winreg
-    with winreg.CreateKey(winreg.HKEY_CURRENT_USER,r"Software\Microsoft\Windows\CurrentVersion\Uninstall\EFTNorth") as k:
-        for name,value in {"DisplayName":APP,"DisplayVersion":VERSION,"InstallLocation":str(dest),"DisplayIcon":str(dest/"assets/TacticalMap.ico"),"UninstallString":'"'+str(dest/"Uninstall.exe")+'"'}.items():
-            winreg.SetValueEx(k,name,0,winreg.REG_SZ,value)
+    dest=Path(dest).resolve()
+    uninstall=dest/"Uninstall.exe"
+    if not uninstall.is_file():raise FileNotFoundError(str(uninstall))
+    batch="--batch" in sys.argv
+    base=r"Software\Microsoft\Windows\CurrentVersion\Uninstall\EFTNorth"
+    path=base+("Batch" if batch else "")
+    alternate=base+("" if batch else "Batch")
+    root=winreg.HKEY_CURRENT_USER
+    flags=winreg.KEY_WOW64_64KEY
+    values={
+        "DisplayName":APP+(" Batch" if batch else ""),
+        "DisplayVersion":VERSION,"Publisher":APP,
+        "InstallLocation":str(dest),"InstallDate":time.strftime("%Y%m%d"),
+        "DisplayIcon":'"'+str(dest/"EFT Tactical Map.exe")+'",0',
+        "UninstallString":'"'+str(uninstall)+'"',
+        "NoModify":1,"NoRepair":1,
+    }
+    with winreg.CreateKeyEx(root,path,0,flags|winreg.KEY_SET_VALUE|winreg.KEY_QUERY_VALUE) as k:
+        for name in ("SystemComponent","NoRemove","ParentKeyName","ParentDisplayName","WindowsInstaller"):
+            try:winreg.DeleteValue(k,name)
+            except FileNotFoundError:pass
+        for name,val in values.items():
+            winreg.SetValueEx(k,name,0,winreg.REG_SZ if isinstance(val,str) else winreg.REG_DWORD,val)
+    with winreg.OpenKey(root,path,0,flags|winreg.KEY_QUERY_VALUE) as k:
+        for name,val in values.items():
+            if winreg.QueryValueEx(k,name)!=(val,winreg.REG_SZ if isinstance(val,str) else winreg.REG_DWORD):
+                raise OSError("Windows 卸载信息校验失败 "+name)
+    log("Uninstall entry verified HKCU "+path)
+    try:
+        with winreg.OpenKey(root,alternate,0,flags|winreg.KEY_QUERY_VALUE) as k:
+            same=Path(winreg.QueryValueEx(k,"InstallLocation")[0])==dest
+        if same:winreg.DeleteKeyEx(root,alternate,flags,0)
+    except FileNotFoundError:pass
+
 def main():
     log("=== "+VERSION+" start ===")
     alert,dialog,shortcut,ole=windows()
@@ -219,18 +249,19 @@ def main():
         if not selection:log("Cancelled");return 0
         dest,desktop,menu=selection;log("Destination: "+str(dest))
         try:install_files(dest)
-        except Exception:
-            log(traceback.format_exc());alert("安装失败。请确认客户端已关闭、目录可写，并查看：\n"+str(LOG),0x10);return 1
+        except Exception as ex:
+            log(traceback.format_exc());alert("安装失败。请确认客户端已关闭、目录可写，并查看：\n"+str(LOG)+"\n\n"+str(ex),0x10);return 1
         warnings=[]
         for enabled,folder in [(desktop,0x10),(menu,0x02)]:
             if enabled:
                 try:shortcut(dest,folder)
                 except Exception:
                     log(traceback.format_exc());warnings.append("快捷方式创建失败")
-        if "--batch" not in sys.argv:
-            try:register(dest)
-            except Exception:
-                log(traceback.format_exc());warnings.append("应用注册失败")
+        try:register(dest)
+        except Exception:
+            log(traceback.format_exc())
+            alert("程序文件已安装，但 Windows 卸载列表注册失败。可直接运行 "+str(dest/"Uninstall.exe")+"。日志见 "+str(LOG),0x30)
+            return 1
         log("Files installed successfully; warnings: "+str(warnings))
         alert("安装完成。\n"+str(dest/"EFT Tactical Map.exe")+("\n"+"；".join(warnings)+"。详见日志。" if warnings else ""))
         return 0

@@ -1,4 +1,9 @@
-EFT Tactical Map | 1.3.2-beta4 | Windows 10 / 11 x64
+EFT Tactical Map | 1.3.2-beta5 | Windows 10 / 11 x64
+
+1.3.2-beta5
+• 浮窗设置优先显示在地图左侧。首次启动新版浮窗时会重新编译，保留 overlay.ini。
+• EXE 安装和 Install-Batch.bat 均注册并核对当前用户的 Windows 卸载项。已有安装可覆盖升级以补登记。直接解压运行的便携版不注册。
+• Windows 中的名称为 EFT Tactical Map 或 EFT Tactical Map Batch。也可直接从安装目录运行 Uninstall.exe。
 
 1.3.2-beta4
 • 浮窗恢复至 1.3.2 正式版。首次开启时通过 Windows .NET Framework 4.x 的 64 位 C# 编译器生成 profile\shell\TacticalOverlay132.exe。已有该文件时直接复用，浮窗偏好仍存放在同目录的 overlay.ini。

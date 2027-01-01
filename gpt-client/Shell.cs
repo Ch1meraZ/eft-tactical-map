@@ -6,8 +6,8 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 [assembly: System.Reflection.AssemblyTitle("EFT Tactical Map")]
-[assembly: System.Reflection.AssemblyVersion("1.3.2.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.3.2")]
+[assembly: System.Reflection.AssemblyVersion("1.3.2.5")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.3.2-beta5")]
 
 class Pane:Form {
  public bool Through;
@@ -157,10 +157,18 @@ class Mini:Pane {
  }
  void State(){Send("view "+Width+" "+zoom+" "+Flag(follow));}
  Point PanelTarget(Rectangle b){
-  int x=Right+10;
-  if(x+panel.Width>b.Right)x=Left-10-panel.Width;
-  if(x<b.Left)x=Left+(Width-panel.Width)/2;
-  return new Point(Bound(x,b.Left,b.Right-panel.Width),Bound(Top,b.Top,b.Bottom-panel.Height));
+  const int gap=10;
+  int left=Left-b.Left, right=b.Right-Right;
+  int y=Bound(Top,b.Top,b.Bottom-panel.Height);
+  if(left>=panel.Width+gap)return new Point(Left-gap-panel.Width,y);
+  if(right>=panel.Width+gap)return new Point(Right+gap,y);
+  // Keep the whole map visible when the only remaining space is above or below.
+  if(left>=panel.Width)return new Point(b.Left,y);
+  if(right>=panel.Width)return new Point(b.Right-panel.Width,y);
+  int x=Bound(Left,b.Left,b.Right-panel.Width);
+  if(Top-b.Top>=panel.Height+gap)return new Point(x,Top-gap-panel.Height);
+  if(b.Bottom-bar.Bottom>=panel.Height+gap)return new Point(x,bar.Bottom+gap);
+  return new Point(left>=right?b.Left:b.Right-panel.Width,y);
  }
  void MovePanel(){
   panelStart=panel.Location;
@@ -452,11 +460,11 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 [assembly: System.Reflection.AssemblyTitle("EFT Tactical Map")]
-[assembly: System.Reflection.AssemblyVersion("1.3.2.4")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.3.2-beta4")]
+[assembly: System.Reflection.AssemblyVersion("1.3.2.5")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.3.2-beta5")]
 
 [assembly: System.Reflection.AssemblyProduct("EFT Tactical Map")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.2.4")]
+[assembly: System.Reflection.AssemblyFileVersion("1.3.2.5")]
 static class Report {
  public static void Note(string stage,Exception ex){
   try{
