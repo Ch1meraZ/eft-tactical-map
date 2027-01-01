@@ -14,3 +14,4 @@
 | 2026-12-22 20:48 | 1.2.1-beta5 | 统一 EFT Tactical Map 名称，增加标记、玩家及图例配色设置。 | [v1.2.1-beta5](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta5) |
 | 2026-12-23 06:35 | 1.2.1-beta6 | 针对 Beta 5 的功能问题进行修复。 | [v1.2.1-beta6](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta6) |
 | 2026-12-23 06:42 | 1.2.1-beta7 | 修正五张地图的坐标和楼层范围。 | [v1.2.1-beta7](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta7) |
+| 2026-12-23 09:44 | 1.2.1-beta8 | 应用内弹窗使用动态半透明玻璃材质、折射与开合动画。 | [v1.2.1-beta8](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta8) |

@@ -306,6 +306,90 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 @media(max-width:1320px){header{gap:10px}#brand strong{font-size:16px}.picker{gap:5px;padding:0 8px}#auto,#autoMapBtn{padding:0 7px;gap:5px}#userName{width:82px}}
 @media(max-width:1050px){#brand strong{font-size:14px}header{gap:8px}#auto,#autoMapBtn{font-size:11px;padding:0 5px;gap:4px}#auto .toggle,#autoMapBtn .toggle{transform:scale(.85);transform-origin:center}#userName{width:67px}#brand{display:block}#connectBar{gap:3px}}
 @media(max-height:700px){#spectrum{height:120px}}
+/* Floating surfaces. The map and its permanent controls retain their own material. */
+#dlg,#notice,#floatMenu,#card,#peek,#cal,#hint,#dataMsg,#warn{
+ --round:40px;--lx:23%;--ly:2%;--arc:25%;--rx:75%;--ry:100%;
+ --tint:rgba(23,25,32,.62);
+ border-radius:var(--round);border:1px solid #f4faff32;border-top-color:#f8fbff58;border-bottom-color:#e3eeff40;
+ color:#f7f9ff;
+ background:
+ radial-gradient(ellipse 58% 17% at var(--arc) -3%,#fff3,transparent 80%),
+ radial-gradient(ellipse 34% 9% at var(--rx) 104%,#fcfdff38,transparent 92%),
+ radial-gradient(ellipse 46% 39% at var(--lx) var(--ly),#e7f6ff17,transparent 94%),
+ linear-gradient(132deg,#fff1,transparent 31%,#090b120a 68%,#fff1),
+ var(--tint);
+ -webkit-backdrop-filter:blur(17px) saturate(137%);backdrop-filter:blur(15px) saturate(145%);
+ box-shadow:0 22px 55px -12px #0009,0 3px 9px #0004,0 0 0 1px #080a1038,
+ inset 0 1px 1px #fff3,inset 0 -1px 1px #fff2,inset 2px 0 4px -2px #fcfdff59,inset -2px 0 5px -3px #e9f2ff77,
+ inset 0 -6px 13px -7px #d6e2ff50,inset 0 6px 14px -8px #fff4;
+}
+#dlg,#notice{padding:27px 29px 24px}
+#dlg{width:480px}#notice{--round:38px}
+#floatMenu{--round:30px;padding:9px}
+#peek,#hint{--round:19px;--tint:rgba(21,25,32,.73)}
+#card,#cal{--round:29px}
+#dataMsg,#warn,#hint{--round:18px;box-shadow:0 6px 16px #0003,inset 0 1px 3px #fff2}
+#dataMsg{color:#ffe1a5}#warn{--tint:#4e182ccb;color:#ffe2e9}
+#dlg::backdrop,#notice::backdrop{background:#02040a4a;backdrop-filter:blur(3px) saturate(90%);animation:veil .32s both}
+#notice::backdrop{background:#02040a58}
+#dlg.leaving::backdrop,#notice.leaving::backdrop{animation:unveil .19s ease-in both}
+#dlg::before,#notice::before,#floatMenu::before,#peek::before,#card::before,#cal::before,
+#dlg::after,#notice::after,#floatMenu::after,#peek::after,#card::after,#cal::after{
+ content:"";pointer-events:none;position:absolute;left:0;top:var(--scroll,0px);height:100%;width:100%;
+ box-sizing:border-box;border-radius:calc(var(--round) - 1px)
+}
+#dlg::before,#notice::before,#floatMenu::before,#peek::before,#card::before,#cal::before{
+ z-index:-1;backdrop-filter:var(--lens,none);background:
+ radial-gradient(ellipse 26% 5% at var(--arc) 100%,#ffffff37,transparent 88%),
+ linear-gradient(131deg,transparent 33%,#e3f7ff02 41%,#e3f7ff13 47.6%,#ffffff24 49%,#ffffff19 49.6%,#d1ebff06 52%,transparent 58%) var(--lx) 50% / 150% 140% no-repeat;
+ opacity:.85
+}
+#dlg::after,#notice::after,#floatMenu::after,#peek::after,#card::after,#cal::after{
+ z-index:6;padding:1.5px;
+ background:radial-gradient(ellipse 33% 29% at var(--lx) var(--ly),#fff,transparent),
+ radial-gradient(ellipse 30% 24% at var(--rx) var(--ry),#fff9,transparent),
+ linear-gradient(134deg,#ffffff96 0%,#fff0 19%,#ffffff0f 37%,#fff9 49%,#ffffff0d 55%,#fff0 73%,#ffffff88);
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+ -webkit-mask-composite:xor;mask-composite:exclude
+}
+@supports not (-webkit-mask-composite:xor){#dlg::after,#notice::after,#floatMenu::after,#peek::after,#card::after,#cal::after{display:none}}
+@supports not (backdrop-filter:blur(1px)){#dlg,#notice,#floatMenu,#card,#peek,#cal,#hint,#dataMsg,#warn{--tint:#191d27f7}}
+@keyframes refractEntry{
+ 0%{background-position:0 0,210% 50%;opacity:.2}
+ 37%{opacity:1}
+ 100%{background-position:0 0,var(--lx) 50%;opacity:.85}
+}
+[data-flow=in]::before{animation:refractEntry .86s cubic-bezier(.2,.68,.26,1) both}
+#dlg h2,#notice h2{font-size:21px;letter-spacing:.4px;margin:0 0 18px;gap:11px;text-shadow:0 1px 4px #0004}
+#dlg h2 .ic,#notice h2 .ic{box-sizing:content-box;padding:9px;border-radius:15px;width:22px;height:22px;background:linear-gradient(145deg,#474c53a6,#080b12cf);box-shadow:inset 0 1px 1px #fff4,0 2px 5px #0003;stroke-width:1.9}
+#dlg label,#notice .msg,#dlg small,#peek .tip{color:#dae0e8}
+#dlg input:not([type]),#dlg input[type=text],.palette .editTones input,.palette #hexInput{
+ background:#090b125c;border:1px solid #fff2;box-shadow:inset 0 2px 5px #0003,0 1px #ffffff15;color:#fafcff
+}
+#dlg input:not([type]):focus-visible,#dlg input[type=text]:focus-visible,.palette .editTones input:focus-visible{border-color:#87f8dc99;box-shadow:0 0 0 2px #66ffdb21}
+#dlg button:not(.primary):not(#ok):not(#connect):not([data-col]),#notice button:not(.primary):not(.dangerBtn),#floatMenu .pickOption:hover{
+ background:linear-gradient(165deg,#fff2,#ffffff0c);border-color:#ffffff20;box-shadow:inset 0 1px 0 #ffffff1a,0 2px 5px #0001
+}
+#dlg button:not(#clearShots):not(#clearLogs):not(#ok):not(#connect):not(.primary),#notice #reject{color:#edf2f9}
+#dlg button:hover:not(#ok):not(#connect):not(.primary):not([data-col]),#notice #reject:hover{background-color:#ffffff14}
+#notice #approve.dangerBtn{background:#ff64712b;border-color:#ff9eaa47;color:#ffd1d3}
+#dlg #ok,#dlg #connect,#notice .primary{min-width:83px}
+#dlg #choices button{padding:9px 14px}
+#dlg .row:last-child,#notice .row:last-child{align-items:center}
+#card .profileHead{background:#1b2029bf;backdrop-filter:blur(14px);border-radius:19px}
+#floatMenu .picked{background:#77ffe422;box-shadow:inset 0 1px 2px #adffec32}
+#floatMenu .pickOption{border-radius:18px;color:#eef3fa}
+#floatMenu .pickOption.picked{color:#96ffe4}
+#floatMenu .pickOption:focus:not(:focus-visible){outline:0}
+#floatMenu .colorTitle small,.palette .editTones label,.palette .colorActions button{color:#d7dce6}
+#floatMenu .palette{padding:10px 12px 6px}
+#floatMenu .palette #restoreColor{color:var(--mint)}
+@media(max-height:720px){#dlg,#notice{padding:20px 24px;--round:29px}#dlg label{margin:10px 0 6px}#dlg h2{margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){[data-flow]::before,#dlg::backdrop,#notice::backdrop{animation:none!important}}
+#hint{max-width:min(345px,85vw);z-index:12;line-height:1.5;padding:8px 14px;font-size:12px;overflow-wrap:anywhere}
+@keyframes glassTip{from{opacity:0;scale:.92;translate:0 4px}to{opacity:1;scale:1;translate:0 0}}
+#hint:not([hidden]),#warn:not(:empty),#dataMsg:not(:empty){animation:glassTip .22s ease-out}
+@media(prefers-reduced-motion:reduce){#hint,#warn,#dataMsg{animation:none!important}}
 </style>
 <div id="terrain" aria-hidden="true"><svg viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#82b5d1" stroke-width=".9" stroke-opacity=".15"><defs><path id="contour" d="M-530 0C-480 -160 -310 -120 -250 -230S-70 -440 100 -370S210 -208 405 -147S570 83 390 165S282 366 105 387S-90 254 -238 243S-568 195 -530 0Z"/></defs><g transform="translate(54 17) rotate(-19)"><use href="#contour" transform="rotate(0.0) scale(0.180 0.170)"/><use href="#contour" transform="rotate(1.3) scale(0.245 0.219)"/><use href="#contour" transform="rotate(2.6) scale(0.310 0.268)"/><use href="#contour" transform="rotate(3.9000000000000004) scale(0.375 0.317)"/><use href="#contour" transform="rotate(5.2) scale(0.440 0.366)"/><use href="#contour" transform="rotate(6.5) scale(0.505 0.415)"/><use href="#contour" transform="rotate(7.800000000000001) scale(0.570 0.464)"/><use href="#contour" transform="rotate(9.1) scale(0.635 0.513)"/><use href="#contour" transform="rotate(10.4) scale(0.700 0.562)"/><use href="#contour" transform="rotate(11.700000000000001) scale(0.765 0.611)"/><use href="#contour" transform="rotate(13.0) scale(0.830 0.660)"/><use href="#contour" transform="rotate(14.3) scale(0.895 0.709)"/><use href="#contour" transform="rotate(15.600000000000001) scale(0.960 0.758)"/><use href="#contour" transform="rotate(16.900000000000002) scale(1.025 0.807)"/><use href="#contour" transform="rotate(18.2) scale(1.090 0.856)"/><use href="#contour" transform="rotate(19.5) scale(1.155 0.905)"/><use href="#contour" transform="rotate(20.8) scale(1.220 0.954)"/><use href="#contour" transform="rotate(22.1) scale(1.285 1.003)"/><use href="#contour" transform="rotate(23.400000000000002) scale(1.350 1.052)"/></g><g transform="translate(1270 832) rotate(-33)"><use href="#contour" transform="rotate(0.0) scale(0.180 0.170)"/><use href="#contour" transform="rotate(1.3) scale(0.245 0.219)"/><use href="#contour" transform="rotate(2.6) scale(0.310 0.268)"/><use href="#contour" transform="rotate(3.9000000000000004) scale(0.375 0.317)"/><use href="#contour" transform="rotate(5.2) scale(0.440 0.366)"/><use href="#contour" transform="rotate(6.5) scale(0.505 0.415)"/><use href="#contour" transform="rotate(7.800000000000001) scale(0.570 0.464)"/><use href="#contour" transform="rotate(9.1) scale(0.635 0.513)"/><use href="#contour" transform="rotate(10.4) scale(0.700 0.562)"/><use href="#contour" transform="rotate(11.700000000000001) scale(0.765 0.611)"/><use href="#contour" transform="rotate(13.0) scale(0.830 0.660)"/><use href="#contour" transform="rotate(14.3) scale(0.895 0.709)"/><use href="#contour" transform="rotate(15.600000000000001) scale(0.960 0.758)"/><use href="#contour" transform="rotate(16.900000000000002) scale(1.025 0.807)"/><use href="#contour" transform="rotate(18.2) scale(1.090 0.856)"/><use href="#contour" transform="rotate(19.5) scale(1.155 0.905)"/><use href="#contour" transform="rotate(20.8) scale(1.220 0.954)"/><use href="#contour" transform="rotate(22.1) scale(1.285 1.003)"/><use href="#contour" transform="rotate(23.400000000000002) scale(1.350 1.052)"/></g><g transform="translate(1356 42) rotate(165)"><use href="#contour" transform="rotate(0.0) scale(0.180 0.170)"/><use href="#contour" transform="rotate(1.3) scale(0.245 0.219)"/><use href="#contour" transform="rotate(2.6) scale(0.310 0.268)"/><use href="#contour" transform="rotate(3.9000000000000004) scale(0.375 0.317)"/><use href="#contour" transform="rotate(5.2) scale(0.440 0.366)"/><use href="#contour" transform="rotate(6.5) scale(0.505 0.415)"/><use href="#contour" transform="rotate(7.800000000000001) scale(0.570 0.464)"/><use href="#contour" transform="rotate(9.1) scale(0.635 0.513)"/><use href="#contour" transform="rotate(10.4) scale(0.700 0.562)"/><use href="#contour" transform="rotate(11.700000000000001) scale(0.765 0.611)"/><use href="#contour" transform="rotate(13.0) scale(0.830 0.660)"/><use href="#contour" transform="rotate(14.3) scale(0.895 0.709)"/><use href="#contour" transform="rotate(15.600000000000001) scale(0.960 0.758)"/><use href="#contour" transform="rotate(16.900000000000002) scale(1.025 0.807)"/><use href="#contour" transform="rotate(18.2) scale(1.090 0.856)"/><use href="#contour" transform="rotate(19.5) scale(1.155 0.905)"/><use href="#contour" transform="rotate(20.8) scale(1.220 0.954)"/><use href="#contour" transform="rotate(22.1) scale(1.285 1.003)"/><use href="#contour" transform="rotate(23.400000000000002) scale(1.350 1.052)"/></g><g transform="translate(-126 789) rotate(20)"><use href="#contour" transform="rotate(0.0) scale(0.180 0.170)"/><use href="#contour" transform="rotate(1.3) scale(0.245 0.219)"/><use href="#contour" transform="rotate(2.6) scale(0.310 0.268)"/><use href="#contour" transform="rotate(3.9000000000000004) scale(0.375 0.317)"/><use href="#contour" transform="rotate(5.2) scale(0.440 0.366)"/><use href="#contour" transform="rotate(6.5) scale(0.505 0.415)"/><use href="#contour" transform="rotate(7.800000000000001) scale(0.570 0.464)"/><use href="#contour" transform="rotate(9.1) scale(0.635 0.513)"/><use href="#contour" transform="rotate(10.4) scale(0.700 0.562)"/><use href="#contour" transform="rotate(11.700000000000001) scale(0.765 0.611)"/><use href="#contour" transform="rotate(13.0) scale(0.830 0.660)"/><use href="#contour" transform="rotate(14.3) scale(0.895 0.709)"/><use href="#contour" transform="rotate(15.600000000000001) scale(0.960 0.758)"/><use href="#contour" transform="rotate(16.900000000000002) scale(1.025 0.807)"/><use href="#contour" transform="rotate(18.2) scale(1.090 0.856)"/><use href="#contour" transform="rotate(19.5) scale(1.155 0.905)"/><use href="#contour" transform="rotate(20.8) scale(1.220 0.954)"/><use href="#contour" transform="rotate(22.1) scale(1.285 1.003)"/><use href="#contour" transform="rotate(23.400000000000002) scale(1.350 1.052)"/></g></svg></div>
 <div aria-hidden="true" id="mapImg" hidden></div><canvas id="board"></canvas>
@@ -559,21 +643,124 @@ function locate(p){
 }
 function zoom(f,x=frame().x,y=frame().y){glideTicket++;closePeek();fitted=false;let s=Math.min(150,Math.max(.04,scale*f));ox=x+(ox-x)*s/scale;oy=y+(oy-y)*s/scale;scale=s;draw()}
 const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+// Compute a small normal map for the curved rim. The center remains undistorted.
+const glassCache=new Map()
+function lens(el){
+ if(!window.CSS?.supports('backdrop-filter','url("#rim")')||!/(Chrome|Edg)\//.test(navigator.userAgent))return
+ const W=el.offsetWidth,H=el.offsetHeight
+ if(!W||!H)return
+ const r=Math.min(W/2,H/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||28),key=[W,H,r].join('-')
+ if(el._glassSize===key)return
+ el._glassSize=key
+ let src=glassCache.get(key)
+ if(!src){
+  const canvas=document.createElement('canvas'),w=canvas.width=Math.ceil(W/2),h=canvas.height=Math.ceil(H/2)
+  const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h),p=img.data,edge=Math.min(24,r*.84)
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   let u=(x+.5)*W/w-W/2,v=(y+.5)*H/h-H/2
+   let dx=Math.abs(u)-W/2+r,dy=Math.abs(v)-H/2+r
+   let ax=Math.max(dx,0),ay=Math.max(dy,0),length=Math.hypot(ax,ay)
+   let t=Math.min(1,Math.max(0,(r-length-Math.min(0,Math.max(dx,dy)))/edge))
+   let f=110*(1-t)*(1-t),i=(y*w+x)*4
+   p[i]=128-Math.sign(u)*f*(length?ax/length:dx>dy?1:0)
+   p[i+1]=128-Math.sign(v)*f*(length?ay/length:dy>=dx?1:0)
+   p[i+3]=255
+  }
+  ctx.putImageData(img,0,0);src=canvas.toDataURL()
+  if(glassCache.size>=14)glassCache.delete(glassCache.keys().next().value)
+  glassCache.set(key,src)
+ }
+ const id='curved-'+el.id
+ let filter=document.getElementById(id)
+ if(!filter){
+  const ns='http://www.w3.org/2000/svg'
+  const svg=document.createElementNS(ns,'svg')
+  svg.setAttribute('aria-hidden','true');svg.style.cssText='position:fixed;width:0;height:0;pointer-events:none'
+  svg.innerHTML='<defs><filter id="'+id+'" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage preserveAspectRatio="none" width="100%" height="100%" result="normals"/><feDisplacementMap in="SourceGraphic" in2="normals" xChannelSelector="R" yChannelSelector="G" scale="36"/></filter></defs>'
+  document.body.appendChild(svg);filter=document.getElementById(id)
+ }
+ filter.firstElementChild.setAttributeNS('http://www.w3.org/1999/xlink','href',src)
+ el.style.setProperty('--lens','saturate(145%) url("#'+id+'")')
+}
+function glassSurface(el){
+ if(!el._glassBound){
+  el._glassBound=true
+  el.addEventListener('scroll',()=>el.style.setProperty('--scroll',el.scrollTop+'px'),{passive:true})
+  if(window.ResizeObserver) {
+   el._glassResize=new ResizeObserver(()=>{if(el.offsetWidth)lens(el)})
+   el._glassResize.observe(el)
+  }
+ }
+ el.style.setProperty('--scroll',el.scrollTop+'px')
+ try{lens(el)}catch(e){el.style.removeProperty('--lens')}
+ el.removeAttribute('data-flow')
+ if(!reduced()){void el.offsetWidth;el.dataset.flow='in'}
+}
+let lightFrame=0,lightSurface,lightX,lightY
+function moveLight(){
+ lightFrame=0
+ if(!lightSurface||!lightSurface.offsetWidth)return
+ let el=lightSurface,b=el.getBoundingClientRect(),u=Math.min(1,Math.max(0,(lightX-b.left)/b.width)),v=Math.min(1,Math.max(0,(lightY-b.top)/b.height))
+ let p=el._light||(el._light=[.23,.02]),d=u-p[0],e=v-p[1]
+ p[0]+=d*.22;p[1]+=e*.22
+ let x=p[0]*100,y=p[1]*100
+ for(let [k,n] of Object.entries({lx:x,ly:y,rx:100-x,ry:100-y,arc:10+.8*x}))el.style.setProperty('--'+k,n.toFixed(1)+'%')
+ if(Math.abs(d)+Math.abs(e)>.005)lightFrame=requestAnimationFrame(moveLight)
+}
+document.addEventListener('pointermove',e=>{
+ let el=e.target.closest('#dlg,#notice,#floatMenu,#card,#peek,#cal')
+ if(!el||reduced())return
+ lightSurface=el;lightX=e.clientX;lightY=e.clientY
+ if(!lightFrame)lightFrame=requestAnimationFrame(moveLight)
+},{passive:true})
 function animatePanel(el,kind='center',out=false,done){
  if(!document.createElement){done?.();return}
- if(el._flight)el._flight.cancel()
- const origin={card:'95% 28%',peek:'50% 70%',menu:'40% 0%',cal:'95% 100%',center:'50% 57%',notice:'50% 50%'}[kind]
- el.style.transformOrigin=origin
+ const prev=el._flight
+ const from=prev?getComputedStyle(el):null
+ const interrupted=from?{opacity:from.opacity,transform:from.transform}:null
+ if(prev){prev.onfinish=null;prev.cancel();el._flight=null}
+ if(!out)glassSurface(el)
  if(!el.animate||reduced()){done?.();return}
- let offset=kind==='card'?'translate(20px,9px)':kind==='menu'?'translateY(-7px)':'translateY(15px)'
- const animation=el.animate(out?[{opacity:1,transform:'scale(1)'},{opacity:0,transform:offset+' scale(.94)'}]:[
-  {opacity:0,transform:offset+' scale(.88)',filter:'blur(5px)'},
-  {opacity:1,transform:'translate(0,0) scale(1.018)',filter:'blur(0px)',offset:.67},
-  {opacity:1,transform:'translate(0,0) scale(1)',filter:'blur(0px)'}],
-  {duration:out?155:kind==='peek'?220:365,easing:out?'cubic-bezier(.42,0,.7,1)':'cubic-bezier(.2,.78,.28,1)'})
+ const floating=kind!=='center',tiny=kind==='peek'
+ el.style.transformOrigin=({card:'94% 30%',peek:'20% 55%',menu:el._origin||'40% 0%',center:'50% 54%'})[kind]||'50% 50%'
+ let offset=kind==='card'?'translate(20px,7px)':kind==='menu'?'translateY(-6px)':tiny?'translateX(-6px)':'translateY(21px)'
+ let rest={opacity:1,transform:'translate(0px,0px) scale(1,1)'}
+ let frames=out?[interrupted||rest,{opacity:0,transform:offset+' scale(.92,.87)'}]:[
+  interrupted||{opacity:0,transform:offset+' scale(.76,.64)'},
+  {opacity:1,transform:'translate(0px,-2px) scale(1.024,1.036)',offset:.54},
+  {opacity:1,transform:'translate(0px,1px) scale(.996,.992)',offset:.79},rest]
+ const animation=el.animate(frames,{duration:out?185:tiny?260:floating?410:490,easing:out?'cubic-bezier(.38,0,.65,1)':'cubic-bezier(.22,.61,.38,1)'})
  el._flight=animation
  animation.onfinish=()=>{if(el._flight===animation){el._flight=null;done?.()}}
 }
+// In-app button hints use textContent, including for labels from local data.
+function bindGlassHints(){
+ const hint=document.createElement('div')
+ hint.id='hint';hint.hidden=true;hint.setAttribute('role','tooltip');document.body.appendChild(hint)
+ let pending,owner,caption
+ function clear(){
+  clearTimeout(pending);hint.hidden=true
+  if(owner&&!owner.hasAttribute('title'))owner.title=caption
+  owner=null
+ }
+ document.addEventListener('pointerover',e=>{
+  if(e.pointerType==='touch'||owner?.contains(e.target))return
+  clear()
+  const target=e.target.closest('button[title],input[title],[data-jump][title]')
+  if(!target?.title||target.closest('dialog'))return
+  owner=target;caption=owner.title;owner.removeAttribute('title')
+  pending=setTimeout(()=>{
+   if(!owner?.isConnected||!owner.matches(':hover')||document.querySelector('dialog[open]'))return clear()
+   const rect=owner.getBoundingClientRect()
+   hint.textContent=caption;hint.hidden=false
+   hint.style.left=Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,rect.left+(rect.width-hint.offsetWidth)/2))+'px'
+   hint.style.top=(rect.bottom+hint.offsetHeight+16>innerHeight?rect.top-hint.offsetHeight-8:rect.bottom+8)+'px'
+  },620)
+ },true)
+ document.addEventListener('pointerout',e=>{if(owner?.contains(e.target)&&!owner.contains(e.relatedTarget))clear()},true)
+ for(const name of ['pointerdown','keydown','wheel','scroll','blur','resize'])window.addEventListener(name,clear,{capture:true,passive:true})
+}
+bindGlassHints()
 function reveal(el,kind,force=false){
  let enter=el.hidden||el._closing||force
  el._closing=false;el.hidden=false;el.style.pointerEvents=''
@@ -618,6 +805,7 @@ async function requestWindowExit(){
 function closeMenu(){conceal($('floatMenu'),'menu')}
 function menu(anchor,html,side){
  let el=$('floatMenu');el.innerHTML=html
+ el._origin=side?'0% 35%':anchor.id==='color'?'84% 0%':'33% 0%'
  reveal(el,'menu',true)
  let r=anchor.getBoundingClientRect(),a=side?r.right+16:r.left,b=side?r.top-100:r.bottom+12
  el.style.left=Math.max(10,Math.min(innerWidth-el.offsetWidth-10,a))+'px'
@@ -1127,7 +1315,7 @@ if(document.createElement){
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
  let last,scheduled
  document.addEventListener('pointermove',e=>{
-  let a=e.target.closest('section,.glass,dialog')
+  let a=e.target.closest('section,header .glass,nav.glass,footer .glass')
   if(last&&last!==a){last.style.removeProperty('--lightx');last.style.removeProperty('--lighty')}
   last=a
   if(!a||scheduled)return
