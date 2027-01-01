@@ -336,7 +336,7 @@ const names={'customs':'海关','woods':'森林','shoreline':'海岸线','interc
 let c,maps,tasks,poi,state,mode=0,scale=1,ox=0,oy=0,art=null,drag,draft,active,remote={},peers=[],positions=[],notes=[],cursor=0,pending=[],full=true,generation=0,selected,pinned=false,highlight=null,locked=false,dirty=0
 const adjustKey=()=>c.map+(map().files||map().bundledFloors?'-wiki':'-base')+'-0'
 let adjusting=false,calStart
-function alignment(){return c.align[adjustKey()]||(c.align[adjustKey()]={x:0,y:0,w:1,h:1})}
+function alignment(){if(map().registration?.doorCount)return {x:0,y:0,w:1,h:1};return c.align[adjustKey()]||(c.align[adjustKey()]={x:0,y:0,w:1,h:1})}
 function endCalibration(){adjusting=false}
 async function api(key,d={}){let r=await fetch('/'+key,{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify(d)}),v=await r.json();if(!r.ok)throw Error(v);return v}
 function save(){clearTimeout(dirty);dirty=setTimeout(()=>api('save',c),100)}
@@ -1151,6 +1151,9 @@ async function boot(){
  for(let k of Object.keys(maps))names[k]=maps[k].title||names[k]||k
  for(let v of state.locEvents||[state.locEvent])if(v)seenLogEvents.add(v)
  if(c.autoMap&&names[state.loc]&&c.map!==state.loc){c.map=state.loc;c.level=0}
+ if(c.pos?.map_id===c.map&&map().registration?.doorCount&&Number.isFinite(c.pos.y)){
+  const actual=floorFor(c.pos);c.pos.floor=floorNames()[actual];if(c.auto)c.level=actual
+ }
  $('map').innerHTML=Object.keys(names).map(k=>'<option value="'+esc(k)+'">'+esc(names[k])+'</option>').join('')
  $('map').onchange=e=>{endCalibration('cancel');c.map=e.target.value;c.level=0;loadMap()}
  $('floor').onchange=e=>{endCalibration('cancel');c.level=+e.target.value;c.auto=false;loadMap(false)}
