@@ -286,7 +286,7 @@ def native(target):
  import zipfile,io
  dest=DATA/'shell'
  dest.mkdir(exist_ok=True)
- shell=dest/'EFTTacticalMap6.exe'
+ shell=dest/'EFTTacticalMap7.exe'
  if not shell.exists():
   dlls=['Microsoft.Web.WebView2.'+x+'.dll' for x in ['Core','WinForms']]
   if not all((dest/d).is_file() for d in dlls+['WebView2Loader.dll']):
@@ -296,7 +296,7 @@ def native(target):
     path=next(k for k in sdk.namelist() if k.endswith('/'+dll) and ('/net4' in k or '/win-x64/native/' in k) and (k.startswith('lib/') or k.startswith('runtimes/')))
     (dest/dll).write_bytes(sdk.read(path))
   csc=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-  subprocess.run([str(csc),'/target:winexe','/platform:x64','/codepage:65001','/out:EFTTacticalMap6.exe','/win32icon:'+str(BASE/'TacticalMap.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll']+['/r:'+d for d in dlls]+[str(ROOT/'Shell.cs')],cwd=dest,creationflags=0x8000000,check=True,capture_output=True)
+  subprocess.run([str(csc),'/target:winexe','/platform:x64','/codepage:65001','/out:EFTTacticalMap7.exe','/win32icon:'+str(BASE/'TacticalMap.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll']+['/r:'+d for d in dlls]+[str(ROOT/'Shell.cs')],cwd=dest,creationflags=0x8000000,check=True,capture_output=True)
  return subprocess.call([str(shell),target,str(os.getpid())],cwd=dest)==0
 
 def main():
