@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 class MapWindow : Form {
@@ -10,7 +11,15 @@ class MapWindow : Form {
  bool done=false,busy=false,ready=false,choosing=false;
  int result=1;
  string endpoint;
+ [DllImport("user32.dll", SetLastError=true)] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+ [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+ static void EnableHighDpi(){
+  try { if(SetProcessDpiAwarenessContext(new IntPtr(-4)))return; }
+  catch(EntryPointNotFoundException){}
+  try { SetProcessDPIAware(); } catch(EntryPointNotFoundException){}
+ }
  MapWindow(string url,int pid){
+  AutoScaleMode=System.Windows.Forms.AutoScaleMode.Dpi;
   endpoint=url;Text="EFT Tactical Map";Width=1460;Height=920;MinimumSize=new Size(990,650);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(33,33,33);
   view.Dock=DockStyle.Fill;view.DefaultBackgroundColor=BackColor;Controls.Add(view);
   tray.Text=Text;Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;tray.Icon=Icon;tray.Visible=true;
@@ -72,6 +81,7 @@ class MapWindow : Form {
  }
  void RestoreMap(){Show();if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Activate();}
  [STAThread] static int Main(string[] args){
+  EnableHighDpi();
   Application.EnableVisualStyles();
   var frm=new MapWindow(args[0],int.Parse(args[1]));Application.Run(frm);return frm.result;
  }

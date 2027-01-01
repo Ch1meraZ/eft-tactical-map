@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map</title>
-<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTMiIGZpbGw9IiMxMzJiMzYiLz48cGF0aCBkPSJNMTQgMThoMzZ2NUgxOXY3aDI1djVIMTl2N2gzMXY1SDE0eiIgZmlsbD0iIzBBODRGRiIvPjwvc3ZnPg=="><style>*{box-sizing:border-box}html{color-scheme:dark;--sky:#91ccff;--accent:#0A84FF;--glass-fg:#fff;--gold:#ffc476;--line:#c7e3ff1a;--soft:#a5b5c5;--g:22px;--side:316px;--inset:calc(var(--side) + var(--g) * 2);--font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif}
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTMiIGZpbGw9IiMxMzJiMzYiLz48cGF0aCBkPSJNMTQgMThoMzZ2NUgxOXY3aDI1djVIMTl2N2gzMXY1SDE0eiIgZmlsbD0iIzBBODRGRiIvPjwvc3ZnPg=="><style>*{box-sizing:border-box}html{color-scheme:dark;--sky:#91ccff;--accent:#0A84FF;--glass-fg:#fff;--gold:#ffc476;--line:#c7e3ff1a;--soft:#a5b5c5;--g:22px;--side:316px;--inset:calc(var(--side) + var(--g) * 2);--font:"Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif}
 html{background:#212121}
-body{margin:0;height:100vh;overflow:hidden;color:#f1f6ff;background:#212121;font:14px/1.45 var(--font);-webkit-font-smoothing:antialiased;user-select:none}
+body{margin:0;height:100vh;overflow:hidden;color:#f1f6ff;background:#212121;font:14px/1.45 var(--font);-webkit-font-smoothing:auto;user-select:none}
 [hidden]{display:none!important}
 #board,#mapImg,header,nav,footer,aside,#warn,#card,#cal,#dataMsg,#peek,#legend{position:fixed}
 #board{inset:0;width:100%;height:100%;pointer-events:none}
@@ -261,9 +261,9 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 @media(max-width:1170px){#brand strong{font-size:15px}}
 @media(max-width:1030px){#brand div{display:block}#brand strong{font-size:14px}#brand strong span{display:block}#brand svg{width:34px}}
 @media(max-width:950px){#brand div{display:none}}
-#legend{pointer-events:auto;gap:7px;padding:4px 7px}
-#legend button{display:flex;gap:7px;border-radius:17px;padding:5px 7px;color:#dce7f3;font-size:12px}
-.noGap #legend button+button{margin-left:7px}
+#legend{pointer-events:none;gap:7px;padding:4px 7px}
+#legend .markLabel{display:flex;gap:7px;padding:5px 7px;color:#ecf1f7;font-size:12px}
+.noGap #legend .markLabel+.markLabel{margin-left:7px}
 #legend .kind{border-color:currentColor}
 #legend .pmc,#exit .badge.pmc,.kind.pmc{color:var(--tone-pmc)}
 #legend .scav,#exit .badge.scav,.kind.scav{color:var(--tone-scav)}
@@ -293,7 +293,7 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 .palette .colorActions{margin-top:13px;border-top:1px solid #a9d9ff1f;padding-top:6px}
 .colorActions button,:is(#restoreColor,#pen-restoreColor){font-size:12px;padding:8px 5px;color:#aec2d4}:is(#restoreColor,#pen-restoreColor){color:var(--glass-fg)}:is(#restoreColor,#pen-restoreColor) .ic{width:15px;height:15px}
 @media(max-height:660px){:is(#spectrum,#pen-spectrum){height:104px}.palette .swatches{margin:14px 0}}
-@media(max-width:1050px){#legend button{font-size:11px;padding:4px;gap:5px}}
+@media(max-width:1050px){#legend .markLabel{font-size:11px;padding:4px;gap:5px}}
 
 #mapImg{position:fixed;overflow:visible;pointer-events:none;isolation:isolate}
 #mapImg .floor-layer{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;transition:opacity .15s ease}
@@ -322,12 +322,10 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 #switches,#connectBar,#tools,#panels>section,#legend,#zoomBar,#dock,#info,#fold{
  --round:clamp(15px,3.6vmin,34px);--frost:blur(7px) saturate(115%);
  --tint:rgba(22,24,30,.51);
- border-radius:var(--round);border:1px solid #f4faff2c;border-top-color:#f8fbff43;border-bottom-color:#e3eeff36;
+ border-radius:var(--round);border:1px solid transparent;
  color:#f7f9ff;background:var(--tint);
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--lens,var(--frost));
- box-shadow:
- inset 0 1px 1px #fff2,inset 0 -1px 2px #fff2,inset 2px 0 4px -2px #fcfdff4a,inset -2px 0 5px -3px #e9f2ff58,
- inset 0 -5px 12px -7px #d6e2ff42,inset 0 5px 13px -8px #fff4;
+ box-shadow:0 5px 20px #0005;
 }
 #switches,#connectBar,#tools,#panels>section,#legend,#zoomBar,#dock,#info,#fold{
  --round:28px;--tint:rgba(23,25,30,.71);
@@ -340,7 +338,7 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 #dlg{width:480px}#notice{--tint:rgba(24,25,31,.60)}
 #floatMenu{padding:9px;--tint:rgba(21,24,31,.56)}
 #peek,#hint{--tint:rgba(21,25,32,.63)}
-#dataMsg,#warn,#hint{--round:13px;box-shadow:inset 0 1px 3px #fff2}
+#dataMsg,#warn,#hint{--round:13px;box-shadow:0 3px 12px #0005}
 #dataMsg{color:#ffe1a5}#warn{--tint:#4e182ccb;color:#ffe2e9}
 #dlg::backdrop,#notice::backdrop{background:#02040a33;backdrop-filter:none;animation:glassShade .24s both}
 #notice::backdrop{background:#02040a58}
@@ -355,7 +353,7 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 #dlg h2 .ic,#notice h2 .ic{box-sizing:content-box;padding:9px;border-radius:15px;width:22px;height:22px;background:linear-gradient(145deg,#474c53a6,#080b12cf);box-shadow:inset 0 1px 1px #fff4,0 2px 5px #0003;stroke-width:1.9}
 #dlg label,#notice .msg,#dlg small,#peek .tip{color:#dae0e8}
 #dlg input:not([type]),#dlg input[type=text],.palette .editTones input,.palette :is(#hexInput,#pen-hexInput){
- background:#090b125c;border:1px solid #fff2;box-shadow:inset 0 2px 5px #0003,0 1px #ffffff15;color:#fafcff
+ background:#090b125c;border:1px solid transparent;box-shadow:inset 0 2px 5px #0003;color:#fafcff
 }
 #dlg input:not([type]):focus-visible,#dlg input[type=text]:focus-visible,.palette .editTones input:focus-visible{border-color:#0a84ff99;box-shadow:0 0 0 2px #0a84ff21}
 #dlg button:not(.primary):not(#ok):not(#connect):not(.swatch),#notice button:not(.primary):not(.dangerBtn),#floatMenu .pickOption:hover{
@@ -392,10 +390,6 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 #dlg.penDialog .alphaRow input{margin:0;flex:1}
 #dlg.penDialog .swatches{margin:16px 0 12px}
 #dlg.penDialog .swatch{padding:0;border-radius:50%;border:0}
-.penTones{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px;font-size:12px;color:#dae0e8}
-.penTones button{width:22px;height:22px;box-shadow:inset 0 2px 3px #fff5}
-.penTones button:hover{transform:translateY(-2px)}
-.penTones .selectedTone{outline:2px solid #fffc;outline-offset:2px}
 #dlg.penDialog .editTones label{margin:0}
 #dlg.penDialog .editTones input{padding:8px 3px;width:55px;border-radius:12px}
 #dlg.penDialog #pen-hexInput{width:104px}
@@ -417,6 +411,20 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
  background:var(--accent);border-color:transparent;color:#fff;
  box-shadow:none;text-shadow:none;filter:none;transition:transform .18s
 }
+/* Sharper foreground: glass filters remain backdrop-only, never applied to text or icons. */
+body,button,input,select{text-rendering:optimizeLegibility}
+#brand,#legend,#info,#dlg h2,#notice h2{text-shadow:none}
+#brand{filter:none}
+#exit button b,.crew b,#quest button[id^=person],.picker b{font-weight:600}
+#exit .badge,#monitor,.colorTitle small,.palette .editTones label{color:#dce5ef}
+#legend .kind.sw .ic{width:16.1px;height:16.1px;filter:none}
+.kind.sw .ic{width:18.4px;height:18.4px;filter:none}
+#exit .link .ic{width:16px;height:16px}
+#exit button .kind.sw .ic:last-child{width:18.4px}
+#dlg .row:not(.alphaRow),#memo .row,#card .profileHead{border-color:transparent}
+#dlg button:not(.primary):not(.swatch),#notice button:not(.primary):not(.dangerBtn),#floatMenu .pickOption:hover{border-color:transparent;box-shadow:0 2px 5px #0002}
+#dlg h2 .ic,#notice h2 .ic{box-shadow:0 2px 5px #0003}
+button:focus-visible{outline-color:var(--accent)}
 </style>
 <div aria-hidden="true" id="mapImg" hidden></div><canvas id="board"></canvas>
 <header>
@@ -513,8 +521,7 @@ function legend(){
  indexSharedExits()
  let keys=['pmc','scav','coop','transit','power']
  if((poi[c.map]||[]).some(p=>family(p)==='common'))keys.splice(3,0,'common')
- $('legend').innerHTML=keys.map(k=>{let [id,cl,,,label]=symbols[k];return '<button id="paint-'+k+'" type="button" title="设置'+label+'颜色" class="markLabel">'+placeIcon(k)+label+'</button>'}).join('')
- for(let k of keys)on('paint-'+k,e=>palette(e.currentTarget,k))
+ $('legend').innerHTML=keys.map(k=>{let [id,cl,,,label]=symbols[k];return '<span class="markLabel">'+placeIcon(k)+label+'</span>'}).join('')
  $('legend').hidden=!c.poi
 }
 
@@ -547,13 +554,13 @@ function contrastColor(hex){
 }
 function splitExitInk(left,width,center=0){
  const g=ctx.createLinearGradient(center-width,0,center+width,0)
- g.addColorStop(.5,left);g.addColorStop(.5,symbols.scav[2])
+ g.addColorStop(0,left);g.addColorStop(.4999,left);g.addColorStop(.5001,symbols.scav[2]);g.addColorStop(1,symbols.scav[2])
  return g
 }
 function switchGlyph(color,size,selected){
  ctx.save()
  if(selected){
-  ctx.save();ctx.rotate(Math.PI/4);roundBox(-13,-13,26,26,4);ctx.restore()
+  ctx.save();ctx.rotate(Math.PI/4);const d=13*(size/20);roundBox(-d,-d,2*d,2*d,4);ctx.restore()
   ctx.setLineDash([4,4]);ctx.lineWidth=1.9;ctx.strokeStyle=color;ctx.shadowColor='#030810';ctx.shadowBlur=3;ctx.stroke()
   ctx.setLineDash([]);ctx.shadowBlur=0
  }
@@ -565,22 +572,27 @@ function switchGlyph(color,size,selected){
  }
  ctx.restore()
 }
+function dualExitGroup(members){
+ const families=new Set(members.map(family))
+ return families.has('common')||(families.has('pmc')&&families.has('scav'))
+}
+const isFactionExit=p=>['pmc','scav','common'].includes(family(p))
 function marker(t){
  let {x,y,poi:p,members}=t,[icon,,col,bg]=sym(p),hi=isLinked(p),r=hi?15:12
- const shared=family(p)==='common',power=icon==='switch'
- ctx.save();ctx.globalAlpha=c.pointAlpha?.[family(p)]??1;ctx.translate(x,y);ctx.lineCap='round';ctx.lineJoin='round'
- if(power)switchGlyph(col,hi?20:16,hi)
+ const shared=isFactionExit(p)&&dualExitGroup(members),power=icon==='switch'
+ ctx.save();ctx.translate(x,y);ctx.lineCap='round';ctx.lineJoin='round'
+ if(power)switchGlyph(col,hi?23:18.4,hi)
  else{
   if(icon==='transfer')roundBox(-r,-r,2*r,2*r,7)
   else{ctx.beginPath();ctx.arc(0,0,r,0,7)}
   ctx.shadowColor=hi?col:'#010911';ctx.shadowBlur=hi?14:6
   ctx.strokeStyle='#041018e6';ctx.lineWidth=5;ctx.stroke();ctx.shadowBlur=0
-  const ink=shared?splitExitInk(col,r):col
+  const ink=shared?splitExitInk(symbols.pmc[2],r):col
   ctx.fillStyle=shared?bg:hi?col:contrastColor(col)==='#f2f7ff'?'#dce9f4':bg;ctx.fill()
   ctx.lineWidth=hi?2.5:1.6;ctx.strokeStyle=hi&&!shared?'#faffff':ink;ctx.stroke()
   if(typeof Path2D!=='undefined'){
    ctx.save();let size=hi?20:16;ctx.scale(size/24,size/24);ctx.translate(-12,-12);ctx.lineWidth=2.45
-   ctx.strokeStyle=shared?splitExitInk(col,12,12):hi?contrastColor(col):col
+   ctx.strokeStyle=shared?splitExitInk(symbols.pmc[2],12,12):hi?contrastColor(col):col
    ctx.stroke(shapes[icon]||(shapes[icon]=new Path2D(glyphs[icon])));ctx.restore()
   }
  }
@@ -591,14 +603,28 @@ function marker(t){
  if(shared||power)extra=[]
  extra.forEach((key,i)=>{ctx.beginPath();ctx.arc(0,0,r,Math.PI*(.23+i*.6),Math.PI*(.78+i*.6));ctx.lineWidth=3;ctx.strokeStyle=symbols[key][2];ctx.stroke()})
  let secondary=members.find(a=>a.kind!==p.kind)
- if(secondary){
+ if(secondary&&!(!isFactionExit(p)&&dualExitGroup(members)&&isFactionExit(secondary))){
   let [key,,hue,base]=symbols[groupFamily(secondary)]
   ctx.save();ctx.translate(-r+1,r-1)
-  if(key==='switch')switchGlyph(hue,14,isLinked(secondary))
+  if(key==='switch')switchGlyph(hue,16.1,isLinked(secondary))
   else{
   roundBox(-9,-9,18,18,5);ctx.strokeStyle='#071522';ctx.lineWidth=3.2;ctx.stroke();ctx.fillStyle=contrastColor(hue)==='#f2f7ff'?'#dce9f4':base;ctx.fill();ctx.strokeStyle=hue;ctx.lineWidth=1.4;ctx.stroke()
   if(typeof Path2D!=='undefined'){ctx.scale(.54,.54);ctx.translate(-12,-12);ctx.lineWidth=2.75;ctx.stroke(shapes[key]||(shapes[key]=new Path2D(glyphs[key])))}
   }
+  ctx.restore()
+ }
+ // Preserve transit/coop anchor and existing secondary placement. A third kind must not hide a power point.
+ const extraPower=members.find(a=>family(a)==='power')
+ if(!power&&extraPower&&(!secondary||family(secondary)!=='power')){
+  ctx.save();ctx.translate(r+1,r-1);switchGlyph(symbols.power[2],16.1,isLinked(extraPower));ctx.restore()
+ }
+ if(!isFactionExit(p)&&dualExitGroup(members)){
+  // A non-faction anchor keeps its existing icon. Only its faction-exit sub-badge is dual-colored.
+  const d=8.5,dx=-r+1,dy=secondary&&isFactionExit(secondary)?r-1:-r-1
+  ctx.save();ctx.translate(dx,dy)
+  roundBox(-d,-d,d*2,d*2,5);ctx.strokeStyle='#071522';ctx.lineWidth=3.2;ctx.stroke();ctx.fillStyle=symbols.common[3];ctx.fill()
+  ctx.strokeStyle=splitExitInk(symbols.pmc[2],d);ctx.lineWidth=1.4;ctx.stroke()
+  if(typeof Path2D!=='undefined'){ctx.scale(.54,.54);ctx.translate(-12,-12);ctx.lineWidth=2.75;ctx.strokeStyle=splitExitInk(symbols.pmc[2],12,12);ctx.stroke(shapes.exit||(shapes.exit=new Path2D(glyphs.exit)))}
   ctx.restore()
  }
  if(members.length>1){
@@ -655,7 +681,7 @@ function drawPlaces(strokes=[],spots=[]){
  let n=0
  for(let g of groups){
   let p=g.poi,hi=isLinked(p)
-  if(hi||c.labels&&(n<(detail<1.35?8:detail<2?15:99)||filterKey!=='all')){ctx.save();ctx.globalAlpha=c.pointAlpha?.[family(p)]??1;if(label(p.name,g.x,g.y,sym(p)[2],hi,true))n++;ctx.restore()}
+  if(hi||c.labels&&(n<(detail<1.35?8:detail<2?15:99)||filterKey!=='all')){ctx.save();if(label(p.name,g.x,g.y,sym(p)[2],hi,true))n++;ctx.restore()}
  }
  if(c.labels)for(let l of map().labels||[])if(Array.isArray(l.position)){
   let [x,y]=screen(l.position)
@@ -678,7 +704,13 @@ function drawPlaces(strokes=[],spots=[]){
  ctx.restore()
 }
 function hitSymbol(g,x,y){
- return Math.hypot(g.x-x,g.y-y)<14||(g.members?.length>1&&(Math.hypot(g.x+11-x,g.y-11-y)<8||(g.members.some(p=>p.kind!==g.poi.kind)&&Math.hypot(g.x-11-x,g.y+11-y)<11)))
+ const power=family(g.poi)==='power',r=isLinked(g.poi)?15:12
+ if(Math.hypot(g.x-x,g.y-y)<(power?17:14))return true
+ if(g.members?.length<=1)return false
+ return Math.hypot(g.x+r-1-x,g.y-r+1-y)<10||
+  (g.members.some(p=>p.kind!==g.poi.kind)&&Math.hypot(g.x-r+1-x,g.y+r-1-y)<13)||
+  (!power&&g.members.some(p=>family(p)==='power')&&Math.hypot(g.x+r+1-x,g.y+r-1-y)<13)||
+  (!isFactionExit(g.poi)&&dualExitGroup(g.members)&&Math.hypot(g.x-r+1-x,g.y-r-1-y)<13)
 }
 function centerPoi(p){
  let same=(poi[c.map]||[]).filter(isLinked)
@@ -970,7 +1002,6 @@ function picker(input){
  arr.forEach((o,i)=>on('opt'+i,()=>{input.value=o.value;input.dispatchEvent(new Event('change'));closeMenu()}))
  $('opt'+input.selectedIndex)?.focus({preventScroll:false})
 }
-const baseTones=Object.fromEntries(Object.entries(symbols).map(([k,v])=>[k,v[2]]))
 const validHex=s=>/^#[a-f0-9]{6}$/i.test(s)
 const rgbValues=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16))
 const hexRGB=rgb=>'#'+rgb.map(n=>Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0')).join('')
@@ -983,23 +1014,15 @@ function fromHSV(h,s,v){
  const f=n=>{let k=(n+h/60)%6;return 255*v*(1-s*Math.max(0,Math.min(k,4-k,1)))}
  return hexRGB([f(5),f(3),f(1)])
 }
-function pointColors(){
- for(let k in symbols){
-  let v=c.pointColors?.[k]
-  if(k==='common'&&!v)v=c.pointColors?.pmc
-  let col=validHex(v)?v:baseTones[k]
-  symbols[k][2]=col
-  if(document.documentElement){document.documentElement.style.setProperty('--tone-'+k,col);document.documentElement.style.setProperty('--tone-alpha-'+k,c.pointAlpha?.[k]??1)}
- }
+function applyFixedPointColors(){
+ for(const [k,v] of Object.entries(symbols))document.documentElement.style.setProperty('--tone-'+k,v[2])
 }
-function palette(input,key=null,brush=false){
- const point=key!==null,ink=input.id==='ink',old=point?symbols[key][2]:input.value,original=point?baseTones[key]:ink?'#ffc669':'#7deace'
- let oldAlpha=point?(c.pointAlpha[key]??1):ink?c.alpha:c.playerAlpha,currentAlpha=Number.isFinite(oldAlpha)?oldAlpha:1
- let colors=['#ff6479','#ff9d4e','#ffdf58','#68ef96','#53efd7','#54afff','#ae8cff','#fb86d4']
- const title=point?({pmc:'PMC 撤离点',scav:'SCAV 撤离点',coop:'合作撤离点',transit:'转移点',power:'开关',common:'共用撤离点左半'}[key]+'颜色'):ink?'标记颜色':'玩家颜色'
- const tip=key==='common'?'右半跟随 SCAV 颜色，不透明度作用于整个图标':point?'仅更改本机地图与列表':''
- const caption=point?tip:ink?'新绘制的线条、图形和图钉':'方向箭头、任务水滴和区域'
- const legacy=['#ff846d','#ffd988','#87efce','#6ecaff','#9884ff','#ee95e7']
+function palette(input,brush=false){
+ const ink=input.id==='ink',old=input.value,original=ink?'#ffc669':'#7deace'
+ let oldAlpha=ink?c.alpha:c.playerAlpha,currentAlpha=Number.isFinite(oldAlpha)?oldAlpha:1
+ const colors=['#ff6479','#ff9d4e','#ffdf58','#68ef96','#53efd7','#54afff','#ae8cff','#fb86d4']
+ const title=ink?'标记颜色':'玩家颜色'
+ const caption=ink?'新绘制的线条、图形和图钉':'方向箭头、任务水滴和区域'
  const initialWidth=c.width
  const prefix=brush?'pen-':''
  const fieldById=id=>$(prefix+id),bind=(id,fn)=>fieldById(id).onclick=fn
@@ -1007,15 +1030,11 @@ function palette(input,key=null,brush=false){
  const swatch=(col,i)=>'<button class="swatch" id="tone'+i+'" aria-label="'+col+'" title="'+col+'" style="background:'+col+'"></button>'
  let inner='<div class="palette">'
  if(brush)inner+='<h2>'+ico('pen')+'画笔样式<span class="lineSample" aria-hidden="true"><i id="paint"></i></span></h2>'
- else inner+='<div class="colorTitle"><i id="paint">'+ico(point?symbols[key][0]:ink?'office':'target')+'</i><div><b>'+title+'</b><small>'+caption+'</small></div><button title="完成" aria-label="完成" id="doneColor">'+ico('check')+'</button></div>'
+ else inner+='<div class="colorTitle"><i id="paint">'+ico(ink?'office':'target')+'</i><div><b>'+title+'</b><small>'+caption+'</small></div><button title="完成" aria-label="完成" id="doneColor">'+ico('check')+'</button></div>'
  inner+='<div id="spectrum" tabindex="0" role="group" aria-label="饱和度与明度，可用方向键调整"><i id="toneCursor"></i></div><div class="hueRow">'+(window.EyeDropper?'<button id="pickScreen" title="屏幕取色" aria-label="屏幕取色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m14 6 4 4m-3-6 5 5a2 2 0 0 1-2.8 2.8l-1-1L7 20H4v-3l9.2-9.2-1-1A2 2 0 0 1 15 4Z"/></svg></button>':'')+'<div id="colorPreview"><i></i></div><input aria-label="色相" title="色相" type=range min="0" max="360" step=".1" id="hue"></div>'
  inner+='<label class="alphaRow"><span>不透明度</span><input type="range" min="0" max="100" step="1" id="colorAlpha"><output id="alphaValue"></output></label>'
  if(brush)inner+='<label class="alphaRow"><span>线宽</span><input type="range" min="1" max="12" step="1" id="width"><output id="widthValue"></output></label>'
  inner+='<div class="swatches">'+colors.map(swatch).join('')+'</div>'
- if(brush){
-  inner+='<div class="penTones"><span>画笔预设</span>'+legacy.map((col,i)=>swatch(col,i+colors.length)).join('')+'</div>'
-  colors=colors.concat(legacy)
- }
  inner+='<div class="editTones"><label>HEX<input title="十六进制色值" spellcheck="false" maxlength="7" id="hexInput"></label>'+['R','G','B'].map((s,i)=>'<label>'+s+'<input inputmode="numeric" maxlength="3" id="channel'+i+'"></label>').join('')+'</div>'
  inner+='<div class="colorActions"><button id="defaultColor">恢复默认</button><button id="restoreColor">'+ico('undo')+'还原</button>'+(brush?'<button class="primary" id="doneColor">完成</button>':'')+'</div></div>'
  const el=brush?$('dlg'):$('floatMenu')
@@ -1035,8 +1054,7 @@ function palette(input,key=null,brush=false){
  }else{
   menu(input,inner,ink)
   let a=input.getBoundingClientRect()
-  if(point)el.style.top=Math.max(9,a.top-el.offsetHeight-16)+'px'
-  if(!point&&!ink){
+  if(!ink){
    let r=$('connectBar').getBoundingClientRect()
    el.style.left=Math.max(9,r.right-el.offsetWidth)+'px'
    el.style.top=Math.max(9,Math.min(innerHeight-el.offsetHeight-10,r.bottom+12))+'px'
@@ -1060,11 +1078,7 @@ function palette(input,key=null,brush=false){
   rgb.forEach((n,i)=>{if(src!==i)fieldById('channel'+i).value=n;fieldById('channel'+i).removeAttribute('aria-invalid')})
   colors.forEach((col,i)=>fieldById('tone'+i).classList.toggle('selectedTone',col===current))
   if(!emit)return
-  if(point){
-   if(current===original)delete c.pointColors[key]
-   else c.pointColors[key]=current
-   pointColors();draw();save()
-  }else if(input.value!==current){input.value=current;input.dispatchEvent(new Event('input'))}
+  if(input.value!==current){input.value=current;input.dispatchEvent(new Event('input'))}
  }
  function paintAlpha(value,emit=true){
   currentAlpha=Math.max(0,Math.min(1,value))
@@ -1072,8 +1086,7 @@ function palette(input,key=null,brush=false){
   fieldById('colorPreview').firstChild.style.opacity=currentAlpha
   if(brush)fieldById('paint').style.opacity=currentAlpha
   if(!emit)return
-  if(point){c.pointAlpha[key]=currentAlpha;pointColors()}
-  else if(ink){c.alpha=currentAlpha;if($('opacity'))$('opacity').textContent=Math.round(currentAlpha*100)+'%'}
+  if(ink){c.alpha=currentAlpha;if($('opacity'))$('opacity').textContent=Math.round(currentAlpha*100)+'%'}
   else c.playerAlpha=currentAlpha
   input.style.setProperty('--picked-alpha',currentAlpha);save();draw()
  }
@@ -1272,7 +1285,18 @@ function draw(){
  for(let p of [...positions.filter(p=>p.player_id!==c.id),c.pos])if(p?.map_id===c.map)drawArrow(p)
  $('zoom').textContent=Math.round(scale*100)+'%'
 }
-function canvasSize(){let d=devicePixelRatio;$('board').width=innerWidth*d;$('board').height=innerHeight*d;ctx.setTransform(d,0,0,d,0,0);if(c)draw()}
+function canvasSize(){
+ const board=$('board'),d=window.devicePixelRatio||1,w=innerWidth,h=innerHeight
+ board.width=Math.round(w*d);board.height=Math.round(h*d)
+ ctx.setTransform(board.width/w,0,0,board.height/h,0,0);if(c)draw()
+}
+function watchDpi(){
+ const media=matchMedia('(resolution: '+(window.devicePixelRatio||1)+'dppx)')
+ const changed=()=>{canvasSize();document.querySelectorAll(glassSelectors).forEach(refreshGlass);watchDpi()}
+ if(media.addEventListener)media.addEventListener('change',changed,{once:true})
+ else media.addListener(function old(){media.removeListener(old);changed()})
+}
+watchDpi()
 window.onresize=()=>{canvasSize();if(c){glideTicket++;closeMenu();sizePanels();closePeek();if(fitted)fit()}};canvasSize()
 function op(type,more){return {opId:uid(),type,mapId:c.map,floor:floorNames()[c.level],clientId:c.id,author:c.id,ts:Date.now(),...more}}
 function push(o){if(c.online)pending.push(o);save();draw()}
@@ -1295,7 +1319,7 @@ function tools(){
  $('board').style.cursor=mode?'crosshair':'grab' 
  $('ink').value=c.ink;$('ink').oninput=e=>{c.ink=e.target.value;save()};$('t'+mode).className='on'
  for(let i=0;i<8;i++)on('t'+i,async()=>{let ink=room().ink.filter(o=>o.mapId===c.map&&o.floor===floorNames()[c.level]);if(i===6)return remove(ink.slice(-1));if(i===7)return (await ask('清除自己在本层的所有标记？','清空','清空绘图'))&&remove(ink);mode=i;tools()})
- on('opacity',()=>palette($('ink'),null,true))
+ on('opacity',()=>palette($('ink'),true))
 }
 let board=$('board')
 board.onwheel=e=>{e.preventDefault();if(e.altKey&&!adjusting){c.level=(c.level+(e.deltaY<0?1:-1)+floorNames().length)%floorNames().length;c.auto=false;loadMap(false);return}zoom(e.deltaY<0?1.2:1/1.2,e.x,e.y)}
@@ -1532,9 +1556,10 @@ async function exitNative(del){locked=true;generation++;clearTimeout(dirty);if(d
 async function boot(){
  state=await api('load');({maps,tasks,poi}=state);baselineShots(state)
  c={align:{},poi:true,map:'customs',level:0,auto:true,labels:true,autoMap:true,share:true,name:'PLAYER',server:'',raid:'team-01',color:'#7deace',ink:'#ffc669',alpha:1,width:3,manual:[],rooms:{},hidden:{},order:['team','exit','quest','memo'],heights:{},...state.config}
- if(!c.pointColors||typeof c.pointColors!=='object'||Array.isArray(c.pointColors))c.pointColors={}
- if(!c.pointAlpha||typeof c.pointAlpha!=='object')c.pointAlpha={};if(!Number.isFinite(c.playerAlpha))c.playerAlpha=1
- pointColors()
+ // Legacy custom point colors/opacity no longer affect these fixed map categories.
+ delete c.pointColors;delete c.pointAlpha
+ if(!Number.isFinite(c.playerAlpha))c.playerAlpha=1
+ applyFixedPointColors()
  if(!c.name||c.name==='玩家')c.name='PLAYER'
  menus()
  if(c.heights.exit===157&&c.heights.team===105&&c.heights.quest===218&&c.heights.memo===177)c.heights={}
