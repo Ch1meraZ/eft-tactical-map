@@ -1040,13 +1040,17 @@ function glideTo(x,z,next){
 const safeColor=col=>/^#[0-9a-f]{6}$/i.test(col)?col:'#7deace'
 function officePin(x,y,s,hit){
  if(hit){
-  let dx=hit[0]-x,dy=hit[1]-y,d=dx*.574-dy*.819,w=dx*.819+dy*.574
+  let dx=hit[0]-x,dy=hit[1]-y,d=-dy,w=dx
   return d>=-4&&d<=35&&Math.abs(w)<(d>8?11:6)
  }
- ctx.save();ctx.translate(x,y);ctx.rotate(.61);ctx.globalAlpha=Number(s.opacity??1)
+ ctx.save();ctx.translate(x,y);ctx.globalAlpha=Number(s.opacity??1)
  ctx.lineCap=ctx.lineJoin='round'
- ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-15)
- ctx.strokeStyle='#05111f';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='#ecf4fa';ctx.lineWidth=1.9;ctx.stroke()
+ ctx.beginPath();ctx.moveTo(-3.05,-12);ctx.lineTo(3.05,-12);ctx.lineTo(0,0);ctx.closePath()
+ ctx.fillStyle='#eff6fa';ctx.fill()
+ ctx.beginPath();ctx.moveTo(.25,-12);ctx.lineTo(3.05,-12);ctx.lineTo(0,0);ctx.closePath()
+ ctx.fillStyle='#afc5d9';ctx.fill()
+ ctx.beginPath();ctx.moveTo(-3.05,-12);ctx.lineTo(3.05,-12);ctx.lineTo(0,0);ctx.closePath()
+ ctx.strokeStyle='#071628';ctx.lineWidth=1.25;ctx.stroke()
  ctx.beginPath();ctx.moveTo(-9,-11);ctx.quadraticCurveTo(-10,-15,-5,-17);ctx.lineTo(-4,-25)
  ctx.bezierCurveTo(-9,-26,-8,-30,-5,-30);ctx.lineTo(5,-30);ctx.bezierCurveTo(8,-30,9,-26,4,-25);ctx.lineTo(5,-17)
  ctx.quadraticCurveTo(10,-15,9,-11);ctx.closePath()

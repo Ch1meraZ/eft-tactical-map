@@ -19,3 +19,4 @@
 | 2026-12-23 10:13 | 1.2.1-beta10 | 新增画笔调色、透明度和线宽设置。 | [v1.2.1-beta10](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta10) |
 | 2026-12-23 11:33 | 1.2.1-beta11 | 任务追踪对当前地图及通用任务高亮。 | [v1.2.1-beta11](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta11) |
 | 2026-12-23 12:18 | 1.2.1-beta12 | 左侧八个工具栏图标改为实心。 | [v1.2.1-beta12](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta12) |
+| 2026-12-23 12:27 | 1.2.1-beta13 | 手动标点改为竖直图钉，优化橡皮判定。 | [v1.2.1-beta13](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta13) |
