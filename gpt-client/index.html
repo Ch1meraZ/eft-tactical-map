@@ -1150,8 +1150,21 @@ window.onresize=()=>{canvasSize();if(c){glideTicket++;closeMenu();sizePanels();c
 function op(type,more){return {opId:uid(),type,mapId:c.map,floor:floorNames()[c.level],clientId:c.id,author:c.id,ts:Date.now(),...more}}
 function push(o){if(c.online)pending.push(o);save();draw()}
 function remove(list){if(!list.length)return;room().ink=room().ink.filter(o=>!list.includes(o));push(op('erase',{deletedIds:list.map(o=>o.stroke.id)}))}
+const toolGlyphs={
+ hand:'<path d="M6.45 12.32V5.5a1.4 1.4 0 1 1 2.8 0v5.28a.58.58 0 0 0 1.16 0V3.15a1.4 1.4 0 0 1 2.8 0v7.63a.58.58 0 0 0 1.16 0V4.56a1.4 1.4 0 0 1 2.8 0v6.84a.58.58 0 0 0 1.16 0V7.65a1.38 1.38 0 0 1 2.76 0v6.66c0 4.8-2.94 7.95-7.66 7.95h-.85c-3.43 0-5.52-1.62-7.34-4.37L2.3 13.5c-1.22-1.88.92-3.58 2.47-2.17l1.68 1.62Z"/>',
+ pen:'<path d="M3.25 15.46 14.42 4.29l5.29 5.29L8.54 20.75l-5.4 1.13a.86.86 0 0 1-1.02-1.02zM15.69 3.02l.73-.73a2.4 2.4 0 0 1 3.4 0l1.89 1.89a2.4 2.4 0 0 1 0 3.4l-.73.73z"/>',
+ rect:'<rect x="2.6" y="4.35" width="18.8" height="15.3" rx="2.65"/>',
+ ellipse:'<ellipse cx="12" cy="12" rx="9.8" ry="8.3"/>',
+ office:'<path d="M13.36 1.58a1.35 1.35 0 0 1 1.91 0l7.15 7.15a1.35 1.35 0 0 1-1.91 1.91l-.35-.35-4.34 4.34a6.76 6.76 0 0 1-.56 4.83 1 1 0 0 1-1.58.17L9.9 15.85 3.25 22.1l-1.55.2.2-1.55 6.25-6.65-3.78-3.78a1 1 0 0 1 .17-1.58 6.76 6.76 0 0 1 4.83-.56l4.34-4.34-.35-.35a1.35 1.35 0 0 1 0-1.91Z"/>',
+ eraser:'<path fill-rule="evenodd" d="M2.05 13.37 13.17 2.25a2.45 2.45 0 0 1 3.46 0l5.12 5.12a2.45 2.45 0 0 1 0 3.46l-9.07 9.07h8.26a1 1 0 0 1 0 2H7.85a2.6 2.6 0 0 1-1.84-.76l-3.96-4a2.66 2.66 0 0 1 0-3.77zM8 10.32l-4.33 4.33a.64.64 0 0 0 0 .9l4.21 4.3h1.93l4.17-4.17z"/>',
+ undo:'<path d="M10.4 4a.98.98 0 0 0-1.66-.7L1.7 9.65a1.12 1.12 0 0 0 0 1.7l7.04 6.36a.98.98 0 0 0 1.66-.71v-4.03h1.9c4.64 0 7.3 1.63 8.8 6.31.21.67 1.15.53 1.15-.16C22.25 11.21 18.64 8 12.1 8h-1.7z"/>',
+ trash:'<path fill-rule="evenodd" d="M9.7 1.8h4.6a2 2 0 0 1 1.9 1.35l.33 1.05h3.65a1.3 1.3 0 1 1 0 2.6H3.82a1.3 1.3 0 1 1 0-2.6h3.65l.33-1.05A2 2 0 0 1 9.7 1.8zM4.5 8.3h15l-.88 11.38a2.65 2.65 0 0 1-2.64 2.45H8.02a2.65 2.65 0 0 1-2.64-2.45zM9.54 10.5a.85.85 0 0 0-.85.9l.31 7a.85.85 0 1 0 1.7-.08l-.31-7a.85.85 0 0 0-.85-.82zm4.92 0a.85.85 0 0 0-.85.82l-.31 7a.85.85 0 1 0 1.7.08l.31-7a.85.85 0 0 0-.85-.9z"/>'
+}
+function toolIcon(name){
+ return '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">'+toolGlyphs[name]+'</svg>'
+}
 function tools(){
- $('tools').innerHTML=['hand','pen','rect','ellipse','office','eraser','undo','trash'].map((t,i)=>{let name=['拖动地图','画笔','矩形','椭圆','图钉','橡皮','撤销','清空本层'][i];return (i===6?'<i></i>':'')+'<button id="t'+i+'" title="'+name+'" aria-label="'+name+'">'+ico(t)+'</button>'}).join('')+'<i></i><input type=color id="ink" title="标记颜色" aria-label="标记颜色"><button id="opacity" title="画笔样式" aria-label="画笔样式">'+Math.round(c.alpha*100)+'%</button>'
+ $('tools').innerHTML=['hand','pen','rect','ellipse','office','eraser','undo','trash'].map((t,i)=>{let name=['拖动地图','画笔','矩形','椭圆','图钉','橡皮','撤销','清空本层'][i];return (i===6?'<i></i>':'')+'<button id="t'+i+'" title="'+name+'" aria-label="'+name+'">'+toolIcon(t)+'</button>'}).join('')+'<i></i><input type=color id="ink" title="标记颜色" aria-label="标记颜色"><button id="opacity" title="画笔样式" aria-label="画笔样式">'+Math.round(c.alpha*100)+'%</button>'
  $('board').style.cursor=mode?'crosshair':'grab' 
  $('ink').value=c.ink;$('ink').oninput=e=>{c.ink=e.target.value;save()};$('t'+mode).className='on'
  for(let i=0;i<8;i++)on('t'+i,async()=>{let ink=room().ink.filter(o=>o.mapId===c.map&&o.floor===floorNames()[c.level]);if(i===6)return remove(ink.slice(-1));if(i===7)return (await ask('清除自己在本层的所有标记？','清空','清空绘图'))&&remove(ink);mode=i;tools()})
