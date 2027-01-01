@@ -1,3 +1,9 @@
+# 版本变更记录
+
+GPT 重制后的 50 个客户端版本与独立 Server 1.2 见 [GPT-RELEASES.md](GPT-RELEASES.md)。
+
+---
+
 # 版本历史 / Repository history
 
 本仓库按制作时间保留《EFT 战术地图》客户端从最初构想到 **1.2.1** 的可恢复快照。
