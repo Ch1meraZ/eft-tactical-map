@@ -1,4 +1,4 @@
-﻿EFT Tactical Map | 1.2.1 Beta 21 | Windows 10 / 11 x64
+﻿EFT Tactical Map | 1.2.1 Beta 22 | Windows 10 / 11 x64
 
 界面强调色为 #0A84FF。实色选中按钮和主要操作按钮采用纯色，透明按钮保留无色玻璃效果。地图标记、撤离点、玩家和画笔颜色独立于界面主题。
 
@@ -19,6 +19,7 @@
 
 安装与启动
 • Beta 20 保留 Beta 19 重写的 EXE 安装器和客户端启动器，不再由 PowerShell 启动。失败时显示错误信息；安装日志在 %TEMP%\EFT-Tactical-Map-Setup.log。若 EXE 无法启动，解压批处理包并运行 Install-Batch.bat。
+• Beta 22 任务点避让引导线采用玩家任务颜色的细虚线、柔和转折、暗色衬底与真实坐标空心落点；仅在图标因遮挡发生位移时显示，并在所有任务水滴下方绘制。
 • Beta 21 修复任务开启时无法拖动地图：点击标记或区域在松开时触发，拖动超过 5 px 优先平移地图。允许安装到已有内容的同名 EFT Tactical Map 文件夹；保留无关文件，非旧版安装发生同名文件冲突时备份原文件。
 • Setup 安装包：显示可编辑的安装目录、浏览按钮及桌面/开始菜单快捷方式选项。默认检测旧版安装路径，升级至原目录会保留 profile。
 • Portable 便携包：完整解压，双击 EFT Tactical Map.exe。首次原生窗口需 .NET Framework 4.6.2+、WebView2 Runtime；若未缓存 SDK，可能从 Microsoft NuGet 下载并编译。原生窗口失败时自动尝试 Edge 应用窗口，若 Edge 不可用则使用系统默认浏览器。Start-Edge.bat 是显式选择 Edge 应用窗口的入口。
