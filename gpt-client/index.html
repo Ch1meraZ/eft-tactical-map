@@ -60,7 +60,7 @@ footer .pill{height:52px;padding:5px}
 #dock button.on{color:var(--glass-fg);background:#d8d8d813;box-shadow:inset 0 0 0 1px #d8d8d821}
 #fold{width:50px;height:50px;padding:0;flex:none}
 #info{text-align:right;pointer-events:none;white-space:nowrap;text-shadow:0 1px 5px black}#info em{color:#d3e3f0;font:12px Consolas,monospace;letter-spacing:.4px}#monitor{display:block;font-size:11px;margin-top:3px;color:var(--soft)}
-aside{top:calc(var(--g) + 74px);right:var(--g);bottom:var(--g);width:var(--side);display:flex;flex-direction:column;gap:14px;overflow:auto;border-radius:26px;scrollbar-width:none}
+aside{top:calc(var(--g) + 50px);right:calc(var(--g) - 24px);bottom:calc(var(--g) - 24px);width:calc(var(--side) + 48px);padding:24px;display:flex;flex-direction:column;gap:14px;overflow:auto;border-radius:34px;scrollbar-width:none;clip-path:none;contain:none}
 aside::-webkit-scrollbar{display:none}
 body.folded{--inset:var(--g)}.folded aside{display:none}.folded #fold{color:var(--glass-fg)}
 section{overflow:hidden;display:flex;flex-direction:column;min-height:120px;flex-shrink:0}
@@ -425,6 +425,7 @@ body,button,input,select{text-rendering:optimizeLegibility}
 #dlg button:not(.primary):not(.swatch),#notice button:not(.primary):not(.dangerBtn),#floatMenu .pickOption:hover{border-color:transparent;box-shadow:0 2px 5px #0002}
 #dlg h2 .ic,#notice h2 .ic{box-shadow:0 2px 5px #0003}
 button:focus-visible{outline-color:var(--accent)}
+#tools #eraserSize{height:24px;font:600 11px/1 var(--font);color:#ebf3fa}
 </style>
 <div aria-hidden="true" id="mapImg" hidden></div><canvas id="board"></canvas>
 <header>
@@ -578,21 +579,22 @@ function dualExitGroup(members){
 }
 const isFactionExit=p=>['pmc','scav','common'].includes(family(p))
 function marker(t){
- let {x,y,poi:p,members}=t,[icon,,col,bg]=sym(p),hi=isLinked(p),r=hi?15:12
+ let {x,y,poi:p,members}=t,[icon,,col,bg]=sym(p),hi=members.some(isLinked),r=hi?15:12
+ const focusColor=hi&&highlight?sym(highlight)[2]:col
  const shared=isFactionExit(p)&&dualExitGroup(members),power=icon==='switch'
  ctx.save();ctx.translate(x,y);ctx.lineCap='round';ctx.lineJoin='round'
  if(power)switchGlyph(col,hi?23:18.4,hi)
  else{
   if(icon==='transfer')roundBox(-r,-r,2*r,2*r,7)
   else{ctx.beginPath();ctx.arc(0,0,r,0,7)}
-  ctx.shadowColor=hi?col:'#010911';ctx.shadowBlur=hi?14:6
+  ctx.shadowColor=hi?focusColor:'#010911';ctx.shadowBlur=hi?14:6
   ctx.strokeStyle='#041018e6';ctx.lineWidth=5;ctx.stroke();ctx.shadowBlur=0
-  const ink=shared?splitExitInk(symbols.pmc[2],r):col
-  ctx.fillStyle=shared?bg:hi?col:contrastColor(col)==='#f2f7ff'?'#dce9f4':bg;ctx.fill()
-  ctx.lineWidth=hi?2.5:1.6;ctx.strokeStyle=hi&&!shared?'#faffff':ink;ctx.stroke()
+  const ink=shared&&!hi?splitExitInk(symbols.pmc[2],r):col
+  ctx.fillStyle=hi?focusColor:shared?bg:contrastColor(col)==='#f2f7ff'?'#dce9f4':bg;ctx.fill()
+  ctx.lineWidth=hi?2.5:1.6;ctx.strokeStyle=hi?'#faffff':ink;ctx.stroke()
   if(typeof Path2D!=='undefined'){
    ctx.save();let size=hi?20:16;ctx.scale(size/24,size/24);ctx.translate(-12,-12);ctx.lineWidth=2.45
-   ctx.strokeStyle=shared?splitExitInk(symbols.pmc[2],12,12):hi?contrastColor(col):col
+   ctx.strokeStyle=shared&&!hi?splitExitInk(symbols.pmc[2],12,12):hi?contrastColor(focusColor):col
    ctx.stroke(shapes[icon]||(shapes[icon]=new Path2D(glyphs[icon])));ctx.restore()
   }
  }
@@ -728,7 +730,7 @@ function centerPoi(p){
 }
 
 let mapTicket=0,mapReady=Promise.resolve(false),deckMap='',deck=[],groundContext=null,groundBackdrop=null
-function loadMap(reset=true){glideTicket++;
+function loadMap(reset=true){finishErase();eraserCursor=null;glideTicket++;
  closePeek();adjusting=false;drag=null;panPress=null
  $('map').value=c.map
  $('floor').innerHTML=floorNames().map((f,i)=>'<option value="'+i+'">'+esc(i?({'2nd Floor':'2层','3rd Floor':'3层','4th Floor':'4层','5th Floor':'5层',Underground:'地下层',Tunnels:'地道',Bunkers:'掩体',Garage:'车库',Technical:'技术层','Second Level':'2层'}[f]||f):(map().base||'主层'))+'</option>').join('')
@@ -1290,11 +1292,125 @@ function shape(s,hit){
  if(s.type==='rect')ctx.rect(x,y,a-x,b-y)
  else if(s.type==='ellipse')ctx.ellipse((a+x)/2,(b+y)/2,Math.abs(x-a)/2,Math.abs(y-b)/2,0,0,7)
 
- else{ctx.moveTo(x,y);pts.forEach(p=>ctx.lineTo(...p))}
+ else{ctx.moveTo(x,y);pts.forEach(p=>ctx.lineTo(...p));if(pts.length===1)ctx.lineTo(x+.001,y)}
  if(!hit)ctx.stroke();ctx.globalAlpha=1;return hit&&ctx.isPointInStroke(...hit)
 }
 function text(t,x,y,col='#d4dfdf'){ctx.font='13px Microsoft YaHei,sans-serif';ctx.lineWidth=4;ctx.strokeStyle='#0c1519';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y)}
 let targets=[]
+// The eraser is measured in CSS pixels, like drawing widths. A swept disk
+// (capsule) avoids gaps even when pointer events are far apart.
+let eraserGesture=null,eraserCursor=null
+function eraserDiameter(){return Math.max(12,Math.min(100,Number(c.eraserSize)||36))}
+function capsuleInterval(a,b,p,q,r){
+ const vx=b[0]-a[0],vy=b[1]-a[1],len2=vx*vx+vy*vy
+ if(Math.max(a[0],b[0])<Math.min(p[0],q[0])-r||Math.min(a[0],b[0])>Math.max(p[0],q[0])+r||
+    Math.max(a[1],b[1])<Math.min(p[1],q[1])-r||Math.min(a[1],b[1])>Math.max(p[1],q[1])+r)return null
+ let lo=Infinity,hi=-Infinity
+ const accept=(l,h)=>{l=Math.max(0,l);h=Math.min(1,h);if(l<=h){lo=Math.min(lo,l);hi=Math.max(hi,h)}}
+ for(const center of [p,q]){
+  const x=a[0]-center[0],y=a[1]-center[1],C=x*x+y*y-r*r
+  if(len2<1e-12){if(C<=0)accept(0,1);continue}
+  const B=x*vx+y*vy,D=B*B-len2*C
+  if(D>=0){const d=Math.sqrt(D);accept((-B-d)/len2,(-B+d)/len2)}
+ }
+ const wx=q[0]-p[0],wy=q[1]-p[1],ll=Math.hypot(wx,wy)
+ if(ll>1e-8){
+  const ex=wx/ll,ey=wy/ll,ax=a[0]-p[0],ay=a[1]-p[1]
+  let l=0,h=1
+  const slab=(z,d,min,max)=>{
+   if(Math.abs(d)<1e-12)return z>=min&&z<=max
+   const n=(min-z)/d,m=(max-z)/d;l=Math.max(l,Math.min(n,m));h=Math.min(h,Math.max(n,m));return l<=h
+  }
+  if(slab(ax*ex+ay*ey,vx*ex+vy*ey,0,ll)&&slab(-ax*ey+ay*ex,-vx*ey+vy*ex,-r,r))accept(l,h)
+ }
+ return lo<=hi?[lo,hi]:null
+}
+function strokePath(s){
+ let pts=s.points.map(screen)
+ if(!pts.length)return pts
+ const [[x,y],[a,b]=[x,y]]=pts
+ if(s.type==='rect')return [[x,y],[a,y],[a,b],[x,b],[x,y]]
+ if(s.type==='ellipse'){
+  const rx=Math.abs(x-a)/2,ry=Math.abs(y-b)/2,cx=(x+a)/2,cy=(y+b)/2
+  const steps=Math.min(512,Math.max(32,Math.ceil(Math.PI*Math.max(rx,ry)/2)))
+  return Array.from({length:steps+1},(_,i)=>{const theta=i/steps*2*Math.PI;return [cx+rx*Math.cos(theta),cy+ry*Math.sin(theta)]})
+ }
+ return pts
+}
+function erasePart(s,p,q,r){
+ if(!s?.points?.length)return null
+ const base=strokePath(s)
+ if(s.type==='pin'){
+  const [x,y]=base[0]
+  // A pin is a single object: its head or needle erases the entire pin.
+  return capsuleInterval([x,y-29],[x,y-12],p,q,r+9)||capsuleInterval([x,y-12],[x,y],p,q,r+3)?[]:null
+ }
+ const radius=r+(Number(s.width)||3)/2
+ if(base.length===1)return capsuleInterval(base[0],base[0],p,q,radius)?[]:null
+ let hit=false,current=[],parts=[]
+ const interpolate=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]
+ const add=p=>{if(!current.length||Math.hypot(p[0]-current.at(-1)[0],p[1]-current.at(-1)[1])>1e-6)current.push(p)}
+ const flush=()=>{if(current.length>1)parts.push(current);current=[]}
+ for(let i=1;i<base.length;i++){
+  const a=base[i-1],b=base[i],interval=capsuleInterval(a,b,p,q,radius)
+  if(!interval){add(a);add(b);continue}
+  hit=true
+  const [l,h]=interval
+  if(l>1e-8){add(a);add(interpolate(a,b,l))}
+  flush()
+  if(h<1-1e-8){add(interpolate(a,b,h));add(b)}
+ }
+ flush()
+ if(!hit)return null
+ return parts.map(points=>({...s,type:'stroke',points:points.map(v=>world(v[0],v[1]))}))
+}
+function eraseInk(){
+ const list=room().ink,g=eraserGesture
+ if(!g||g.room!==room())return list
+ return list.flatMap(o=>g.changes.has(o)?g.changes.get(o).map(stroke=>({...o,stroke})): [o])
+}
+function eraseSweep(x,y){
+ const g=eraserGesture;if(!g)return
+ const next=[x,y],p=g.last
+ for(const o of g.room.ink){
+  if(o.mapId!==g.map||!o.stroke?.points?.length)continue
+  // Only the local player's saved ink is considered. Never inspect remote strokes.
+  const pieces=g.changes.get(o)||[o.stroke];let changed=false,out=[]
+  for(const s of pieces){
+   const result=erasePart(s,p,next,g.radius)
+   if(result===null)out.push(s);else{changed=true;out.push(...result)}
+  }
+  if(changed)g.changes.set(o,out)
+ }
+ g.last=next
+}
+function finishErase(){
+ const g=eraserGesture;if(!g)return
+ eraserGesture=null
+ if(!g.changes.size)return
+ const ops=[],deleted=new Map(),next=[]
+ for(const o of g.room.ink){
+  if(!g.changes.has(o)){next.push(o);continue}
+  const k=o.mapId+'|'+o.floor
+  if(!deleted.has(k))deleted.set(k,{mapId:o.mapId,floor:o.floor,deletedIds:[]})
+  deleted.get(k).deletedIds.push(o.stroke.id)
+  for(const part of g.changes.get(o)){
+   const stroke={...part,id:uid()}
+   const item=op('stroke',{mapId:o.mapId,floor:o.floor,stroke})
+   next.push(item);ops.push(item)
+  }
+ }
+ g.room.ink=next
+ if(c.online&&g.room===room())pending.push(...Array.from(deleted.values(),d=>op('erase',d)),...ops)
+ save()
+}
+function drawEraserCursor(){
+ if(mode!==5||!eraserCursor)return
+ const [x,y]=eraserCursor,r=eraserDiameter()/2
+ ctx.save();ctx.globalAlpha=1;ctx.setLineDash([]);ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)
+ ctx.fillStyle='#ffffff13';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#0b1018d9';ctx.stroke();ctx.lineWidth=1.25;ctx.strokeStyle='#f1f6ffdd';ctx.stroke();ctx.restore()
+}
+
 function draw(){
  targets=[];ctx.clearRect(0,0,innerWidth,innerHeight)
  if(deckMap===c.map&&deck.some(x=>x.img.dataset.loaded==='true')){
@@ -1309,9 +1425,10 @@ function draw(){
  text('＋  0, 0',ox-6,oy+5,'#91b2b1')
  }
  const spots=taskSpots(),strokes=[]
- for(let o of [...Object.values(remote),...room().ink,draft])if(o&&o.mapId===c.map&&Array.isArray(o.stroke?.points))strokes.push(o.stroke)
+ for(let o of [...Object.values(remote),...eraseInk(),draft])if(o&&o.mapId===c.map&&Array.isArray(o.stroke?.points))strokes.push(o.stroke)
  drawPlaces(strokes,spots);paintDrops(spots)
  for(let p of [...positions.filter(p=>p.player_id!==c.id),c.pos])if(p?.map_id===c.map)drawArrow(p)
+ drawEraserCursor()
  $('zoom').textContent=Math.round(scale*100)+'%'
 }
 function canvasSize(){
@@ -1344,14 +1461,18 @@ function toolIcon(name){
  return '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">'+toolGlyphs[name]+'</svg>'
 }
 function tools(){
- $('tools').innerHTML=['hand','pen','rect','ellipse','office','eraser','undo','trash'].map((t,i)=>{let name=['拖动地图','画笔','矩形','椭圆','图钉','橡皮','撤销','清空本层'][i];return (i===6?'<i></i>':'')+'<button id="t'+i+'" title="'+name+'" aria-label="'+name+'">'+toolIcon(t)+'</button>'}).join('')+'<i></i><input type=color id="ink" title="标记颜色" aria-label="标记颜色"><button id="opacity" title="画笔样式" aria-label="画笔样式">'+Math.round(c.alpha*100)+'%</button>'
- $('board').style.cursor=mode?'crosshair':'grab' 
+ $('tools').innerHTML=['hand','pen','rect','ellipse','office','eraser','undo','trash'].map((t,i)=>{let name=['拖动地图','画笔','矩形','椭圆','图钉','橡皮','撤销','清空本层'][i];return (i===6?'<i></i>':'')+'<button id="t'+i+'" title="'+name+'" aria-label="'+name+'">'+toolIcon(t)+'</button>'+(i===5&&mode===5?'<button id="eraserSize" title="橡皮直径">'+eraserDiameter()+'px</button>':'')}).join('')+'<i></i><input type=color id="ink" title="标记颜色" aria-label="标记颜色"><button id="opacity" title="画笔样式" aria-label="画笔样式">'+Math.round(c.alpha*100)+'%</button>'
+ $('board').style.cursor=mode===5?'none':mode?'crosshair':'grab' 
  $('ink').value=c.ink;$('ink').oninput=e=>{c.ink=e.target.value;save()};$('t'+mode).className='on'
- for(let i=0;i<8;i++)on('t'+i,async()=>{let ink=room().ink.filter(o=>o.mapId===c.map&&o.floor===floorNames()[c.level]);if(i===6)return remove(ink.slice(-1));if(i===7)return (await ask('清除自己在本层的所有标记？','清空','清空绘图'))&&remove(ink);mode=i;tools()})
+ for(let i=0;i<8;i++)on('t'+i,async()=>{let ink=room().ink.filter(o=>o.mapId===c.map&&o.floor===floorNames()[c.level]);if(i===6)return remove(ink.slice(-1));if(i===7)return (await ask('清除自己在本层的所有标记？','清空','清空绘图'))&&remove(ink);finishErase();eraserCursor=null;mode=i;tools();draw()})
  on('opacity',()=>palette($('ink'),true))
+ if(mode===5)on('eraserSize',e=>{
+  menu(e.currentTarget,'<div class="palette"><b>橡皮大小</b><label class="alphaRow"><input id="eraseRange" type="range" min="12" max="100" step="2" value="'+eraserDiameter()+'"><output id="eraseValue">'+eraserDiameter()+' px</output></label></div>',true)
+  $('eraseRange').oninput=e=>{c.eraserSize=+e.target.value;$('eraseValue').textContent=c.eraserSize+' px';$('eraserSize').textContent=c.eraserSize+'px';save();draw()}
+ })
 }
 let board=$('board'),panPress=null
-board.onwheel=e=>{e.preventDefault();if(e.altKey&&!adjusting){c.level=(c.level+(e.deltaY<0?1:-1)+floorNames().length)%floorNames().length;c.auto=false;loadMap(false);return}zoom(e.deltaY<0?1.2:1/1.2,e.x,e.y)}
+board.onwheel=e=>{e.preventDefault();if(eraserGesture)return;if(e.altKey&&!adjusting){c.level=(c.level+(e.deltaY<0?1:-1)+floorNames().length)%floorNames().length;c.auto=false;loadMap(false);return}zoom(e.deltaY<0?1.2:1/1.2,e.x,e.y)}
 board.onpointerdown=e=>{glideTicket++;
  if(!pinned){selected=null;card()}
  board.setPointerCapture(e.pointerId);if(adjusting){drag=[e.x-scale*alignment().x,e.y-scale*alignment().y];return}let p=world(e.x,e.y)
@@ -1360,11 +1481,20 @@ board.onpointerdown=e=>{glideTicket++;
   panPress={id:e.pointerId,x:e.x,y:e.y,moved:false,target:mapClickTarget(e.x,e.y)}
   drag=[e.x-ox,e.y-oy];return
  }
- if(mode===5)return remove(room().ink.filter(o=>o.mapId===c.map&&shape(o.stroke,[e.x,e.y])).slice(-1))
+ if(mode===5){
+  finishErase();eraserCursor=[e.x,e.y]
+  eraserGesture={id:e.pointerId,room:room(),map:c.map,radius:eraserDiameter()/2,last:eraserCursor,changes:new Map()}
+  eraseSweep(e.x,e.y);draw();return
+ }
  draft=op('stroke',{stroke:{id:uid(),type:['','stroke','rect','ellipse','pin'][mode],points:[p],width:c.width,color:c.ink,opacity:c.alpha,createdAt:Date.now()}});draw()
 }
-board.onpointerleave=()=>{if(!stay)closePeek()}
+board.onpointerleave=()=>{if(!stay)closePeek();if(mode===5){eraserCursor=null;draw()}}
 board.onpointermove=e=>{
+ if(mode===5&&!adjusting){
+  eraserCursor=[e.x,e.y]
+  if(eraserGesture?.id===e.pointerId)eraseSweep(e.x,e.y)
+  let p=world(e.x,e.y);$('coords').textContent='X '+p[0].toFixed(1)+'   Z '+p[1].toFixed(1);draw();return
+ }
  if(panPress&&panPress.id===e.pointerId&&!panPress.moved){
   if(Math.hypot(e.x-panPress.x,e.y-panPress.y)<5)return
   panPress.moved=true;closePeek();board.style.cursor='grabbing'
@@ -1372,6 +1502,10 @@ board.onpointermove=e=>{
  if(!stay&&!mode&&!adjusting&&!drag){let t=targets.find(g=>g.poi&&hitSymbol(g,e.x,e.y));board.style.cursor=t?'pointer':'grab';showPeek(t,false)}
  let p=world(e.x,e.y);$('coords').textContent='X '+p[0].toFixed(1)+'   Z '+p[1].toFixed(1);if(drag&&adjusting){alignment().x=(e.x-drag[0])/scale;alignment().y=(e.y-drag[1])/scale;draw();return}if(drag){fitted=false;ox=e.x-drag[0];oy=e.y-drag[1];draw()}if(draft&&mode!==4){if(mode===1&&draft.stroke.points.length<25000)draft.stroke.points.push(p);else draft.stroke.points[1]=p;draw()}}
 function finishPointer(e,cancelled=false){
+ if(eraserGesture?.id===e.pointerId){
+  if(!cancelled)eraseSweep(e.x,e.y)
+  finishErase();draw();return
+ }
  const press=panPress
  if(press&&press.id!==e.pointerId)return
  panPress=null;drag=null
@@ -1385,7 +1519,7 @@ function finishPointer(e,cancelled=false){
 }
 board.onpointerup=e=>finishPointer(e)
 board.onpointercancel=e=>finishPointer(e,true)
-board.onlostpointercapture=e=>{if(panPress?.id===e.pointerId)finishPointer(e,true)}
+board.onlostpointercapture=e=>{if(panPress?.id===e.pointerId||eraserGesture?.id===e.pointerId)finishPointer(e,true)}
 function dialog(title,body,actions='',symbol=''){closeMenu();let d=$('dlg');d.className='';d.innerHTML='<h2>'+ico(symbol||(/任务/.test(title)?'quest':/数据/.test(title)?'database':/截图历史/.test(title)?'history':/画笔/.test(title)?'pen':/战局|在线/.test(title)?'team':'settings'))+esc(title)+'</h2>'+body+'<hr style="border:0;border-top:1px solid #ffffff18;margin:20px 0">'+row(button('cancel','关闭')+'<div class=grow></div>'+actions);on('cancel',()=>dismiss(d));enterModal(d)}
 function players(){return [{clientId:c.id,nickname:c.name,color:c.color,tasks:[...new Set([...state.activeTasks,...c.manual])]},...peers.filter(p=>p.clientId!==c.id)]}
 function taskList(p){
@@ -1485,7 +1619,7 @@ function refresh(){
  room().notes.forEach((m,i)=>on('del'+i,()=>{room().notes.splice(i,1);save();refresh()}));card();draw()
 }
 function leave(){if(c.online)navigator.sendBeacon(c.server+'/api/online/leave',JSON.stringify({clientId:c.id,raidId:c.raid}))}
-function switchRoom(online,server=c.server,raid=c.raid){selected=null;pinned=false;leave();generation++;Object.assign(c,{online,server,raid,pos:null});pending=[];remote={};positions=[];peers=[];notes=[];cursor=0;full=true;$('warn').textContent='';panels(false);save();if(online)sync(generation,true)}
+function switchRoom(online,server=c.server,raid=c.raid){finishErase();eraserCursor=null;selected=null;pinned=false;leave();generation++;Object.assign(c,{online,server,raid,pos:null});pending=[];remote={};positions=[];peers=[];notes=[];cursor=0;full=true;$('warn').textContent='';panels(false);save();if(online)sync(generation,true)}
 async function sync(g,first=false){
  if(!c.online||g!==generation)return
  let delay=2500
@@ -1603,7 +1737,7 @@ if(document.createElement){
 }
 
 const started=Date.now()
-async function exitNative(del){locked=true;generation++;clearTimeout(dirty);if(del){room().ink=[];room().notes=[];c.pos=null}leave();await api('save',c)}
+async function exitNative(del){finishErase();locked=true;generation++;clearTimeout(dirty);if(del){room().ink=[];room().notes=[];c.pos=null}leave();await api('save',c)}
 async function boot(){
  state=await api('load');({maps,tasks,poi}=state);baselineShots(state)
  c={align:{},poi:true,map:'customs',level:0,auto:true,labels:true,autoMap:true,share:true,name:'PLAYER',server:'',raid:'team-01',color:'#7deace',ink:'#ffc669',alpha:1,width:3,manual:[],rooms:{},hidden:{},order:['team','exit','quest','memo'],heights:{},...state.config}
@@ -1634,7 +1768,7 @@ async function boot(){
  on('local',()=>{if(c.online)switchRoom(false)});on('online',()=>network());on('settings',()=>settings())
  on('historyBtn',()=>{dialog('截图历史',state.shots.slice(0,80).map((p,i)=>'<p>'+button('h'+i,esc(new Date(p.ts).toLocaleString()+' · '+p.x+' / '+p.z))+'</p>').join('')||'未发现可解析的截图');state.shots.slice(0,80).forEach((p,i)=>on('h'+i,()=>{locate(p);dismiss($('dlg'))}))})
  
- window.onkeydown=e=>{if($('notice').open||$('dlg').open||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Tab'&&!e.shiftKey&&!e.repeat&&(e.target===document.body||e.target===$('fold'))){e.preventDefault();$('fold').click()}if(e.ctrlKey&&e.key.toLowerCase()==='z')$('t6').click();if(e.key==='Escape'){selected=null;card();closePeek();endCalibration('cancel');mode=0;tools();highlight=null;refresh()}};window.onpagehide=()=>{leave();fetch('/save',{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify(c),keepalive:true}).catch(()=>{})};tools();panels();loadMap();poll();if(!c.ready)settings(1);if(c.online)sync(generation,true)
+ window.onkeydown=e=>{if($('notice').open||$('dlg').open||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Tab'&&!e.shiftKey&&!e.repeat&&(e.target===document.body||e.target===$('fold'))){e.preventDefault();$('fold').click()}if(e.ctrlKey&&e.key.toLowerCase()==='z')$('t6').click();if(e.key==='Escape'){selected=null;card();closePeek();endCalibration('cancel');finishErase();eraserCursor=null;mode=0;tools();highlight=null;refresh()}};window.onpagehide=()=>{finishErase();leave();fetch('/save',{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify(c),keepalive:true}).catch(()=>{})};tools();panels();loadMap();poll();if(!c.ready)settings(1);if(c.online)sync(generation,true)
 }
 boot().catch(e=>{$('warn').textContent=e.message})
 </script></html>
