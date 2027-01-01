@@ -1,4 +1,4 @@
-﻿EFT Tactical Map | 1.2.1 Beta 17 | Windows 10 / 11 x64
+﻿EFT Tactical Map | 1.2.1 Beta 19 | Windows 10 / 11 x64
 
 界面强调色为 #0A84FF。实色选中按钮和主要操作按钮采用纯色，透明按钮保留无色玻璃效果。地图标记、撤离点、玩家和画笔颜色独立于界面主题。
 
@@ -18,9 +18,10 @@
 软件只读取指定日志与截图文件名，不访问游戏进程；清理功能会永久删除通过校验的文件。
 
 安装与启动
+• Beta 19 重写 EXE 安装器和客户端启动器，不再由 PowerShell 启动。失败时显示错误信息；安装日志在 %TEMP%\EFT-Tactical-Map-Setup.log。若 EXE 无法启动，解压批处理包并运行 Install-Batch.bat。
 • Setup 安装包：显示可编辑的安装目录、浏览按钮及桌面/开始菜单快捷方式选项。默认检测旧版安装路径，升级至原目录会保留 profile。
-• Portable 便携包：完整解压，双击 EFT Tactical Map.exe。首次原生窗口需 .NET Framework 4.6.2+、WebView2 Runtime；若未缓存 SDK，可能从 Microsoft NuGet 下载并编译。失败时提示手动启动，不再自动打开浏览器。Start-Edge.bat 是显式选择 Edge 应用窗口的入口。
-• Batch 批处理包：解压后可直接依次运行 Start.bat、Open.bat；Install-Batch.bat 可填写目标目录并选择是否创建桌面快捷方式。Start.bat 启动本地服务，Open.bat 由使用者手动打开网页。
+• Portable 便携包：完整解压，双击 EFT Tactical Map.exe。首次原生窗口需 .NET Framework 4.6.2+、WebView2 Runtime；若未缓存 SDK，可能从 Microsoft NuGet 下载并编译。原生窗口失败时自动尝试 Edge 应用窗口，若 Edge 不可用则使用系统默认浏览器。Start-Edge.bat 是显式选择 Edge 应用窗口的入口。
+• Batch 批处理包：解压后可直接依次运行 Start.bat、Open.bat；Install-Batch.bat 打开独立安装对话框，可选择目录和快捷方式。Start.bat 启动本地服务，Open.bat 由使用者手动打开网页。
 • 原生目录选择通过主窗口拥有的 Windows 文件夹选择器立即打开，支持当前路径；网页/Edge 回退使用置顶 PowerShell 选择窗口。
 • 安装之前退出旧版并备份 profile/config.json。卸载从实际安装目录运行 Uninstall.exe，可选择是否删除用户数据与缓存。新应用名为 EFT Tactical Map，原升级路径和原内部注册键保留用于兼容。
 • 本版未签名，Windows 原生安装、快捷方式、选择器与游戏实机尚未验证。

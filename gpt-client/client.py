@@ -317,15 +317,17 @@ def main():
  if '--manual' in sys.argv:
   print(target);input('Press ENTER to stop.');return
  try:
-  if '--edge' not in sys.argv and native(target):return
+  if '--edge' not in sys.argv and '--browser' not in sys.argv and native(target):return
  except Exception:(DATA/'shell-error.log').write_text(traceback.format_exc(),encoding='utf8')
  global last
  last=time.time()
  edge=next((p for var in ['ProgramFiles(x86)','ProgramFiles','LOCALAPPDATA'] if (p:=Path(os.getenv(var,'.'))/'Microsoft/Edge/Application/msedge.exe').exists()),None)
- if '--edge' not in sys.argv:
-  ctypes.windll.user32.MessageBoxW(0,'原生窗口启动失败。请检查 WebView2 Runtime 或运行 Start-Edge.bat 手动启动。','EFT Tactical Map',16);return
- if edge:subprocess.Popen([str(edge),'--app='+target,'--user-data-dir='+str(DATA/'Edge'),'--no-first-run','--no-default-browser-check'])
- else:ctypes.windll.user32.MessageBoxW(0,'未找到 Microsoft Edge，请使用批处理版。','EFT Tactical Map',16);return
+ if edge and '--browser' not in sys.argv:
+  try:subprocess.Popen([str(edge),'--app='+target,'--user-data-dir='+str(DATA/'Edge'),'--no-first-run','--no-default-browser-check'])
+  except OSError:
+   (DATA/'edge-error.log').write_text(traceback.format_exc(),encoding='utf8')
+   if not webbrowser.open(target):raise RuntimeError('Cannot open browser: '+target)
+ elif not webbrowser.open(target):raise RuntimeError('Cannot open browser: '+target)
  while time.time()-last<100:time.sleep(2)
 if __name__=='__main__':
  try:main()

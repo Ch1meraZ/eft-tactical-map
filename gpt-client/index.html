@@ -85,6 +85,15 @@ section>i:hover{background-size:48px 3px;filter:brightness(2)}
 #exit button .badge.hot{color:#ffd893}
 #quest .row,#memo .row{gap:7px;margin:0 0 8px}
 #quest button[id^=vis]{padding:0;width:26px;height:30px;font-size:18px}
+#quest .taskMaster{display:flex;align-items:center;gap:9px;width:100%;margin:0 0 10px;padding:10px 12px;border:1px solid #0a84ff80;border-radius:14px;background:#0a84ff18;color:#f5f9ff;font-weight:600;text-align:left}
+#quest .taskMaster .ic{width:18px;color:#0a84ff}
+#quest .taskMaster .taskState{margin-left:auto;font-size:11px;color:#8fc7ff}
+#quest button[id^=vis]{padding:0;width:38px;height:32px;border-radius:17px;font-size:0;background:#5d687480;box-shadow:inset 0 0 0 1px #ffffff45;flex:none}
+#quest button[id^=vis].taskOn{background:#0a84ff;box-shadow:0 0 12px #0a84ff66,inset 0 1px 1px #ffffff88}
+#quest button[id^=vis]::before{content:'×';font-size:17px;color:#d9e1e9}
+#quest button[id^=vis].taskOn::before{content:'✓';color:#fff}
+#quest .crew [id^=person]{font-weight:500}
+
 #quest button[id^=person]{padding:5px 0;display:block;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:#f2f6fa;text-align:left;max-width:150px}
 #catalog{margin-left:auto;color:var(--glass-fg);background:#b6b6b612;font-size:12px;padding:7px 11px;gap:4px}
 #catalog .ic{width:14px;height:14px}
@@ -1176,6 +1185,7 @@ function officePin(x,y,s,hit){
 }
 function taskSpots(){
  let out=[]
+ if(c.tasksVisible===false)return out
  for(let p of players())if(!c.hidden[p.clientId])for(let id of p.tasks||[])for(let v of tasks[id]?.places||[])if(v.map===c.map){
   let [u,w]=screen([v.x,v.z])
   out.push({x:u,y:w-16,u,w,id,v,owner:p,col:safeColor(p.color),area:v.area?.length>=3?v.area.map(a=>[a.x??a[0],a.z??a[1]]):null})
@@ -1393,9 +1403,8 @@ function refresh(){
  if($('teamCount'))$('teamCount').textContent=ps.length
  $('exit').innerHTML=sorted.map((p,i)=>'<button title="'+esc(p.name)+'" class="'+(isLinked(p)?'linked':'')+'" id="exit'+i+'">'+kindIcon(p)+'<b>'+esc(p.name)+'</b>'+(p.links?.length?'<span class="link">'+ico('switch')+'</span>':'')+'<span class="badge '+sym(p)[1]+'">'+esc(badge(p))+'</span>'+ico('next')+'</button>').join('')||'<div class="empty">'+((poi[c.map]||[]).length?'当前分类暂无点位':'当前地图暂无已收录点位')+'</div>'
  sorted.forEach((p,i)=>on('exit'+i,()=>{c.poi=true;selectPoi(p,true);$('exit').scrollTop=0;save()}))
- $('quest').innerHTML=c.online?ps.map((p,i)=>'<div class="row crew">'+button('vis'+i,c.hidden[p.clientId]?'○':'●')+button('person'+i,'<b>'+esc(p.nickname)+'</b>'+(i?'':'<small>我</small>')+'<small>'+p.tasks.length+' 项</small>'+ico('next'))+'</div>').join(''):row(button('vis0',c.hidden[c.id]?'○':'●')+button('person0',esc(c.name)+' · '+ps[0].tasks.length)+button('catalog',ico('grid')+'目录 · '+Object.keys(tasks).length))+taskList(ps[0])
-
- ps.forEach((p,i)=>{let dot=$('vis'+i);dot.title='切换任务地点';dot.style.color=c.hidden[p.clientId]?'#819099':p.color;dot.style.textShadow=c.hidden[p.clientId]?'none':'0 0 11px '+p.color;on('vis'+i,()=>{c.hidden[p.clientId]=!c.hidden[p.clientId];save();refresh()});on('person'+i,()=>{selected=p.clientId;card()})})
+ $('quest').innerHTML='<button id="taskMaster" class="taskMaster">'+ico('target')+'<span>所有玩家任务</span><span class="taskState">'+(c.tasksVisible===false?'已隐藏':'已显示')+'</span></button>'+(c.online?ps.map((p,i)=>'<div class="row crew">'+button('vis'+i,'')+button('person'+i,'<b>'+esc(p.nickname)+'</b>'+(i?'':'<small>我</small>')+'<small>'+p.tasks.length+' 项</small>'+ico('next'))+'</div>').join(''):row(button('vis0','')+button('person0',esc(c.name)+' · '+ps[0].tasks.length)+button('catalog',ico('grid')+'目录 · '+Object.keys(tasks).length))+taskList(ps[0]));
+ on('taskMaster',()=>{c.tasksVisible=c.tasksVisible===false;save();refresh()});ps.forEach((p,i)=>{let dot=$('vis'+i);dot.title='切换该玩家任务';dot.classList.toggle('taskOn',!c.hidden[p.clientId]);on('vis'+i,()=>{c.hidden[p.clientId]=!c.hidden[p.clientId];save();refresh()});on('person'+i,()=>{selected=p.clientId;card()})})
  if(!c.online)on('catalog',openCatalog)
  $('messages').innerHTML=room().notes.map((m,i)=>'<div class="note"><span>'+esc(m.text)+'</span><button id="del'+i+'" title="删除备忘">'+ico('close')+'</button></div>').join('')+notes.filter(p=>p.clientId!==c.id).map(p=>'<small>'+esc(p.nickname)+'</small>'+p.items.map(m=>'<div class="note">'+esc(m.text)+'</div>').join('')).join('')
  room().notes.forEach((m,i)=>on('del'+i,()=>{room().notes.splice(i,1);save();refresh()}));card();draw()
