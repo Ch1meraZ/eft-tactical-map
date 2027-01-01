@@ -24,3 +24,4 @@
 | 2026-12-23 17:04 | 1.2.1-beta15 | 更新撤离点样式与图例。 | [v1.2.1-beta15](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta15) |
 | 2026-12-23 17:15 | 1.2.1-beta16 | 强调色改为 #0A84FF；选中项平面化。 | [v1.2.1-beta16](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta16) |
 | 2026-12-23 17:40 | 1.2.1-beta17 | 共用撤离点修正分色，降低地名优先级，闸点高亮时显示虚线。 | [v1.2.1-beta17](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta17) |
+| 2026-12-24 14:34 | 1.2.1-beta18 | 新增玩家任务追踪总开关；安装器曾出现双击无响应。 | 仅历史记录 |
