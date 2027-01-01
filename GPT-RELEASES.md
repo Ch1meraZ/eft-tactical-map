@@ -29,3 +29,4 @@
 | 2026-12-24 21:11 | 1.2.1-beta20 | PMC/SCAV 合并撤离点左右双色；闸点放大，固定撤离点颜色；优化高 DPI 字体与玻璃边缘。 | [v1.2.1-beta20](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta20) |
 | 2026-12-24 21:26 | 1.2.1-beta21 | 任务开启时修复地图拖动；改进已有安装目录处理。 | [v1.2.1-beta21](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta21) |
 | 2026-12-24 21:29 | 1.2.1-beta22 | 遮挡任务点引导线改为带暗色衬底的细虚线，保留地图拖动和安装目录修复。 | [v1.2.1-beta22](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta22) |
+| 2026-12-24 21:40 | 1.2.1-beta23 | 安装器载荷解压故障。 | 仅历史记录 |
