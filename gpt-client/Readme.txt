@@ -1,4 +1,9 @@
-EFT Tactical Map | 1.3.2-beta3 | Windows 10 / 11 x64
+EFT Tactical Map | 1.3.2-beta4 | Windows 10 / 11 x64
+
+1.3.2-beta4
+• 浮窗恢复至 1.3.2 正式版。首次开启时通过 Windows .NET Framework 4.x 的 64 位 C# 编译器生成 profile\shell\TacticalOverlay132.exe。已有该文件时直接复用，浮窗偏好仍存放在同目录的 overlay.ini。
+• 设置面板优先在地图右侧打开。已撤回 beta3 的内嵌浮窗和浏览器小窗备用方案。编译失败时可查看 profile\overlay-build.log。
+• 主窗口、后台加载和其他功能沿用 1.3.2-beta3。下列旧版本记录仅供参考。
 
 1.3.2-beta3
 • 主窗口启动时优先显示地图。日志与截图历史在后台并行加载，目录较慢时任务和定位信息将稍后补齐。原有截图仅作为历史，不会自动清理。
@@ -86,7 +91,7 @@ https://tarkov.help/en
 • 1.3.0 Beta 任务点避让引导线采用玩家任务颜色的细虚线、柔和转折、暗色衬底与真实坐标空心落点；仅在图标因遮挡发生位移时显示，并在所有任务水滴下方绘制。
 • Beta 21 修复任务开启时无法拖动地图：点击标记或区域在松开时触发，拖动超过 5 px 优先平移地图。允许安装到已有内容的同名 EFT Tactical Map 文件夹；保留无关文件，非旧版安装发生同名文件冲突时备份原文件。
 • Setup 安装包：显示可编辑的安装目录、浏览按钮及桌面/开始菜单快捷方式选项。默认检测旧版安装路径，升级至原目录会保留 profile。
-• Portable 便携包：完整解压，双击 EFT Tactical Map.exe。首次原生窗口需 .NET Framework 4.6.2+、WebView2 Runtime；桌面组件已经预编译。原生窗口失败时自动尝试 Edge 应用窗口，若 Edge 不可用则尝试 Chrome 和系统默认浏览器。Start-Edge.bat 是显式选择 Edge 应用窗口的入口。
+• Portable 便携包：完整解压，双击 EFT Tactical Map.exe。首次原生窗口需 .NET Framework 4.6.2+、WebView2 Runtime；主窗口已预编译。原生窗口失败时自动尝试 Edge 应用窗口，若 Edge 不可用则尝试 Chrome 和系统默认浏览器。Start-Edge.bat 是显式选择 Edge 应用窗口的入口。
 • Batch 批处理包：解压后可直接依次运行 Start.bat、Open.bat；Install-Batch.bat 打开独立安装对话框，可选择目录和快捷方式。Start.bat 启动本地服务，Open.bat 由使用者手动打开网页。
 • 原生目录选择通过主窗口拥有的 Windows 文件夹选择器立即打开，支持当前路径；网页/Edge 回退使用置顶 PowerShell 选择窗口。
 • 安装之前退出旧版并备份 profile/config.json。卸载从实际安装目录运行 Uninstall.exe，可选择是否删除用户数据与缓存。新应用名为 EFT Tactical Map，原升级路径和原内部注册键保留用于兼容。

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map 1.3.2-beta3</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1.3.2-beta3">
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map 1.3.2-beta4</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1.3.2-beta4">
 <style>*{box-sizing:border-box}html{color-scheme:dark;--sky:#91ccff;--accent:#0A84FF;--glass-fg:#fff;--gold:#ffc476;--line:#c7e3ff1a;--soft:#a5b5c5;--g:22px;--side:316px;--inset:calc(var(--side) + var(--g) * 2);--font:"Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif}
 html{background:#212121}
 body{margin:0;height:100vh;overflow:hidden;color:#f1f6ff;background:#212121;font:14px/1.45 var(--font);-webkit-font-smoothing:auto;user-select:none}
@@ -470,7 +470,7 @@ body.miniOn #warn,body.miniOn #dataMsg{top:calc(var(--g) + 115px)}
 </style>
 <div aria-hidden="true" id="mapImg" hidden></div><canvas id="board"></canvas>
 <header>
-<div id="brand" title="EFT Tactical Map 1.3.2-beta3"><strong>EFT Tactical Map</strong></div>
+<div id="brand" title="EFT Tactical Map 1.3.2-beta4"><strong>EFT Tactical Map</strong></div>
 <div id="switches" class="glass pill">
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg><b id="mTitle">海关</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择地图" id="map"></select></div><i></i>
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7 12 2l9.5 5L12 12zM3 12l9 4.8 9-4.8M3 17l9 4.8 9-4.8"/></svg><b id="fTitle">主层</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择楼层" id="floor"></select></div><i></i>
@@ -688,146 +688,15 @@ function miniStatus(){
  const status=$('warn').textContent?'offline':'online'
  if(m.status===status)return
  m.status=status
- Promise.resolve(sendMini(m,status)).catch(()=>{})
+ api('overlay',{sid:m.sid,command:status}).catch(()=>{})
 }
-// Native WebView hosts share the running STA with the overlay. Limit frames to
-// one pending acknowledgement; a late message from an old session is ignored.
-let overlaySerial=0
-function sendNative(m,cmd){
- window.chrome.webview.postMessage('eftmap:native:'+m.sid+':'+cmd)
-}
-function sendMini(m,command,jpeg){
- if(m.popup){
-  if(m.popup.closed){stopMini(m);return}
-  if(command==='find')m.popup.focus()
-  if(command==='offline'||command==='online')m.notice.hidden=command==='online'
-  return
- }
- if(!m.embedded)return api('overlay',{command,sid:m.sid,jpeg})
- if(command!=='frame'){sendNative(m,command);return}
- return new Promise((resolve,reject)=>{
-  m.ack=()=>{clearTimeout(m.frameTimeout);m.ack=null;resolve()}
-  m.frameTimeout=setTimeout(()=>reject(Error('浮窗没有确认画面')),5500)
-  sendNative(m,'image '+jpeg)
- })
-}
-function stopMini(m=mini,silent=false){
+function stopMini(m=mini){
  if(!m||mini!==m)return
- mini=null;clearTimeout(m.timer);clearTimeout(m.startup);clearTimeout(m.frameTimeout);m.ack?.()
- if(m.popup){if(!m.popup.closed)m.popup.close()}
- else if(m.embedded){try{sendNative(m,'close')}catch{}}
- else api('overlay',{command:'close',sid:m.sid}).catch(()=>{})
- if(!silent){notifyShell(false);draw()}
+ mini=null;clearTimeout(m.timer);clearTimeout(m.startup)
+ api('overlay',{command:'close',sid:m.sid}).catch(()=>{})
+ notifyShell(false)
+ draw()
 }
-function miniReady(m,event){
- if(mini!==m)return
- if(event==='painted'){m.ack?.();return}
- if(event==='failed'||event==='closed'){
-  if(!m.size||event==='failed')retryMini(m)
-  else stopMini(m)
-  return
- }
- let [type,n,z,follow]=event.split(' ')
- if(type!=='view'||!(+n>0&&+n<=800)||!Number.isFinite(+z))return
- clearTimeout(m.startup)
- m.size=+n;m.zoom=+z;m.follow=follow==='1'
- if($('miniMode').hidden)notifyShell(true)
- miniStatus();queueMini()
-}
-window.chrome?.webview?.addEventListener('message',e=>{
- const m=mini
- if(!m?.embedded||typeof e.data!=='string')return
- const prefix='eftmap:native:'+m.sid+':'
- if(e.data.startsWith(prefix))miniReady(m,e.data.slice(prefix.length))
-})
-async function miniEvents(m){
- try{
-  while(mini===m){
-   const events=await api('overlay',{command:'events',sid:m.sid})
-   if(mini!==m)return
-   if(events.length)miniReady(m,events[events.length-1])
-  }
- }catch(e){if(mini===m)retryMini(m)}
-}
-async function startMini(embedded){
- const sid=embedded?String(++overlaySerial):await api('overlay',{command:'open'})
- const m=mini={sid,embedded,canvas:document.createElement('canvas'),size:0}
- m.startup=setTimeout(()=>{if(mini===m&&!m.size){if(!embedded)api('overlay',{command:'timeout',sid}).catch(()=>{});retryMini(m)}},embedded?4000:10000)
- if(embedded){
-  try{sendNative(m,'open')}catch(e){retryMini(m)}
- }else miniEvents(m)
-}
-async function retryMini(m){
- if(mini!==m)return
- if(m.embedded)openingMini=true
- stopMini(m,true)
- if(m.embedded){
-  try{await startMini(false);return}catch{}finally{openingMini=false}
- }
- miniUnavailable()
-}
-function miniUnavailable(){
- notifyShell(false);draw()
- const where=state.relocated?'本地用户目录中的 profile':'profile'
- const text='浮窗启动失败，诊断记录位于 '+where+'/shell/startup.log。'
- if(window.chrome?.webview&&!window.documentPictureInPicture){
-  inform(text+' 可退出后通过 Start-Edge.bat 打开兼容模式。');return
- }
- ask(text+' 是否使用浏览器小窗？浏览器可能限制置顶、透明度和鼠标穿透。','打开小窗','浮窗兼容模式').then(ok=>{if(ok&&!mini&&!openingMini)openBrowserMini()})
-}
-async function openBrowserMini(){
- openingMini=true
- let popup
- try{
-  // The approval click supplies the user activation required for Picture-in-Picture.
-  if(window.documentPictureInPicture){
-   try{popup=await window.documentPictureInPicture.requestWindow({width:340,height:380})}catch{}
-  }
-  if(!popup)popup=window.open('','_blank','popup,width=340,height=380')
-  if(!popup)throw Error('popup')
-  const d=popup.document
-  d.title='EFT Tactical Map'
-  d.open();d.write('<!DOCTYPE html><html><head><meta charset=utf-8><title>EFT Tactical Map</title><style>body{margin:0;background:#161a21;color:white;font:13px "Segoe UI","Microsoft YaHei UI",sans-serif;display:grid;grid-template-rows:minmax(0,1fr) 40px;height:100vh}main,nav{display:flex;justify-content:center;align-items:center;gap:6px}main{position:relative}canvas{border-radius:50%}button{border:0;color:white;background:#353c48;cursor:pointer;font:inherit;padding:5px 11px;border-radius:15px}button[aria-pressed=true]{background:#0a84ff}#lost{position:absolute;top:5px;left:5px;background:#bc2d38}</style></head><body><main><canvas></canvas><button id="lost" hidden>连接超时 ×</button></main><nav><button>−</button><button>＋</button><button>方形</button><button aria-pressed="true">跟随</button><button>退出</button></nav></body></html>');d.close()
-  const canvas=d.querySelector('canvas'),notice=d.querySelector('#lost')
-  const m=mini={popup,canvas:document.createElement('canvas'),output:canvas,notice,zoom:0,follow:true}
-  const [minus,plus,shape,follow,exit]=d.querySelectorAll('nav button')
-  function resize(){
-   const n=Math.max(1,Math.min(popup.innerWidth,popup.innerHeight-40))
-   canvas.style.width=canvas.style.height=n+'px'
-   m.size=Math.min(800,Math.round(n*popup.devicePixelRatio))
-   queueMini()
-  }
-  const change=z=>{m.zoom=Math.max(-32,Math.min(56,m.zoom+z));queueMini()}
-  plus.onclick=()=>change(2);minus.onclick=()=>change(-2)
-  canvas.onwheel=e=>change(-Math.sign(e.deltaY)*2)
-  shape.onclick=()=>{m.square=!m.square;canvas.style.borderRadius=m.square?'24px':'50%';shape.textContent=m.square?'圆形':'方形'}
-  follow.onclick=()=>{m.follow=!m.follow;follow.setAttribute('aria-pressed',String(m.follow));queueMini()}
-  exit.onclick=()=>stopMini(m);notice.onclick=()=>notice.hidden=true
-  popup.addEventListener('resize',resize)
-  popup.addEventListener('pagehide',()=>{if(m===mini){m.popup=null;mini=null;clearTimeout(m.timer);notifyShell(false);draw()}},{once:true})
-  resize();notifyShell(true);miniStatus()
- }catch(e){
-  if(popup&&!popup.closed)popup.close()
-  if(mini?.popup===popup&&popup)stopMini()
-  inform('浏览器未能打开小窗。请允许本地页面弹出窗口后重试。')
- }finally{openingMini=false}
-}
-async function toggleMini(){
- if(mini){stopMini();return}
- if(openingMini||!c||locked)return
- if($('dlg').open||$('notice').open){notifyShell(false);return}
- openingMini=true
- try{
-  finishErase();closePeek();closeMenu();glideTicket++
-  if(!pinned){selected=null;card()}
-  await startMini(!!window.chrome?.webview)
- }catch(e){miniUnavailable()}
- finally{openingMini=false}
-}
-window.addEventListener('pagehide',()=>{
- if(mini?.popup||mini?.embedded)stopMini(mini,true)
- else if(mini)fetch('/overlay',{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify({command:'close',sid:mini.sid}),keepalive:true}).catch(()=>{})
-})
 function miniCamera(m){
  const f=frame(),[x,z]=world(f.x,f.y)
  if(m.map!==c.map){
@@ -866,7 +735,6 @@ function renderMini(m){
   const shade=ctx.createRadialGradient(n/2,n/2,n*.39,n/2,n/2,n*.62)
   shade.addColorStop(0,'#09121a00');shade.addColorStop(1,'#09121a44')
   ctx.fillStyle=shade;ctx.fillRect(0,0,n,n)
-  if(m.popup){const dest=m.output;if(dest.width!==n||dest.height!==n)dest.width=dest.height=n;dest.getContext('2d').drawImage(canvas,0,0);return ''}
   return canvas.toDataURL('image/jpeg',.94).split(',')[1]
  }finally{
   ;[ctx,ox,oy,scale,targets]=old
@@ -888,19 +756,55 @@ function queueMini(){
    // Coalesce bursts. Limit expensive map frames independently from native UI animations.
    const cost=performance.now()-start
    m.next=start+Math.max(m.size>600?42:33,Math.min(110,cost*2.5))
-   if(!m.popup&&jpeg!==m.last){
-    await sendMini(m,'frame',jpeg)
+   if(jpeg!==m.last){
+    await api('overlay',{sid:m.sid,command:'frame',jpeg})
     m.last=jpeg
    }
   }catch(e){
-   if(mini===m){if(m.embedded)retryMini(m);else{stopMini(m);inform('浮窗绘制失败，浮窗已关闭。')}}
+   if(mini===m){stopMini(m);inform('浮窗绘制失败，浮窗已关闭。')}
    console.error(e)
   }finally{m.sending=false;if(m.dirty&&mini===m)queueMini()}
  },m.next?Math.max(0,m.next-performance.now()):0)
 }
+async function miniEvents(m){
+ try{
+  while(mini===m){
+   const events=await api('overlay',{command:'events',sid:m.sid})
+   if(mini!==m)return
+   for(let event of events.slice(-1)){
+    if(event==='closed'){
+     stopMini(m)
+     if(!m.size)inform('未能启动浮窗。请检查 .NET Framework 和 profile 目录写入权限。')
+     return
+    }
+    let [type,n,z,follow]=event.split(' ')
+    if(type!=='view'||!(+n>0&&+n<=800)||!Number.isFinite(+z))continue
+    clearTimeout(m.startup)
+    m.size=+n;m.zoom=+z;m.follow=follow==='1'
+    if($('miniMode').hidden)notifyShell(true)
+    miniStatus();queueMini()
+   }
+  }
+ }catch(e){if(mini===m){stopMini(m);inform('浮窗连接中断，已返回主地图。')}}
+}
+async function toggleMini(){
+ if(mini){stopMini();return}
+ if(openingMini||!c||locked)return
+ if($('dlg').open||$('notice').open){notifyShell(false);return}
+ openingMini=true
+ try{
+  finishErase();closePeek();closeMenu();glideTicket++
+  if(!pinned){selected=null;card()}
+  const sid=await api('overlay',{command:'open'})
+  let m=mini={sid,canvas:document.createElement('canvas'),size:0}
+  m.startup=setTimeout(()=>{if(mini===m&&!m.size){stopMini(m);inform('浮窗启动超时，请重试。')}},12000)
+  miniEvents(m)
+ }catch(e){inform('无法启动浮窗。请检查 Windows .NET Framework 和应用目录权限。')}
+ finally{openingMini=false}
+}
 on('miniBtn',toggleMini)
 on('miniBack',()=>stopMini())
-on('miniFind',()=>{if(mini)sendMini(mini,'find')})
+on('miniFind',()=>{if(mini)api('overlay',{command:'find',sid:mini.sid})})
 
 window.addEventListener('pagehide',()=>{if(mini)fetch('/overlay',{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify({command:'close',sid:mini.sid}),keepalive:true}).catch(()=>{})})
 window.chrome?.webview?.addEventListener('message',e=>{if(e.data==='eftmap:mini:toggle')toggleMini()})
@@ -1176,7 +1080,7 @@ function locate(p){
  if(c.auto&&c.level!==actual){c.level=actual;loadMap(false)}
  focus(p.x,p.z);save();return mapReady
 }
-function zoom(f,x=frame().x,y=frame().y,defer=false){glideTicket++;closePeek();fitted=false;let s=Math.min(150,Math.max(.04,scale*f));ox=x+(ox-x)*s/scale;oy=y+(oy-y)*s/scale;scale=s;if(defer)requestPaint(false);else draw(false)}
+function zoom(f,x=frame().x,y=frame().y,defer=false){glideTicket++;closePeek();fitted=false;let s=Math.min(150,Math.max(.04,scale*f));ox=x+(ox-x)*s/scale;oy=y+(oy-y)*s/scale;scale=s;if(defer)requestPaint();else draw()}
 const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
 // Geometry is measured in CSS pixels. The compositor samples the live background,
 // never a screen capture. Only the two-channel displacement field is cached.
@@ -1831,7 +1735,7 @@ function drawEraserCursor(){
 }
 
 // Record every input point. Present only the latest state per display frame.
-let pendingPaint=0,dirtyMini=false,paintFrame=null,layerRect=null
+let pendingPaint=0,paintFrame=null,layerRect=null
 function placeDeck(el,x,y,w,h){
  const rect=layerRect
  // Pan by whole device pixels only. Keep SVG rendering at its original resolution.
@@ -1847,14 +1751,12 @@ function placeDeck(el,x,y,w,h){
  if(!rect||rect.x!==x||rect.y!==y){el.style.left=x+'px';el.style.top=y+'px'}
  layerRect={x,y,w,h}
 }
-function requestPaint(withMini=true){
- dirtyMini=dirtyMini||withMini
- if(!pendingPaint)pendingPaint=requestAnimationFrame(()=>{pendingPaint=0;draw(dirtyMini)})
+function requestPaint(){
+ if(!pendingPaint)pendingPaint=requestAnimationFrame(()=>{pendingPaint=0;draw()})
 }
-function draw(withMini=true){
+function draw(){
  if(pendingPaint){cancelAnimationFrame(pendingPaint);pendingPaint=0}
- if(mini?.size&&(withMini||dirtyMini)){miniStatus();queueMini()}
- dirtyMini=false
+ if(mini?.size){miniStatus();queueMini()}
  paintFrame=frame()
  targets=[];ctx.clearRect(0,0,innerWidth,innerHeight)
  if(deckMap===c.map&&deck.some(x=>x.img.dataset.loaded==='true')){
@@ -1921,7 +1823,7 @@ function tools(){
 }
 let board=$('board'),panPress=null
 board.onwheel=e=>{if(!c)return;e.preventDefault();if(eraserGesture)return;if(e.altKey&&!adjusting){c.level=(c.level+(e.deltaY<0?1:-1)+floorNames().length)%floorNames().length;c.auto=false;loadMap(false);return}zoom(e.deltaY<0?1.2:1/1.2,e.x,e.y,true)}
-board.onpointerdown=e=>{if(!c)return;if(pendingPaint)draw(dirtyMini);glideTicket++;
+board.onpointerdown=e=>{if(!c)return;if(pendingPaint)draw();glideTicket++;
  if(!pinned){selected=null;card()}
  board.setPointerCapture(e.pointerId);if(adjusting){drag=[e.x-scale*alignment().x,e.y-scale*alignment().y];return}let p=world(e.x,e.y)
  if(!mode){
@@ -1948,12 +1850,12 @@ board.onpointermove=e=>{if(!c)return;
   panPress.moved=true;closePeek();board.style.cursor='grabbing'
  }
  if(!mode&&!adjusting&&!drag){
-  if(pendingPaint)draw(dirtyMini)
+  if(pendingPaint)draw()
   let t;for(let i=targets.length-1;i>=0;i--){const g=targets[i];if(g.poi&&hitSymbol(g,e.x,e.y)){t=g;break}}
   board.style.cursor=t?'pointer':'grab'
   if(!peekTarget&&t)showPeek(t)
  }
- let p=world(e.x,e.y);$('coords').textContent='X '+p[0].toFixed(1)+'   Z '+p[1].toFixed(1);if(drag&&adjusting){alignment().x=(e.x-drag[0])/scale;alignment().y=(e.y-drag[1])/scale;requestPaint();return}if(drag){fitted=false;ox=e.x-drag[0];oy=e.y-drag[1];requestPaint(false)}if(draft&&mode!==4){if(mode===1&&draft.stroke.points.length<25000)draft.stroke.points.push(p);else draft.stroke.points[1]=p;requestPaint()}}
+ let p=world(e.x,e.y);$('coords').textContent='X '+p[0].toFixed(1)+'   Z '+p[1].toFixed(1);if(drag&&adjusting){alignment().x=(e.x-drag[0])/scale;alignment().y=(e.y-drag[1])/scale;requestPaint();return}if(drag){fitted=false;ox=e.x-drag[0];oy=e.y-drag[1];requestPaint()}if(draft&&mode!==4){if(mode===1&&draft.stroke.points.length<25000)draft.stroke.points.push(p);else draft.stroke.points[1]=p;requestPaint()}}
 function finishPointer(e,cancelled=false){
  if(eraserGesture?.id===e.pointerId){
   if(!cancelled)eraseSweep(e.x,e.y)
@@ -1962,7 +1864,7 @@ function finishPointer(e,cancelled=false){
  const press=panPress
  if(press&&press.id!==e.pointerId)return
  panPress=null;drag=null
- if(press?.moved)requestPaint(false)
+ if(press?.moved)requestPaint()
  if(!mode)board.style.cursor='grab'
  if(draft){let o=draft;draft=null;room().ink.push(o);push(o)}
  if(!cancelled&&press&&!press.moved&&Math.hypot(e.x-press.x,e.y-press.y)<5){

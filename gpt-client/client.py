@@ -295,58 +295,41 @@ class OverlayBridge:
   import queue
   with self.guard:
    if self.proc and self.proc.poll() is None:raise RuntimeError('已有浮窗正在运行。')
-   folder=SHELL
+   folder=DATA/'shell'
    folder.mkdir(exist_ok=True)
-   exe=BASE/'TacticalOverlay132b3.exe' if os.name=='nt' else folder/'TacticalOverlay132b3.exe'
+   exe=folder/'TacticalOverlay132.exe'
    if not exe.is_file():
-    diagnostic('Missing overlay executable')
-    raise FileNotFoundError('浮窗组件缺失，请重新完整解压。')
-   try:
-    proc=subprocess.Popen([str(exe)],cwd=folder,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=0x8000000 if os.name=='nt' else 0)
-   except OSError:
-    diagnostic('Overlay launch '+traceback.format_exc())
-    raise
-   def stderr():
-    with proc.stderr:
-     for line in proc.stderr:
-      diagnostic('Overlay: '+line[:1200].decode('utf8','replace').strip())
-   threading.Thread(target=stderr,daemon=True).start()
+    compiler=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+    args=[str(compiler),'/target:exe','/platform:x64','/codepage:65001','/define:OVERLAY','/out:'+exe.name,'/win32icon:'+str(BASE/'TacticalMap.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll',str(ROOT/'Shell.cs')]
+    try:subprocess.run(args,cwd=folder,creationflags=0x8000000,check=True,capture_output=True,timeout=30)
+    except subprocess.CalledProcessError as err:
+     (DATA/'overlay-build.log').write_bytes((err.stdout or b'')+(err.stderr or b''))
+     raise
+   proc=subprocess.Popen([str(exe)],cwd=folder,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,creationflags=0x8000000 if os.name=='nt' else 0)
    self.proc=proc
    self.sid=uuid.uuid4().hex
    self.events=q=queue.Queue()
    def watch():
     try:
      for line in proc.stdout:
-      if line.startswith(b'view '):q.started=True
-      q.put(line.decode('utf-8-sig','replace').strip())
+      q.put(line.decode('ascii').strip())
     finally:
      q.put('closed')
      proc.stdout.close()
-     code=proc.wait()
-     if code or self.proc is proc and not getattr(q,'started',False):diagnostic('Overlay exited 0x%08X'%(code&0xffffffff))
+     proc.wait()
      if not proc.stdin.closed:proc.stdin.close()
    threading.Thread(target=watch,daemon=True).start()
    return self.sid
  def command(self,d):
   cmd=d['command']
   if cmd=='open':return self.start()
-  if cmd=='timeout':
-   diagnostic('Overlay did not send ready')
-   return []
   with self.guard:
    p=self.proc
-   if not p or d.get('sid')!=self.sid:return ['closed']
-   if cmd!='close' and p.poll()!=None:return ['closed']
+   if not p or d.get('sid')!=self.sid or p.poll()!=None:return ['closed']
    if cmd=='close':
     self.proc=None
     self.sid=None
-    try:p.stdin.close()
-    except OSError:pass
-    def reap():
-     try:p.wait(timeout=3)
-     except subprocess.TimeoutExpired:
-      if p.poll() is None:p.terminate()
-    threading.Thread(target=reap,daemon=True).start()
+    p.stdin.close()
     return []
    if cmd!='events':
     if cmd=='frame':
@@ -371,7 +354,7 @@ class Handler(BaseHTTPRequestHandler):
  def reply(self,data,mime='application/json',code=200):
   self.send_response(code);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(data)
  def do_GET(self):
-  if self.path in ('/favicon.ico','/favicon.ico?v=1.3.2-beta3'):self.reply((BASE/'TacticalMap.ico').read_bytes(),'image/x-icon')
+  if self.path in ('/favicon.ico','/favicon.ico?v=1.3.2-beta4'):self.reply((BASE/'TacticalMap.ico').read_bytes(),'image/x-icon')
   elif self.path=='/'+token:
    # Initiate SVG reads during HTML parsing. Only known map IDs enter the markup.
    page=(ROOT/'index.html').read_bytes()
@@ -465,7 +448,7 @@ def catalog():
  return dict(maps=baseline,tasks=latest.get('tasks') or read(BASE/'tasks.json',{}),poi=points)
 def download(addr):
  from urllib.request import Request,urlopen
- with urlopen(Request(addr,headers={'User-Agent':'EFT-Map/1.3.2-beta3'}),timeout=12 if 'nuget.org' in addr else 18) as r:return r.read(90000000)
+ with urlopen(Request(addr,headers={'User-Agent':'EFT-Map/1.3.2-beta4'}),timeout=12 if 'nuget.org' in addr else 18) as r:return r.read(90000000)
 def feed(key):
  data=json.loads(download('https://json.tarkov.dev/regular/'+key))
  x=data.get('data',data)
@@ -572,7 +555,7 @@ def main():
    (DATA/'edge-error.log').write_text(traceback.format_exc(),encoding='utf8')
    if not webbrowser.open(target):raise RuntimeError('Cannot open browser: '+target)
  elif not webbrowser.open(target):raise RuntimeError('Cannot open browser: '+target)
- while time.time()-last<100 or overlay.proc and overlay.proc.poll() is None:time.sleep(2)
+ while time.time()-last<100:time.sleep(2)
 if __name__=='__main__':
  try:main()
  except Exception:

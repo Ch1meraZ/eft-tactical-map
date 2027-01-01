@@ -2,7 +2,7 @@
 from pathlib import Path, PurePosixPath
 import os, sys, shutil, struct, tempfile, traceback, zipfile, uuid, time
 SOURCE=Path(__file__).resolve().parent
-VERSION="1.3.2-beta3"
+VERSION="1.3.2-beta4"
 LOG=Path(tempfile.gettempdir())/"EFT-Tactical-Map-Setup.log"
 APP="EFT Tactical Map"
 def log(message):
