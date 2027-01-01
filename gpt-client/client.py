@@ -192,6 +192,71 @@ def api(key,d):
  if key=='update':return update(d.get('which','all'))
  if key=='status':return status
  raise KeyError(key)
+# The overlay has no network session or screenshot watcher. Only the main
+# document can send rendered frames through the authenticated local API.
+class OverlayBridge:
+ def __init__(self):
+  self.guard=threading.RLock()
+  self.proc=None
+  self.sid=None
+ def start(self):
+  import queue
+  with self.guard:
+   if self.proc and self.proc.poll() is None:raise RuntimeError('已有浮窗正在运行。')
+   folder=DATA/'shell'
+   folder.mkdir(exist_ok=True)
+   exe=folder/'TacticalOverlay131b2.exe'
+   if not exe.is_file():
+    compiler=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+    args=[str(compiler),'/target:exe','/platform:x64','/codepage:65001','/define:OVERLAY','/out:'+exe.name,'/win32icon:'+str(BASE/'TacticalMap.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll',str(ROOT/'Shell.cs')]
+    try:subprocess.run(args,cwd=folder,creationflags=0x8000000,check=True,capture_output=True,timeout=30)
+    except subprocess.CalledProcessError as err:
+     (DATA/'overlay-build.log').write_bytes((err.stdout or b'')+(err.stderr or b''))
+     raise
+   proc=subprocess.Popen([str(exe)],cwd=folder,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,creationflags=0x8000000 if os.name=='nt' else 0)
+   self.proc=proc
+   self.sid=uuid.uuid4().hex
+   self.events=q=queue.Queue()
+   def watch():
+    try:
+     for line in proc.stdout:
+      q.put(line.decode('ascii').strip())
+    finally:
+     q.put('closed')
+     proc.stdout.close()
+     proc.wait()
+     if not proc.stdin.closed:proc.stdin.close()
+   threading.Thread(target=watch,daemon=True).start()
+   return self.sid
+ def command(self,d):
+  cmd=d['command']
+  if cmd=='open':return self.start()
+  with self.guard:
+   p=self.proc
+   if not p or d.get('sid')!=self.sid or p.poll()!=None:return ['closed']
+   if cmd=='close':
+    self.proc=None
+    self.sid=None
+    p.stdin.close()
+    return []
+   if cmd!='events':
+    if cmd=='frame':
+     frame=d['jpeg']
+     if len(frame)>2500000 or not re.fullmatch(r'[A-Za-z0-9+/=]+',frame):raise ValueError()
+     line='image '+frame
+    elif cmd in ('find','offline','online'):line=cmd
+    else:raise ValueError()
+    p.stdin.write((line+'\n').encode('ascii'));p.stdin.flush()
+    return []
+   q=self.events
+  import queue
+  try:
+   events=[q.get(timeout=10)]
+   while len(events)<64 and not q.empty():events.append(q.get_nowait())
+   return events
+  except queue.Empty:return []
+overlay=OverlayBridge()
+
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*a):pass
  def reply(self,data,mime='application/json',code=200):
@@ -223,7 +288,8 @@ class Handler(BaseHTTPRequestHandler):
   if self.headers.get('Origin')!=url or self.headers.get('X-Key')!=token:return self.send_error(403)
   try:
    d=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-   if self.path=='/choose':result=api('choose',d)
+   if self.path=='/overlay':result=overlay.command(d)
+   elif self.path=='/choose':result=api('choose',d)
    else:
     with lock:result=api(self.path[1:],d)
    self.reply(json.dumps(result).encode())
@@ -266,7 +332,7 @@ def catalog():
   points[k]=combined
  return dict(maps=baseline,tasks=latest.get('tasks') or read(BASE/'tasks.json',{}),poi=points)
 def download(addr):
- with urlopen(Request(addr,headers={'User-Agent':'EFT-Map/1.3.1-beta'}),timeout=12 if 'nuget.org' in addr else 18) as r:return r.read(90000000)
+ with urlopen(Request(addr,headers={'User-Agent':'EFT-Map/1.3.1-beta2'}),timeout=12 if 'nuget.org' in addr else 18) as r:return r.read(90000000)
 def feed(key):
  data=json.loads(download('https://json.tarkov.dev/regular/'+key))
  x=data.get('data',data)
@@ -325,7 +391,7 @@ def native(target):
  import zipfile,io
  dest=DATA/'shell'
  dest.mkdir(exist_ok=True)
- shell=dest/'EFTTacticalMap9.exe'
+ shell=dest/'EFTTacticalMap10.exe'
  if not shell.exists():
   dlls=['Microsoft.Web.WebView2.'+x+'.dll' for x in ['Core','WinForms']]
   if not all((dest/d).is_file() for d in dlls+['WebView2Loader.dll']):
@@ -335,7 +401,7 @@ def native(target):
     path=next(k for k in sdk.namelist() if k.endswith('/'+dll) and ('/net4' in k or '/win-x64/native/' in k) and (k.startswith('lib/') or k.startswith('runtimes/')))
     (dest/dll).write_bytes(sdk.read(path))
   csc=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-  subprocess.run([str(csc),'/target:winexe','/platform:x64','/codepage:65001','/out:EFTTacticalMap9.exe','/win32icon:'+str(BASE/'TacticalMap.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll']+['/r:'+d for d in dlls]+[str(ROOT/'Shell.cs')],cwd=dest,creationflags=0x8000000,check=True,capture_output=True)
+  subprocess.run([str(csc),'/target:winexe','/platform:x64','/codepage:65001','/out:EFTTacticalMap10.exe','/win32icon:'+str(BASE/'TacticalMap.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll']+['/r:'+d for d in dlls]+[str(ROOT/'Shell.cs')],cwd=dest,creationflags=0x8000000,check=True,capture_output=True)
  return subprocess.call([str(shell),target,str(os.getpid())],cwd=dest)==0
 
 def main():

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map 1.3.1-beta</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1.3.1">
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map 1.3.1-beta2</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1.3.1">
 <style>*{box-sizing:border-box}html{color-scheme:dark;--sky:#91ccff;--accent:#0A84FF;--glass-fg:#fff;--gold:#ffc476;--line:#c7e3ff1a;--soft:#a5b5c5;--g:22px;--side:316px;--inset:calc(var(--side) + var(--g) * 2);--font:"Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif}
 html{background:#212121}
 body{margin:0;height:100vh;overflow:hidden;color:#f1f6ff;background:#212121;font:14px/1.45 var(--font);-webkit-font-smoothing:auto;user-select:none}
@@ -447,10 +447,24 @@ body,button,input,select{text-rendering:optimizeLegibility}
 #dlg h2 .ic,#notice h2 .ic{box-shadow:0 2px 5px #0003}
 button:focus-visible{outline-color:var(--accent)}
 #tools #eraserSize{height:24px;font:600 11px/1 var(--font);color:#ebf3fa}
+
+#panels{top:calc(var(--g) + 54px);padding-top:20px;bottom:0;padding-bottom:var(--g);border-radius:0}
+#miniMode[open]{animation:miniEnter .22s ease-out}
+@keyframes miniEnter{from{opacity:0;transform:scale(1.05)}}
+@media(prefers-reduced-motion:reduce){#miniMode[open]{animation:none}}
+#miniBtn .ic{width:21px;height:21px}
+#miniMode{border:1px solid #ffffff1c;background:#171c25e8;box-shadow:0 22px 80px #0009;text-align:center;width:390px;padding:32px 26px;border-radius:30px}
+#miniMode::backdrop{background:#080b1199;backdrop-filter:blur(13px)}
+#miniMode>.ic{width:54px;height:54px;color:var(--accent);margin-bottom:12px}
+#miniMode strong{display:block;font-size:22px;letter-spacing:.5px}
+#miniMode p{font-size:13px;color:#c4cfdd;line-height:1.8;margin:10px 0 24px}
+#miniMode button{padding:12px 19px;background:#ffffff13;color:white;margin:0 4px}
+#miniMode #miniBack{background:var(--accent);font-weight:600}
+@media(max-width:1070px){footer{gap:6px}#dock button{padding:0 7px}}
 </style>
 <div aria-hidden="true" id="mapImg" hidden></div><canvas id="board"></canvas>
 <header>
-<div id="brand" title="EFT Tactical Map 1.3.1-beta"><strong>EFT Tactical Map</strong></div>
+<div id="brand" title="EFT Tactical Map 1.3.1-beta2"><strong>EFT Tactical Map</strong></div>
 <div id="switches" class="glass pill">
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg><b id="mTitle">海关</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择地图" id="map"></select></div><i></i>
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7 12 2l9.5 5L12 12zM3 12l9 4.8 9-4.8M3 17l9 4.8 9-4.8"/></svg><b id="fTitle">主层</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择楼层" id="floor"></select></div><i></i>
@@ -463,15 +477,15 @@ button:focus-visible{outline-color:var(--accent)}
 <div class="glass" hidden id="floatMenu"></div><dialog id="notice"></dialog><div id="legend"></div>
 <footer>
 <div class="glass pill" id="zoomBar"><div class="pair"><button id="minus" title="缩小"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><i></i><button id="plus" title="放大"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div><button id="zoom" title="适应窗口">100%</button><i></i><button id="center" title="定位到我的位置"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 1v5M12 18v5M1 12h5M18 12h5M14.2 12a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0Z"/></svg></button></div>
-<div class="glass pill" id="dock"><button id="labels" title="切换地名"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18 10 5h1l6 13M6 14h9M16 6h5M18.5 6v8"/></svg><span>地名</span></button><button id="poi" title="切换点位"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5.4-8 12-8 12s-8-6.6-8-12a8 8 0 0 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span>点位</span></button><i></i><button id="historyBtn" title="历史截图"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 7.4M3 5v6h6M12 7v5l4 2"/></svg><span>历史</span></button></div>
+<div class="glass pill" id="dock"><button id="labels" title="切换地名"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18 10 5h1l6 13M6 14h9M16 6h5M18.5 6v8"/></svg><span>地名</span></button><button id="poi" title="切换点位"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5.4-8 12-8 12s-8-6.6-8-12a8 8 0 0 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span>点位</span></button><i></i><button id="miniBtn" title="进入浮窗模式" aria-label="进入浮窗模式"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="11" y="11" width="8" height="6" rx="1.5" fill="currentColor" stroke="none"/></svg></button><button id="historyBtn" title="历史截图"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 7.4M3 5v6h6M12 7v5l4 2"/></svg><span>历史</span></button></div>
 <div class="space"></div><div id="info"><em id="coords">X  —　 Z  —</em><small id="monitor">等待日志　/　等待截图</small></div>
 <button id="fold" class="glass" title="收起或展开侧栏（Tab）"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 20 21H4a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 4 3ZM15 3v18"/></svg></button>
 </footer>
-<dialog id="dlg"></dialog>
+<dialog id="miniMode" aria-labelledby="miniTitle"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="11" y="11" width="8" height="6" rx="1.5" fill="currentColor" stroke="none"/></svg><strong id="miniTitle">浮窗模式已开启</strong><p>地图正在独立浮窗中显示<br>可最小化此窗口，定位与同步将继续运行</p><button id="miniBack">退出浮窗模式</button><button id="miniFind">定位浮窗</button></dialog><dialog id="dlg"></dialog>
 <script>
 const glyphs={"office":"M13 2l9 9-2.5 1.8-1.8-.8-4.1 4.2.4 4-10-10 4 .4 4.1-4.1-.8-2Z M9 15l-7 7","map": "M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16", "layers": "M2.5 7 12 2l9.5 5L12 12zM3 12l9 4.8 9-4.8M3 17l9 4.8 9-4.8", "down": "M6 9l6 6 6-6", "next": "M9 6l6 6-6 6", "settings": "M9.5 3.8 10 2h4l.6 2a9 9 0 0 1 2.6 1.6l2.1-.5 2 3.5-1.5 1.6a9 9 0 0 1 0 3.6l1.5 1.6-2 3.5-2.1-.5a9 9 0 0 1-2.6 1.6l-.6 2h-4l-.6-2a9 9 0 0 1-2.6-1.6l-2.1.5-2-3.5 1.5-1.6a9 9 0 0 1 0-3.6L2.7 8.6l2-3.5 2.1.5a9 9 0 0 1 2.7-1.8ZM15.5 12a3.5 3.5 0 1 0-7 0 3.5 3.5 0 0 0 7 0Z", "online": "M2 8a15 15 0 0 1 20 0M5 11.5a10.4 10.4 0 0 1 14 0M8.5 15a5.4 5.4 0 0 1 7 0M12 18.5h.01", "local": "M5 4h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM8 21h8M12 17v4", "hand": "M7.6 13V5.8a1.7 1.7 0 0 1 3.4 0v5.3-7.5a1.7 1.7 0 1 1 3.4 0v7.5-6a1.7 1.7 0 0 1 3.4 0v7-4a1.7 1.7 0 0 1 3.4 0v6.4c0 4.7-3.2 7.5-7.1 7.5h-1.3c-2.6 0-4.4-1.4-6.1-3.7L3 12.9c-1.3-2.1 1.1-3.8 2.7-2.1L7.6 13Z", "pen": "M4.5 15.4 16.7 3.2a2.4 2.4 0 0 1 3.4 0l.7.7a2.4 2.4 0 0 1 0 3.4L8.6 19.5 3 21zM14 6l4 4M4.5 15.4l4.1 4.1", "rect": "M5 4.5h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2Z", "ellipse": "M21 12a9 8 0 1 1-18 0 9 8 0 0 1 18 0Z", "pin": "M20 10c0 5.4-8 12-8 12s-8-6.6-8-12a8 8 0 0 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z", "eraser": "M5 19l-2-2a2 2 0 0 1 0-3L14 3a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3L10 21H7ZM8 9l7 7M10 21h11", "undo": "M9 5 3 11l6 6M4 11h10a6 6 0 0 1 6 6v2", "trash": "M3 6h18M9 6V3h6v3M5.5 6l1 13a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-13M10 10v7M14 10v7", "plus": "M5 12h14M12 5v14", "minus": "M5 12h14", "aim": "M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 1v5M12 18v5M1 12h5M18 12h5M14.2 12a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0Z", "fit": "M3 9V4a1 1 0 0 1 1-1h5m6 0h5a1 1 0 0 1 1 1v5m0 6v5a1 1 0 0 1-1 1h-5M9 21H4a1 1 0 0 1-1-1v-5", "history": "M3 11a9 9 0 1 1 2.6 7.4M3 5v6h6M12 7v5l4 2", "tag": "M4 18 10 5h1l6 13M6 14h9M16 6h5M18.5 6v8", "panel": "M4 3h16a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 20 21H4a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 4 3ZM15 3v18", "sliders": "M4 6h5M13 6h7M4 12h10M18 12h2M4 18h2M10 18h10M11 4a2 2 0 1 0 0 4 2 2 0 1 0 0-4ZM16 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4ZM8 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4Z", "database": "M20 6a8 3.5 0 1 1-16 0 8 3.5 0 1 1 16 0ZM4 6v12a8 3.5 0 0 0 16 0V6M4 12a8 3.5 0 0 0 16 0", "exit": "M11 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6M10 12h12M17 7l5 5-5 5", "transfer": "M3 7h18l-4-4M21 17H3l4 4", "switch": "M14 2 4 14h7l-1 8 10-13h-7z", "quest": "M8 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 2h6a1 1 0 0 1 1 1v3H8V3a1 1 0 0 1 1-1ZM8.5 13.5l2.5 2.4 5-5.4", "memo": "M13 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-7M9 15l.6-3.2L18 3.4a2 2 0 0 1 2.8 2.8l-8.4 8.4ZM16 5.5l2.8 2.8", "team": "M15 21v-1.6a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5V21M12.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 3.4a4 4 0 0 1 0 7.2M17.3 14.6a5 5 0 0 1 4 4.8V21", "close": "m6 6 12 12M6 18 18 6", "folder": "M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18", "search": "M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5", "arrow": "M12 20V4M5 11l7-7 7 7", "check": "M4 12l5 5L20 6", "grid": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", "target": "M9 15 3 12 21 3l-9 18-3-6Z"},ico=k=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+glyphs[k]+'"/></svg>'
 
-const $=id=>document.getElementById(id),ctx=$('board').getContext('2d'),uid=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),button=(id,label)=>'<button id="'+id+'">'+label+'</button>',row=s=>'<div class="row">'+s+'</div>',on=(id,f)=>$(id).onclick=f
+const $=id=>document.getElementById(id);let ctx=$('board').getContext('2d');const uid=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),button=(id,label)=>'<button id="'+id+'">'+label+'</button>',row=s=>'<div class="row">'+s+'</div>',on=(id,f)=>$(id).onclick=f
 const names={'customs':'海关','woods':'森林','shoreline':'海岸线','interchange':'立交桥','reserve':'储备站','factory':'工厂','the-lab':'实验室','lighthouse':'灯塔','streets-of-tarkov':'塔科夫街区','ground-zero':'中心区','the-labyrinth':'迷宫','terminal':'码头','icebreaker':'破冰船'}
 let c,maps,tasks,poi,state,mode=0,scale=1,ox=0,oy=0,art=null,drag,draft,active,remote={},peers=[],positions=[],notes=[],cursor=0,pending=[],full=true,generation=0,selected,pinned=false,highlight=null,locked=false,dirty=0
 const adjustKey=()=>c.map+(map().files||map().bundledFloors?'-wiki':'-base')+'-0'
@@ -616,7 +630,157 @@ document.addEventListener('pointerdown',e=>{
 },true)
 document.addEventListener('pointerout',e=>{if(!e.relatedTarget)closePeek()})
 window.addEventListener('blur',closePeek)
-function frame(){let l=innerWidth>1030?97:78,r=innerWidth-(folded?22:(Number($('panels').offsetWidth)||316)+40),t=innerHeight>790?99:83,b=innerHeight-(innerHeight>790?106:87);return {l,r,t,b,x:(l+r)/2,y:(t+b)/2}}
+// Keep one owner of game data, timers and network state. The other window
+// receives pixels only, and its controls can change only its own camera.
+let mini=null,openingMini=false,miniViewport=0
+function asideFade(){
+ const root=$('panels')
+ if(!root.offsetWidth)return
+ const bounds=root.getBoundingClientRect(),end=Math.min(bounds.bottom,innerHeight)
+ const rects=[...root.children].map(el=>[el,el.getBoundingClientRect()])
+ const fadeTop=Math.min(36,20+Math.max(0,root.scrollTop))
+ const fadeBottom=Math.min(36,parseFloat(getComputedStyle(root).paddingBottom)+Math.max(0,root.scrollHeight-root.clientHeight-root.scrollTop))
+ for(const [el,r] of rects){
+  const top=bounds.top-r.top,bottom=end-r.top
+  let mask=''
+  if(top+fadeTop>.5||bottom-fadeBottom<r.height-.5){
+   mask='linear-gradient(to bottom,transparent '+top+'px,black '+(top+fadeTop)+'px,black '+(bottom-fadeBottom)+'px,transparent '+bottom+'px)'
+  }
+  if(el._edge!==mask){el._edge=mask;el.style.webkitMaskImage=mask;el.style.maskImage=mask}
+ }
+}
+$('panels').addEventListener('scroll',asideFade,{passive:true})
+window.addEventListener('resize',asideFade)
+const edgeObserver=new ResizeObserver(asideFade)
+edgeObserver.observe($('panels'))
+function notifyShell(active){
+ window.chrome?.webview?.postMessage('eftmap:mini:'+(active?'on':'off'))
+}
+function miniStatus(){
+ const m=mini
+ if(!m)return
+ const status=$('warn').textContent?'offline':'online'
+ if(m.status===status)return
+ m.status=status
+ api('overlay',{sid:m.sid,command:status}).catch(()=>{})
+}
+function stopMini(m=mini){
+ if(!m||mini!==m)return
+ mini=null;clearTimeout(m.timer);clearTimeout(m.startup)
+ api('overlay',{command:'close',sid:m.sid}).catch(()=>{})
+ notifyShell(false)
+ if($('miniMode').open)$('miniMode').close()
+ draw()
+}
+function miniCamera(m){
+ const f=frame(),[x,z]=world(f.x,f.y)
+ if(m.map!==c.map){
+  m.map=c.map;m.center=[x,z];m.base=scale
+ }
+ if(m.follow&&c.pos?.map_id===c.map)m.center=[c.pos.x,c.pos.z]
+ return m.center
+}
+function renderMini(m){
+ const n=m.size,canvas=m.canvas
+ if(canvas.width!==n||canvas.height!==n)canvas.width=canvas.height=n
+ const mid=miniCamera(m)
+ const old=[ctx,ox,oy,scale,targets]
+ try{
+  ctx=canvas.getContext('2d',{alpha:false})
+  miniViewport=n;targets=[]
+  scale=Math.min(150,Math.max(.04,m.base*2**(m.zoom/8)))
+  let [u,v]=project(...mid)
+  ox=n/2-u*scale;oy=n/2-v*scale
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.filter='none'
+  ctx.fillStyle='#212121';ctx.fillRect(0,0,n,n)
+  if(deckMap===c.map){
+   const [a,b]=map().svgBounds.map(screen),al=alignment()
+   const w=Math.abs(a[0]-b[0])*al.w,h=Math.abs(a[1]-b[1])*al.h
+   const x=(a[0]+b[0]-w)/2+scale*al.x,y=(a[1]+b[1]-h)/2+scale*al.y
+   const layers=[...$('mapImg').children].filter(i=>!i.hidden&&i.complete&&i.naturalWidth).sort((a,b)=>+a.style.zIndex- +b.style.zIndex)
+   for(let img of layers){
+    ctx.globalAlpha=Number(img.style.opacity||1)
+    ctx.filter=img.classList.contains('activeFloor')?'saturate(69%) brightness(82%)':'saturate(45%) brightness(55%)'
+    ctx.drawImage(img,x,y,w,h)
+   }
+   ctx.filter='none';ctx.globalAlpha=1
+   if(!layers.length){ctx.textAlign='center';ctx.font='13px sans-serif';ctx.fillStyle='#e5edfa';ctx.fillText($('dataMsg').textContent||'正在加载地图…',n/2,n/2);ctx.textAlign='start'}
+  }
+  paintAnnotations()
+  const shade=ctx.createRadialGradient(n/2,n/2,n*.39,n/2,n/2,n*.62)
+  shade.addColorStop(0,'#09121a00');shade.addColorStop(1,'#09121a44')
+  ctx.fillStyle=shade;ctx.fillRect(0,0,n,n)
+  return canvas.toDataURL('image/jpeg',.94).split(',')[1]
+ }finally{
+  ;[ctx,ox,oy,scale,targets]=old
+  miniViewport=0
+ }
+}
+function queueMini(){
+ const m=mini
+ if(!m||!m.size)return
+ m.dirty=true
+ if(m.sending||m.timer)return
+ m.timer=setTimeout(async()=>{
+  m.timer=0
+  if(mini!==m)return
+  m.dirty=false;m.sending=true
+  try{
+   let jpeg=renderMini(m)
+   if(jpeg!==m.last){
+    await api('overlay',{sid:m.sid,command:'frame',jpeg})
+    m.last=jpeg
+   }
+  }catch(e){
+   if(mini===m){stopMini(m);inform('浮窗绘制失败，已返回主地图。')}
+   console.error(e)
+  }finally{m.sending=false;if(m.dirty&&mini===m)queueMini()}
+ },25)
+}
+async function miniEvents(m){
+ try{
+  while(mini===m){
+   const events=await api('overlay',{command:'events',sid:m.sid})
+   if(mini!==m)return
+   for(let event of events){
+    if(event==='closed'){
+     stopMini(m)
+     if(!m.size)inform('未能启动浮窗。请检查 .NET Framework 和 profile 目录写入权限。')
+     return
+    }
+    let [type,n,z,follow]=event.split(' ')
+    if(type!=='view'||!(+n>0&&+n<=800)||!Number.isFinite(+z))continue
+    clearTimeout(m.startup)
+    m.size=+n;m.zoom=+z;m.follow=follow==='1'
+    if(!$('miniMode').open){$('miniMode').showModal();notifyShell(true)}
+    miniStatus();queueMini()
+   }
+  }
+ }catch(e){if(mini===m){stopMini(m);inform('浮窗连接中断，已返回主地图。')}}
+}
+async function toggleMini(){
+ if(mini){stopMini();return}
+ if(openingMini||!c||locked)return
+ if($('dlg').open||$('notice').open){notifyShell(false);return}
+ openingMini=true
+ try{
+  finishErase();closePeek();closeMenu();glideTicket++
+  if(!pinned){selected=null;card()}
+  const sid=await api('overlay',{command:'open'})
+  let m=mini={sid,canvas:document.createElement('canvas'),size:0}
+  m.startup=setTimeout(()=>{if(mini===m&&!m.size){stopMini(m);inform('浮窗启动超时，请重试。')}},12000)
+  miniEvents(m)
+ }catch(e){inform('无法启动浮窗。请检查 Windows .NET Framework 和应用目录权限。')}
+ finally{openingMini=false}
+}
+on('miniBtn',toggleMini)
+on('miniBack',()=>stopMini())
+on('miniFind',()=>{if(mini)api('overlay',{command:'find',sid:mini.sid})})
+$('miniMode').oncancel=e=>{e.preventDefault();stopMini()}
+window.addEventListener('pagehide',()=>{if(mini)fetch('/overlay',{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify({command:'close',sid:mini.sid}),keepalive:true}).catch(()=>{})})
+window.chrome?.webview?.addEventListener('message',e=>{if(e.data==='eftmap:mini:toggle')toggleMini()})
+
+function frame(){if(miniViewport)return {l:0,t:0,b:miniViewport,r:miniViewport,x:miniViewport/2,y:miniViewport/2};let l=innerWidth>1030?97:78,r=innerWidth-(folded?22:(Number($('panels').offsetWidth)||316)+40),t=innerHeight>790?99:83,b=innerHeight-(innerHeight>790?106:87);return {l,r,t,b,x:(l+r)/2,y:(t+b)/2}}
 function focus(x,z){glideTicket++;let [u,v]=project(x,z),f=frame();fitted=false;ox=f.x-scale*u;oy=f.y-scale*v;closePeek();draw()}
 function fit(){let [[a,b],[x,z]]=map().svgBounds||[[-500,300],[500,-300]],[[u,v],[w,h]]=[project(a,b),project(x,z)],f=frame();fitScale=scale=Math.max(.06,Math.min((f.r-f.l-18)/Math.abs(u-w),(f.b-f.t-8)/Math.abs(v-h)));focus((x+a)/2,(z+b)/2);fitted=true}
 function roundBox(x,y,w,h,r){
@@ -709,6 +873,7 @@ function marker(t){
  ctx.restore()
 }
 function drawPlaces(strokes=[],spots=[]){
+ const innerWidth=miniViewport||window.innerWidth,innerHeight=miniViewport||window.innerHeight
  let f=frame(),points=c.poi?visiblePlaces():[],groups=[],occupied=[],detail=scale/fitScale
  ctx.save()
  for(let p of points){
@@ -829,7 +994,7 @@ function loadMap(reset=true){finishErase();eraserCursor=null;glideTicket++;
   if(maps[id]&&!map().guide){
    // Build lightweight image shells first. Only the active floor and context load immediately.
    if((map().static?.length||map().contextLayers?.length)&&!map().files&&!map().bundledFloors){
-    groundContext=new Image();groundContext.alt='';groundContext.className='floor-layer';groundContext.src='/maps/'+id+'.svg?floor=0&part=context';groundContext.style.zIndex='0';wrap.appendChild(groundContext)
+    groundContext=new Image();groundContext.onload=()=>{if(deckMap===id)draw()};groundContext.alt='';groundContext.className='floor-layer';groundContext.src='/maps/'+id+'.svg?floor=0&part=context';groundContext.style.zIndex='0';wrap.appendChild(groundContext)
    }
    for(let i=0;i<floorNames().length;i++){
     let img=new Image();img.alt='';img.className='floor-layer';img.dataset.floor=i
@@ -866,7 +1031,11 @@ function floorFor(p){
  // If height bands overlap, favor the narrower band and higher layer.
  return matches.sort((a,b)=>a.range-b.range||b.i-a.i)[0]?.i||0
 }
+function isOwnPosition(p){
+ return [p.clientId,p.client_id,p.playerId,p.player_id].every(id=>id==null||id===''||id===c.id)
+}
 function locate(p){
+ if(!isOwnPosition(p))return Promise.resolve(false)
  let actual=floorFor(p)
  c.pos={...p,map_id:c.map,floor:floorNames()[actual]}
  if(c.auto&&c.level!==actual){c.level=actual;loadMap(false)}
@@ -1075,6 +1244,7 @@ function ask(message,yes='',title='EFT Tactical Map',alt=''){
 function inform(s){return ask(String(s))}
 async function decideExit(){return ask('本局的绘图、备忘和定位可以保留到下次启动。','清除并退出','退出 EFT Tactical Map','保留并退出')}
 async function requestWindowExit(){
+ if(mini)stopMini()
  let reply='cancel'
  try{
   let v=await decideExit()
@@ -1114,7 +1284,7 @@ function applyFixedPointColors(){
  for(const [k,v] of Object.entries(symbols))document.documentElement.style.setProperty('--tone-'+k,v[2])
 }
 function palette(input,brush=false){
- const ink=input.id==='ink',old=input.value,original=ink?'#ffc669':'#7deace'
+ const ink=input.id==='ink',old=input.value,original='#0A84FF'
  let oldAlpha=ink?c.alpha:c.playerAlpha,currentAlpha=Number.isFinite(oldAlpha)?oldAlpha:1
  const colors=['#ff6479','#ff9d4e','#ffdf58','#68ef96','#53efd7','#54afff','#ae8cff','#fb86d4']
  const title=ink?'标记颜色':'玩家颜色'
@@ -1333,6 +1503,7 @@ function taskGuide(t){
  ctx.restore()
 }
 function paintDrops(spots){
+ const innerWidth=miniViewport||window.innerWidth,innerHeight=miniViewport||window.innerHeight
  let placed=[],leaders=[]
  for(let t of spots){
   let {u,w,col}=t
@@ -1500,6 +1671,7 @@ function drawEraserCursor(){
 }
 
 function draw(){
+ if(mini?.size){miniStatus();queueMini();return}
  targets=[];ctx.clearRect(0,0,innerWidth,innerHeight)
  if(deckMap===c.map&&deck.some(x=>x.img.dataset.loaded==='true')){
  let [a,b]=map().svgBounds.map(screen),al=alignment(),w=Math.abs(a[0]-b[0])*al.w,h=Math.abs(a[1]-b[1])*al.h
@@ -1512,12 +1684,15 @@ function draw(){
  for(let y=oy%(step*scale);y<innerHeight;y+=step*scale){ctx.moveTo(0,y);ctx.lineTo(innerWidth,y);text(Math.round(world(ox,y)[Math.abs(Math.cos(rot()))>.5?1:0]),80,y-5,'#738a8d')}ctx.stroke()
  text('＋  0, 0',ox-6,oy+5,'#91b2b1')
  }
+ paintAnnotations()
+ drawEraserCursor()
+ $('zoom').textContent=Math.round(scale*100)+'%'
+}
+function paintAnnotations(){
  const spots=taskSpots(),strokes=[]
  for(let o of [...Object.values(remote),...eraseInk(),draft])if(o&&o.mapId===c.map&&Array.isArray(o.stroke?.points))strokes.push(o.stroke)
  drawPlaces(strokes,spots);paintDrops(spots)
  for(let p of [...positions.filter(p=>p.player_id!==c.id),c.pos])if(p?.map_id===c.map)drawArrow(p)
- drawEraserCursor()
- $('zoom').textContent=Math.round(scale*100)+'%'
 }
 function canvasSize(){
  const board=$('board'),d=window.devicePixelRatio||1,w=innerWidth,h=innerHeight
@@ -1673,17 +1848,18 @@ function card(){
 }
 
 function sizePanels(){
- let gap=innerHeight>790?14:10,available=(Number($('panels').clientHeight)||innerHeight-118)-gap*(c.online?3:2)-(c.online?(c.heights.team||112):0)
+ let gap=innerHeight>790?14:10,available=(Number($('panels').clientHeight)||innerHeight-118)-20-parseFloat(getComputedStyle($('panels')).paddingBottom)-gap*(c.online?3:2)-(c.online?(c.heights.team||112):0)
  let h={team:112,exit:Math.floor(available*(innerHeight<790?.405:.45)),quest:Math.floor(available*(innerHeight<790?.326:.31)),memo:Math.floor(available*(innerHeight<790?.269:.24))}
  for(let k of c.order)if($('s'+k))$('s'+k).style.height=(c.heights[k]||h[k])+'px'
 }
 function panels(sameRoom=true){
  let titles={team:'小队战局',exit:'撤离与转移',quest:'任务追踪',memo:'战局备忘'}
  let draftNote=$('note')?.value||''
- for(const old of $('panels').children)glassObserver?.unobserve(old)
+ for(const old of $('panels').children){glassObserver?.unobserve(old);edgeObserver.unobserve(old)}
  $('panels').innerHTML=c.order.filter(k=>k!=='team'||c.online).map(k=>'<section id="s'+k+'"><h3 draggable=true>'+ico(k)+esc(titles[k])+'<span class="count" id="'+k+'Count"></span><span class="grip" title="拖动排序"></span></h3>'+(k==='exit'?'<div id="tabs">'+Object.keys(filters).map(k=>button('tab'+k,filters[k])).join('')+'</div>':'')+'<article id="'+k+'"></article><i title="拖动调整高度，双击恢复自动高度"></i></section>').join('')
  sizePanels()
- for(const section of $('panels').children)glassSurface(section)
+ for(const section of $('panels').children){glassSurface(section);edgeObserver.observe(section)}
+ asideFade()
  for(let k in filters)on('tab'+k,()=>{closePeek();filterKey=k;highlight=null;c.poi=true;refresh();$('exit').scrollTop=0;save()})
  for(let k of c.order)if($('s'+k))$('s'+k).lastChild.ondblclick=()=>{delete c.heights[k];sizePanels();save()}
 
@@ -1735,14 +1911,14 @@ async function sync(g,first=false){
  let r=await (await fetch(c.server+'/api/online/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout?.(5500)})).json()
  if(g!==generation)return
  if(!r.ok||r.cursor<cursor)throw Error()
- full=false;cursor=r.cursor;pending.splice(0,n);peers=r.players;notes=r.memos;positions=r.positions
+ full=false;cursor=r.cursor;pending.splice(0,n);peers=r.players;notes=r.memos;positions=(r.positions||[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&![p.player_id,p.client_id,p.clientId,p.playerId].includes(c.id))
  for(let o of r.ops){if(o.clientId===c.id)continue
  if(o.type==='stroke'&&o.stroke?.points?.every(p=>Array.isArray(p)&&p.every(Number.isFinite)))remote[o.stroke.id]=o
  if(o.type==='erase')for(let id of o.deletedIds||[])delete remote[id]
  if(['clear','purge'].includes(o.type))for(let [id,s] of Object.entries(remote))if(s.author===o.author&&(o.type==='purge'||(s.mapId===o.mapId&&s.floor===o.floor)))delete remote[id]
  }
  $('warn').textContent='';refresh()
- }catch(e){if(g!==generation)return;delay=3000;full=true;cursor=0;remote={};peers=[];positions=[];notes=[];$('warn').textContent='连接异常 · 每 3 秒重试';refresh();if(first)network('连接失败，关闭窗口将保留地址并重试。')}
+ }catch(e){if(g!==generation)return;delay=3000;full=true;cursor=0;remote={};peers=[];positions=[];notes=[];$('warn').textContent='连接异常 · 每 3 秒重试';refresh();if(first&&!mini)network('连接失败，关闭窗口将保留地址并重试。')}
  setTimeout(()=>sync(g),delay)
 }
 function network(msg='请使用可信的服务器，同战局玩家可查看共享内容。'){
@@ -1896,7 +2072,7 @@ async function boot(){
   try{localStorage.setItem(cacheKey,JSON.stringify({maps,tasks,poi,catalogStamp}))}catch{}
  }
  ({maps,tasks,poi}=state);baselineShots(state)
- c={align:{},poi:true,map:'customs',level:0,auto:true,labels:true,autoMap:true,share:true,name:'PLAYER',server:'',raid:'team-01',color:'#7deace',ink:'#ffc669',alpha:1,width:3,manual:[],rooms:{},hidden:{},order:['team','exit','quest','memo'],heights:{},...state.config}
+ c={align:{},poi:true,map:'customs',level:0,auto:true,labels:true,autoMap:true,share:true,name:'PLAYER',server:'',raid:'team-01',color:'#0A84FF',ink:'#0A84FF',alpha:1,width:3,manual:[],rooms:{},hidden:{},order:['team','exit','quest','memo'],heights:{},...state.config}
  // Legacy custom point colors/opacity no longer affect these fixed map categories.
  delete c.pointColors;delete c.pointAlpha
  if(!Number.isFinite(c.shotInterval)||c.shotInterval<.001||c.shotInterval>2147483)c.shotInterval=1
@@ -1928,7 +2104,7 @@ async function boot(){
  });on('settings',()=>settings())
  on('historyBtn',()=>{dialog('截图历史',state.shots.slice(0,80).map((p,i)=>'<p>'+button('h'+i,esc(new Date(p.ts).toLocaleString()+' · '+p.x+' / '+p.z))+'</p>').join('')||'未发现可解析的截图');state.shots.slice(0,80).forEach((p,i)=>on('h'+i,()=>{locate(p);dismiss($('dlg'))}))})
  
- window.onkeydown=e=>{if($('notice').open||$('dlg').open||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Tab'&&!e.shiftKey&&!e.repeat&&(e.target===document.body||e.target===$('fold'))){e.preventDefault();$('fold').click()}if(e.ctrlKey&&e.key.toLowerCase()==='z')$('t6').click();if(e.key==='Escape'){selected=null;card();closePeek();endCalibration('cancel');finishErase();eraserCursor=null;mode=0;tools();highlight=null;refresh()}};window.onpagehide=()=>{finishErase();leave();fetch('/save',{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify(c),keepalive:true}).catch(()=>{})};tools();panels();loadMap();scheduleShots(shotEpoch);setTimeout(()=>{if(!locked)poll()},450);if(!c.ready)setTimeout(()=>settings(1),0);if(c.online)setTimeout(()=>sync(generation,true),350)
+ window.onkeydown=e=>{if(mini||$('notice').open||$('dlg').open||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Tab'&&!e.shiftKey&&!e.repeat&&(e.target===document.body||e.target===$('fold'))){e.preventDefault();$('fold').click()}if(e.ctrlKey&&e.key.toLowerCase()==='z')$('t6').click();if(e.key==='Escape'){selected=null;card();closePeek();endCalibration('cancel');finishErase();eraserCursor=null;mode=0;tools();highlight=null;refresh()}};window.onpagehide=()=>{finishErase();leave();fetch('/save',{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify(c),keepalive:true}).catch(()=>{})};tools();panels();loadMap();scheduleShots(shotEpoch);setTimeout(()=>{if(!locked)poll()},450);if(!c.ready)setTimeout(()=>settings(1),0);if(c.online)setTimeout(()=>sync(generation,true),350)
 }
 boot().catch(e=>{$('warn').textContent=e.message})
 </script></html>
