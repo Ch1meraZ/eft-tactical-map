@@ -13,7 +13,7 @@ class MapWindow : Form {
  MapWindow(string url,int pid){
   endpoint=url;Text="北标  /  EFT 战术地图   1.2.1";Width=1460;Height=920;MinimumSize=new Size(990,650);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(14,22,24);
   view.Dock=DockStyle.Fill;view.DefaultBackgroundColor=BackColor;Controls.Add(view);
-  tray.Text=Text;tray.Icon=SystemIcons.Application;tray.Visible=true;
+  tray.Text=Text;Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;tray.Icon=Icon;tray.Visible=true;
   tray.ContextMenuStrip=new ContextMenuStrip();
   tray.ContextMenuStrip.Items.Add("显示地图",null,delegate{RestoreMap();});
   tray.ContextMenuStrip.Items.Add("在浏览器打开",null,delegate{Process.Start(endpoint);});
