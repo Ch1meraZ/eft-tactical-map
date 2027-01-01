@@ -130,7 +130,7 @@ dialog button,#cal button{background:#e5f5ff0b;border:1px solid #cbe5ff14;border
 dialog button:hover,#cal button:hover{background:#cdeaff22}
 dialog hr{margin:20px 0 15px;border:0;border-top:1px solid var(--line)}dialog .row:last-child{margin:0}
 #clearLogs,#clearShots{color:#ffafa5}#choices{margin-top:14px;max-height:49vh;overflow:auto}#choices button{display:block;text-align:left;width:100%;border-radius:15px;line-height:1.6}#choices p{margin:6px 0}
-[data-col]{height:32px;width:32px;padding:0;border-radius:50%;margin:5px 3px}
+
 #warn{z-index:5;top:96px;left:var(--g);background:#461928ef;color:#ffabb5;border-radius:20px;padding:11px 18px;max-width:65vw}
 ::-webkit-scrollbar{width:4px;height:5px}::-webkit-scrollbar-thumb{border-radius:6px;background:#d1e5ff33}
 @media(max-width:1320px){html{--side:292px;--g:16px}#info{display:none}#dock button{padding:0 9px}}
@@ -232,8 +232,8 @@ dialog.leaving{pointer-events:none}#notice{width:397px}
 .palette input[type=range]{margin-left:12px;flex:1}
 .swatches{display:flex;justify-content:space-between;margin:10px 0 15px}
 .swatches button{width:24px;height:24px;padding:0;box-shadow:inset 0 1px 1px #fff8}
-#paint{width:24px;height:24px;border-radius:50%}#hexInput{user-select:text;padding:6px 10px;border-radius:10px;background:#0003;margin-left:10px;width:120px;font:14px monospace}
-#doneColor{color:var(--mint);padding:6px}#restoreColor{font-size:12px;margin-left:auto}
+#paint{width:24px;height:24px;border-radius:50%}:is(#hexInput,#pen-hexInput){user-select:text;padding:6px 10px;border-radius:10px;background:#0003;margin-left:10px;width:120px;font:14px monospace}
+#doneColor{color:var(--mint);padding:6px}:is(#restoreColor,#pen-restoreColor){font-size:12px;margin-left:auto}
 @media(prefers-reduced-motion:reduce){dialog::backdrop,dialog.leaving::backdrop{animation:none}}
 #quest .crew{min-height:36px}
 #quest .crew [id^=person]{padding:5px}
@@ -269,19 +269,19 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 #paint{width:39px;height:39px;display:grid;place-items:center;background:#06101ccc;border:1px solid #c6eaff29;box-shadow:inset 0 1px 7px #0003;border-radius:15px}
 #paint .ic{width:24px;height:24px;filter:drop-shadow(0 1px 4px currentColor);stroke-width:2}
 #doneColor{width:33px;height:33px;padding:0;background:linear-gradient(135deg,#aaffea,#50dfbd);color:#0c302d;box-shadow:inset 0 1px 1px #fff7}
-#spectrum{height:145px;position:relative;border-radius:16px;background-image:linear-gradient(to bottom,transparent,#000),linear-gradient(to right,#fff,transparent);margin:17px 0 15px;touch-action:none;cursor:crosshair;box-shadow:0 0 0 1px #deeeff29,inset 0 1px 0 #fff3}
-#spectrum:focus-visible{outline:2px solid var(--mint)}
-#toneCursor{position:absolute;transform:translate(-50%,-50%);width:17px;height:17px;border-radius:50%;border:2.5px solid white;box-shadow:0 1px 6px #0008,0 0 0 1px #0003,inset 0 0 3px #0004;pointer-events:none}
-#hue{display:block;appearance:none;-webkit-appearance:none;width:100%;height:13px;cursor:pointer;border-radius:30px;margin:0;background:linear-gradient(90deg,#f33,#ff0,#0f0,#0ff,#00f,#f0f,#f33);box-shadow:inset 0 1px 2px #0002}
-#hue::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;border:2.5px solid #fff;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 5px #0208159e;background:var(--hue)}
+:is(#spectrum,#pen-spectrum){height:145px;position:relative;border-radius:16px;background-image:linear-gradient(to bottom,transparent,#000),linear-gradient(to right,#fff,transparent);margin:17px 0 15px;touch-action:none;cursor:crosshair;box-shadow:0 0 0 1px #deeeff29,inset 0 1px 0 #fff3}
+:is(#spectrum,#pen-spectrum):focus-visible{outline:2px solid var(--mint)}
+:is(#toneCursor,#pen-toneCursor){position:absolute;transform:translate(-50%,-50%);width:17px;height:17px;border-radius:50%;border:2.5px solid white;box-shadow:0 1px 6px #0008,0 0 0 1px #0003,inset 0 0 3px #0004;pointer-events:none}
+:is(#hue,#pen-hue){display:block;appearance:none;-webkit-appearance:none;width:100%;height:13px;cursor:pointer;border-radius:30px;margin:0;background:linear-gradient(90deg,#f33,#ff0,#0f0,#0ff,#00f,#f0f,#f33);box-shadow:inset 0 1px 2px #0002}
+:is(#hue,#pen-hue)::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;border:2.5px solid #fff;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 5px #0208159e;background:var(--hue)}
 .palette .swatches{margin:19px 0 15px}.palette .swatches button{width:26px;height:26px;box-shadow:inset 0 2px 3px #fff5,inset -1px -2px 3px #0002}
 .palette .swatches button:hover{transform:translateY(-2px)}.swatches button.selectedTone{outline:2px solid #ffffffb5;outline-offset:2px}
 .palette .editTones label{display:block;margin:0;color:#aec1d0;font:600 11px/1.25 "Segoe UI",sans-serif;letter-spacing:.8px}
-.palette .editTones input,.palette #hexInput{display:block;margin:6px 0 0;width:50px;border:1px solid #d4e9ff21;border-radius:12px;background:#040b15a1;font:500 14px/1.3 Consolas,monospace;text-align:center;padding:8px 3px;user-select:text}
-.palette #hexInput{width:102px;text-transform:uppercase}.palette .editTones input[aria-invalid=true],.palette #hexInput[aria-invalid=true]{border-color:#ff777e}
+.palette .editTones input,.palette :is(#hexInput,#pen-hexInput){display:block;margin:6px 0 0;width:50px;border:1px solid #d4e9ff21;border-radius:12px;background:#040b15a1;font:500 14px/1.3 Consolas,monospace;text-align:center;padding:8px 3px;user-select:text}
+.palette :is(#hexInput,#pen-hexInput){width:102px;text-transform:uppercase}.palette .editTones input[aria-invalid=true],.palette :is(#hexInput,#pen-hexInput)[aria-invalid=true]{border-color:#ff777e}
 .palette .colorActions{margin-top:13px;border-top:1px solid #a9d9ff1f;padding-top:6px}
-.colorActions button,#restoreColor{font-size:12px;padding:8px 5px;color:#aec2d4}#restoreColor{color:var(--mint)}#restoreColor .ic{width:15px;height:15px}
-@media(max-height:660px){#spectrum{height:104px}.palette .swatches{margin:14px 0}}
+.colorActions button,:is(#restoreColor,#pen-restoreColor){font-size:12px;padding:8px 5px;color:#aec2d4}:is(#restoreColor,#pen-restoreColor){color:var(--mint)}:is(#restoreColor,#pen-restoreColor) .ic{width:15px;height:15px}
+@media(max-height:660px){:is(#spectrum,#pen-spectrum){height:104px}.palette .swatches{margin:14px 0}}
 @media(max-width:1050px){#legend button{font-size:11px;padding:4px;gap:5px}}
 
 #mapImg{position:fixed;overflow:visible;pointer-events:none;isolation:isolate}
@@ -293,19 +293,19 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 #userName:focus{box-shadow:0 0 0 1px var(--mint)}
 .who{cursor:default;gap:5px}#color,#ink{opacity:1}
 .hueRow{display:flex;align-items:center;gap:12px}
-.hueRow #hue{flex:1;width:auto}.hueRow #pickScreen{width:32px;height:32px;display:grid;place-items:center;flex:none}.hueRow #pickScreen svg{width:17px;height:17px}
-#colorPreview{width:39px;height:39px;flex:none;overflow:hidden;border-radius:50%;background:repeating-conic-gradient(#aaa 0% 25%,#eee 0% 50%) 50%/10px 10px;box-shadow:0 0 0 1px #fff4}
-#colorPreview i{display:block;width:100%;height:100%}
+.hueRow :is(#hue,#pen-hue){flex:1;width:auto}.hueRow :is(#pickScreen,#pen-pickScreen){width:32px;height:32px;display:grid;place-items:center;flex:none}.hueRow :is(#pickScreen,#pen-pickScreen) svg{width:17px;height:17px}
+:is(#colorPreview,#pen-colorPreview){width:39px;height:39px;flex:none;overflow:hidden;border-radius:50%;background:repeating-conic-gradient(#aaa 0% 25%,#eee 0% 50%) 50%/10px 10px;box-shadow:0 0 0 1px #fff4}
+:is(#colorPreview,#pen-colorPreview) i{display:block;width:100%;height:100%}
 .palette .alphaRow{gap:9px;display:flex;margin:11px 0 4px;font-size:12px}
 .alphaRow span,.alphaRow output{flex:none}.alphaRow output{min-width:33px;text-align:right;font-variant-numeric:tabular-nums}
-#colorAlpha{appearance:none;-webkit-appearance:none;width:140px;height:14px;border-radius:12px;margin:0;background:linear-gradient(to right,transparent,var(--active-color,#fff)),repeating-conic-gradient(#999 0% 25%,#e7e7e7 0% 50%) 50%/10px 10px}
-#colorAlpha::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;border:2px solid white;width:18px;height:18px;border-radius:50%;background:#182735;box-shadow:0 1px 4px #0009}
+:is(#colorAlpha,#pen-colorAlpha){appearance:none;-webkit-appearance:none;width:140px;height:14px;border-radius:12px;margin:0;background:linear-gradient(to right,transparent,var(--active-color,#fff)),repeating-conic-gradient(#999 0% 25%,#e7e7e7 0% 50%) 50%/10px 10px}
+:is(#colorAlpha,#pen-colorAlpha)::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;border:2px solid white;width:18px;height:18px;border-radius:50%;background:#182735;box-shadow:0 1px 4px #0009}
 .palette .swatches{margin:12px 0}
-#spectrum{border-radius:10px;margin:12px 0;height:160px}
+:is(#spectrum,#pen-spectrum){border-radius:10px;margin:12px 0;height:160px}
 #dataMsg{max-width:55vw;text-align:center;z-index:1}
 @media(max-width:1320px){header{gap:10px}#brand strong{font-size:16px}.picker{gap:5px;padding:0 8px}#auto,#autoMapBtn{padding:0 7px;gap:5px}#userName{width:82px}}
 @media(max-width:1050px){#brand strong{font-size:14px}header{gap:8px}#auto,#autoMapBtn{font-size:11px;padding:0 5px;gap:4px}#auto .toggle,#autoMapBtn .toggle{transform:scale(.85);transform-origin:center}#userName{width:67px}#brand{display:block}#connectBar{gap:3px}}
-@media(max-height:700px){#spectrum{height:120px}}
+@media(max-height:700px){:is(#spectrum,#pen-spectrum){height:120px}}
 /* The live backdrop is the sole source of the optical image. */
 #dlg,#notice,#floatMenu,#card,#peek,#cal,#hint,#dataMsg,#warn{
  --round:clamp(15px,3.6vmin,34px);--frost:blur(7px) saturate(115%);
@@ -334,15 +334,15 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 #dlg h2,#notice h2{font-size:21px;letter-spacing:.4px;margin:0 0 18px;gap:11px;text-shadow:0 1px 4px #0004}
 #dlg h2 .ic,#notice h2 .ic{box-sizing:content-box;padding:9px;border-radius:15px;width:22px;height:22px;background:linear-gradient(145deg,#474c53a6,#080b12cf);box-shadow:inset 0 1px 1px #fff4,0 2px 5px #0003;stroke-width:1.9}
 #dlg label,#notice .msg,#dlg small,#peek .tip{color:#dae0e8}
-#dlg input:not([type]),#dlg input[type=text],.palette .editTones input,.palette #hexInput{
+#dlg input:not([type]),#dlg input[type=text],.palette .editTones input,.palette :is(#hexInput,#pen-hexInput){
  background:#090b125c;border:1px solid #fff2;box-shadow:inset 0 2px 5px #0003,0 1px #ffffff15;color:#fafcff
 }
 #dlg input:not([type]):focus-visible,#dlg input[type=text]:focus-visible,.palette .editTones input:focus-visible{border-color:#87f8dc99;box-shadow:0 0 0 2px #66ffdb21}
-#dlg button:not(.primary):not(#ok):not(#connect):not([data-col]),#notice button:not(.primary):not(.dangerBtn),#floatMenu .pickOption:hover{
+#dlg button:not(.primary):not(#ok):not(#connect):not(.swatch),#notice button:not(.primary):not(.dangerBtn),#floatMenu .pickOption:hover{
  background:linear-gradient(165deg,#fff2,#ffffff0c);border-color:#ffffff20;box-shadow:inset 0 1px 0 #ffffff1a,0 2px 5px #0001
 }
 #dlg button:not(#clearShots):not(#clearLogs):not(#ok):not(#connect):not(.primary),#notice #reject{color:#edf2f9}
-#dlg button:hover:not(#ok):not(#connect):not(.primary):not([data-col]),#notice #reject:hover{background-color:#ffffff14}
+#dlg button:hover:not(#ok):not(#connect):not(.primary):not(.swatch),#notice #reject:hover{background-color:#ffffff14}
 #notice #approve.dangerBtn{background:#ff64712b;border-color:#ff9eaa47;color:#ffd1d3}
 #dlg #ok,#dlg #connect,#notice .primary{min-width:83px}
 #dlg #choices button{padding:9px 14px}
@@ -354,13 +354,42 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 #floatMenu .pickOption:focus:not(:focus-visible){outline:0}
 #floatMenu .colorTitle small,.palette .editTones label,.palette .colorActions button{color:#d7dce6}
 #floatMenu .palette{padding:10px 12px 6px}
-#floatMenu .palette #restoreColor{color:var(--mint)}
+#floatMenu .palette :is(#restoreColor,#pen-restoreColor){color:var(--mint)}
 @media(max-height:720px){#dlg,#notice{padding:20px 24px}#dlg label{margin:10px 0 6px}#dlg h2{margin-bottom:12px}}
 @media(prefers-reduced-motion:reduce){#dlg::backdrop,#notice::backdrop{animation:none!important}}
 #hint{max-width:min(345px,85vw);z-index:12;line-height:1.5;padding:8px 14px;font-size:12px;overflow-wrap:anywhere}
 @keyframes glassTip{from{opacity:0;scale:.92;translate:0 4px}to{opacity:1;scale:1;translate:0 0}}
 #hint:not([hidden]),#warn:not(:empty),#dataMsg:not(:empty){animation:glassTip .22s ease-out}
 @media(prefers-reduced-motion:reduce){#hint,#warn,#dataMsg{animation:none!important}}
+#dlg.penDialog{width:358px;padding:22px 25px 18px}
+#dlg.penDialog .palette{width:100%;padding:0}
+#dlg.penDialog h2{margin:0 0 14px}
+.lineSample{margin-left:auto;width:86px;height:30px;display:grid;place-items:center;background:#090f185c;border:1px solid #ffffff16;border-radius:14px}
+#pen-paint{width:64px;background:currentColor;border-radius:10px}
+#dlg.penDialog .alphaRow{align-items:center;margin:12px 0 0}
+#dlg.penDialog .alphaRow span{width:48px}
+#dlg.penDialog .alphaRow output{min-width:37px}
+#dlg.penDialog .alphaRow input{margin:0;flex:1}
+#dlg.penDialog .swatches{margin:16px 0 12px}
+#dlg.penDialog .swatch{padding:0;border-radius:50%;border:0}
+.penTones{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px;font-size:12px;color:#dae0e8}
+.penTones button{width:22px;height:22px;box-shadow:inset 0 2px 3px #fff5}
+.penTones button:hover{transform:translateY(-2px)}
+.penTones .selectedTone{outline:2px solid #fffc;outline-offset:2px}
+#dlg.penDialog .editTones label{margin:0}
+#dlg.penDialog .editTones input{padding:8px 3px;width:55px;border-radius:12px}
+#dlg.penDialog #pen-hexInput{width:104px}
+#dlg.penDialog .colorActions{padding-top:12px;gap:8px}
+#dlg.penDialog .colorActions button{padding:8px 12px}
+#dlg.penDialog #pen-doneColor{margin-left:auto;background:var(--mint);color:#0b3027;font-weight:600}
+#dlg.penDialog #pen-pickScreen{padding:0}
+@media(max-height:720px){
+ #dlg.penDialog{padding:16px 22px}
+ #dlg.penDialog h2{margin-bottom:10px}
+ #pen-spectrum{height:clamp(84px,19vh,134px);margin:10px 0}
+ #dlg.penDialog .alphaRow{margin-top:8px}
+ #dlg.penDialog .swatches{margin:12px 0 10px}
+}
 </style>
 <div id="terrain" aria-hidden="true"><svg viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#82b5d1" stroke-width=".9" stroke-opacity=".15"><defs><path id="contour" d="M-530 0C-480 -160 -310 -120 -250 -230S-70 -440 100 -370S210 -208 405 -147S570 83 390 165S282 366 105 387S-90 254 -238 243S-568 195 -530 0Z"/></defs><g transform="translate(54 17) rotate(-19)"><use href="#contour" transform="rotate(0.0) scale(0.180 0.170)"/><use href="#contour" transform="rotate(1.3) scale(0.245 0.219)"/><use href="#contour" transform="rotate(2.6) scale(0.310 0.268)"/><use href="#contour" transform="rotate(3.9000000000000004) scale(0.375 0.317)"/><use href="#contour" transform="rotate(5.2) scale(0.440 0.366)"/><use href="#contour" transform="rotate(6.5) scale(0.505 0.415)"/><use href="#contour" transform="rotate(7.800000000000001) scale(0.570 0.464)"/><use href="#contour" transform="rotate(9.1) scale(0.635 0.513)"/><use href="#contour" transform="rotate(10.4) scale(0.700 0.562)"/><use href="#contour" transform="rotate(11.700000000000001) scale(0.765 0.611)"/><use href="#contour" transform="rotate(13.0) scale(0.830 0.660)"/><use href="#contour" transform="rotate(14.3) scale(0.895 0.709)"/><use href="#contour" transform="rotate(15.600000000000001) scale(0.960 0.758)"/><use href="#contour" transform="rotate(16.900000000000002) scale(1.025 0.807)"/><use href="#contour" transform="rotate(18.2) scale(1.090 0.856)"/><use href="#contour" transform="rotate(19.5) scale(1.155 0.905)"/><use href="#contour" transform="rotate(20.8) scale(1.220 0.954)"/><use href="#contour" transform="rotate(22.1) scale(1.285 1.003)"/><use href="#contour" transform="rotate(23.400000000000002) scale(1.350 1.052)"/></g><g transform="translate(1270 832) rotate(-33)"><use href="#contour" transform="rotate(0.0) scale(0.180 0.170)"/><use href="#contour" transform="rotate(1.3) scale(0.245 0.219)"/><use href="#contour" transform="rotate(2.6) scale(0.310 0.268)"/><use href="#contour" transform="rotate(3.9000000000000004) scale(0.375 0.317)"/><use href="#contour" transform="rotate(5.2) scale(0.440 0.366)"/><use href="#contour" transform="rotate(6.5) scale(0.505 0.415)"/><use href="#contour" transform="rotate(7.800000000000001) scale(0.570 0.464)"/><use href="#contour" transform="rotate(9.1) scale(0.635 0.513)"/><use href="#contour" transform="rotate(10.4) scale(0.700 0.562)"/><use href="#contour" transform="rotate(11.700000000000001) scale(0.765 0.611)"/><use href="#contour" transform="rotate(13.0) scale(0.830 0.660)"/><use href="#contour" transform="rotate(14.3) scale(0.895 0.709)"/><use href="#contour" transform="rotate(15.600000000000001) scale(0.960 0.758)"/><use href="#contour" transform="rotate(16.900000000000002) scale(1.025 0.807)"/><use href="#contour" transform="rotate(18.2) scale(1.090 0.856)"/><use href="#contour" transform="rotate(19.5) scale(1.155 0.905)"/><use href="#contour" transform="rotate(20.8) scale(1.220 0.954)"/><use href="#contour" transform="rotate(22.1) scale(1.285 1.003)"/><use href="#contour" transform="rotate(23.400000000000002) scale(1.350 1.052)"/></g><g transform="translate(1356 42) rotate(165)"><use href="#contour" transform="rotate(0.0) scale(0.180 0.170)"/><use href="#contour" transform="rotate(1.3) scale(0.245 0.219)"/><use href="#contour" transform="rotate(2.6) scale(0.310 0.268)"/><use href="#contour" transform="rotate(3.9000000000000004) scale(0.375 0.317)"/><use href="#contour" transform="rotate(5.2) scale(0.440 0.366)"/><use href="#contour" transform="rotate(6.5) scale(0.505 0.415)"/><use href="#contour" transform="rotate(7.800000000000001) scale(0.570 0.464)"/><use href="#contour" transform="rotate(9.1) scale(0.635 0.513)"/><use href="#contour" transform="rotate(10.4) scale(0.700 0.562)"/><use href="#contour" transform="rotate(11.700000000000001) scale(0.765 0.611)"/><use href="#contour" transform="rotate(13.0) scale(0.830 0.660)"/><use href="#contour" transform="rotate(14.3) scale(0.895 0.709)"/><use href="#contour" transform="rotate(15.600000000000001) scale(0.960 0.758)"/><use href="#contour" transform="rotate(16.900000000000002) scale(1.025 0.807)"/><use href="#contour" transform="rotate(18.2) scale(1.090 0.856)"/><use href="#contour" transform="rotate(19.5) scale(1.155 0.905)"/><use href="#contour" transform="rotate(20.8) scale(1.220 0.954)"/><use href="#contour" transform="rotate(22.1) scale(1.285 1.003)"/><use href="#contour" transform="rotate(23.400000000000002) scale(1.350 1.052)"/></g><g transform="translate(-126 789) rotate(20)"><use href="#contour" transform="rotate(0.0) scale(0.180 0.170)"/><use href="#contour" transform="rotate(1.3) scale(0.245 0.219)"/><use href="#contour" transform="rotate(2.6) scale(0.310 0.268)"/><use href="#contour" transform="rotate(3.9000000000000004) scale(0.375 0.317)"/><use href="#contour" transform="rotate(5.2) scale(0.440 0.366)"/><use href="#contour" transform="rotate(6.5) scale(0.505 0.415)"/><use href="#contour" transform="rotate(7.800000000000001) scale(0.570 0.464)"/><use href="#contour" transform="rotate(9.1) scale(0.635 0.513)"/><use href="#contour" transform="rotate(10.4) scale(0.700 0.562)"/><use href="#contour" transform="rotate(11.700000000000001) scale(0.765 0.611)"/><use href="#contour" transform="rotate(13.0) scale(0.830 0.660)"/><use href="#contour" transform="rotate(14.3) scale(0.895 0.709)"/><use href="#contour" transform="rotate(15.600000000000001) scale(0.960 0.758)"/><use href="#contour" transform="rotate(16.900000000000002) scale(1.025 0.807)"/><use href="#contour" transform="rotate(18.2) scale(1.090 0.856)"/><use href="#contour" transform="rotate(19.5) scale(1.155 0.905)"/><use href="#contour" transform="rotate(20.8) scale(1.220 0.954)"/><use href="#contour" transform="rotate(22.1) scale(1.285 1.003)"/><use href="#contour" transform="rotate(23.400000000000002) scale(1.350 1.052)"/></g></svg></div>
 <div aria-hidden="true" id="mapImg" hidden></div><canvas id="board"></canvas>
@@ -841,44 +870,73 @@ function pointColors(){
   if(document.documentElement){document.documentElement.style.setProperty('--tone-'+k,col);document.documentElement.style.setProperty('--tone-alpha-'+k,c.pointAlpha?.[k]??1)}
  }
 }
-function palette(input,key=null){
+function palette(input,key=null,brush=false){
  const point=key!==null,ink=input.id==='ink',old=point?symbols[key][2]:input.value,original=point?baseTones[key]:ink?'#ffc669':'#7deace'
- let alphaKey=point?key:ink?'ink':'player',oldAlpha=point?(c.pointAlpha[key]??1):ink?c.alpha:c.playerAlpha,currentAlpha=Number.isFinite(oldAlpha)?oldAlpha:1
+ let oldAlpha=point?(c.pointAlpha[key]??1):ink?c.alpha:c.playerAlpha,currentAlpha=Number.isFinite(oldAlpha)?oldAlpha:1
  let colors=['#ff6479','#ff9d4e','#ffdf58','#68ef96','#53efd7','#54afff','#ae8cff','#fb86d4']
  const title=point?({pmc:'PMC 撤离点',scav:'SCAV 撤离点',coop:'合作撤离点',transit:'转移点',power:'开关',common:'通用撤离点'}[key]+'颜色'):ink?'标记颜色':'玩家颜色'
  const tip=point?'仅更改本机地图与列表':''
  const caption=point?tip:ink?'新绘制的线条、图形和图钉':'方向箭头、任务水滴和区域'
- let inner='<div class="palette"><div class="colorTitle"><i id="paint">'+ico(point?symbols[key][0]:ink?'office':'target')+'</i><div><b>'+title+'</b><small>'+caption+'</small></div><button title="完成" aria-label="完成" id="doneColor">'+ico('check')+'</button></div>'
+ const legacy=['#ff846d','#ffd988','#87efce','#6ecaff','#9884ff','#ee95e7']
+ const initialWidth=c.width
+ const prefix=brush?'pen-':''
+ const fieldById=id=>$(prefix+id),bind=(id,fn)=>fieldById(id).onclick=fn
+ const finish=brush?()=>dismiss($('dlg')):closeMenu
+ const swatch=(col,i)=>'<button class="swatch" id="tone'+i+'" aria-label="'+col+'" title="'+col+'" style="background:'+col+'"></button>'
+ let inner='<div class="palette">'
+ if(brush)inner+='<h2>'+ico('pen')+'画笔样式<span class="lineSample" aria-hidden="true"><i id="paint"></i></span></h2>'
+ else inner+='<div class="colorTitle"><i id="paint">'+ico(point?symbols[key][0]:ink?'office':'target')+'</i><div><b>'+title+'</b><small>'+caption+'</small></div><button title="完成" aria-label="完成" id="doneColor">'+ico('check')+'</button></div>'
  inner+='<div id="spectrum" tabindex="0" role="group" aria-label="饱和度与明度，可用方向键调整"><i id="toneCursor"></i></div><div class="hueRow">'+(window.EyeDropper?'<button id="pickScreen" title="屏幕取色" aria-label="屏幕取色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m14 6 4 4m-3-6 5 5a2 2 0 0 1-2.8 2.8l-1-1L7 20H4v-3l9.2-9.2-1-1A2 2 0 0 1 15 4Z"/></svg></button>':'')+'<div id="colorPreview"><i></i></div><input aria-label="色相" title="色相" type=range min="0" max="360" step=".1" id="hue"></div>'
  inner+='<label class="alphaRow"><span>不透明度</span><input type="range" min="0" max="100" step="1" id="colorAlpha"><output id="alphaValue"></output></label>'
- inner+='<div class="swatches">'+colors.map((s,i)=>'<button id="tone'+i+'" aria-label="'+s+'" title="'+s+'" style="background:'+s+'"></button>').join('')+'</div>'
- inner+='<div class="editTones"><label>HEX<input title="十六进制色值" spellcheck="false" maxlength="7" id="hexInput"></label>'+['R','G','B'].map((s,i)=>'<label>'+s+'<input inputmode="numeric" maxlength="3" id="channel'+i+'"></label>').join('')+'</div>'
- inner+='<div class="colorActions"><button id="defaultColor">恢复默认</button><button id="restoreColor">'+ico('undo')+'还原</button></div></div>'
- menu(input,inner,ink)
- let el=$('floatMenu'),a=input.getBoundingClientRect()
- if(point)el.style.top=Math.max(9,a.top-el.offsetHeight-16)+'px'
- if(!point&&!ink){
-  let r=$('connectBar').getBoundingClientRect()
-  el.style.left=Math.max(9,r.right-el.offsetWidth)+'px'
-  el.style.top=Math.max(9,Math.min(innerHeight-el.offsetHeight-10,r.bottom+12))+'px'
+ if(brush)inner+='<label class="alphaRow"><span>线宽</span><input type="range" min="1" max="12" step="1" id="width"><output id="widthValue"></output></label>'
+ inner+='<div class="swatches">'+colors.map(swatch).join('')+'</div>'
+ if(brush){
+  inner+='<div class="penTones"><span>画笔预设</span>'+legacy.map((col,i)=>swatch(col,i+colors.length)).join('')+'</div>'
+  colors=colors.concat(legacy)
  }
- if(ink)el.style.left=Math.min(innerWidth-el.offsetWidth-9,$('tools').getBoundingClientRect().right+14)+'px'
- if(ink)el.style.top=Math.max(9,Math.min(innerHeight-el.offsetHeight-18,a.top-el.offsetHeight+48))+'px'
+ inner+='<div class="editTones"><label>HEX<input title="十六进制色值" spellcheck="false" maxlength="7" id="hexInput"></label>'+['R','G','B'].map((s,i)=>'<label>'+s+'<input inputmode="numeric" maxlength="3" id="channel'+i+'"></label>').join('')+'</div>'
+ inner+='<div class="colorActions"><button id="defaultColor">恢复默认</button><button id="restoreColor">'+ico('undo')+'还原</button>'+(brush?'<button class="primary" id="doneColor">完成</button>':'')+'</div></div>'
+ const el=brush?$('dlg'):$('floatMenu')
+ if(brush){
+  closeMenu()
+  el.className='penDialog'
+  el.innerHTML=inner.replace(/ id="/g,' id="'+prefix)
+  const width=fieldById('width')
+  width.value=c.width
+  function showWidth(){
+   fieldById('widthValue').textContent=width.value+' px'
+   fieldById('paint').style.height=width.value+'px'
+  }
+  width.oninput=()=>{c.width=+width.value;showWidth();save()}
+  showWidth()
+  enterModal(el)
+ }else{
+  menu(input,inner,ink)
+  let a=input.getBoundingClientRect()
+  if(point)el.style.top=Math.max(9,a.top-el.offsetHeight-16)+'px'
+  if(!point&&!ink){
+   let r=$('connectBar').getBoundingClientRect()
+   el.style.left=Math.max(9,r.right-el.offsetWidth)+'px'
+   el.style.top=Math.max(9,Math.min(innerHeight-el.offsetHeight-10,r.bottom+12))+'px'
+  }
+  if(ink)el.style.left=Math.min(innerWidth-el.offsetWidth-9,$('tools').getBoundingClientRect().right+14)+'px'
+  if(ink)el.style.top=Math.max(9,Math.min(innerHeight-el.offsetHeight-18,a.top-el.offsetHeight+48))+'px'
+ }
  let h=0,s=0,v=0,current=old
  function paint(hex,src,emit=true){
   if(!validHex(hex))return
   current=hex.toLowerCase()
   if(src!=='sv')[h,s,v]=toHSV(current,h)
   let rgb=rgbValues(current)
-  $('spectrum').style.backgroundColor='hsl('+h+',100%,50%)'
-  $('toneCursor').style.left=(100*s)+'%';$('toneCursor').style.top=(100-100*v)+'%'
-  $('toneCursor').style.backgroundColor=current
-  $('hue').value=h;$('hue').style.setProperty('--hue','hsl('+h+',100%,50%)')
-  $('paint').style.color=current;$('colorPreview').firstChild.style.backgroundColor=current;$('colorAlpha').style.setProperty('--active-color',current);paintAlpha(currentAlpha,false)
-  if(src!=='hex')$('hexInput').value=current.toUpperCase()
-  $('hexInput').removeAttribute('aria-invalid')
-  rgb.forEach((n,i)=>{if(src!==i)$('channel'+i).value=n;$('channel'+i).removeAttribute('aria-invalid')})
-  colors.forEach((col,i)=>$('tone'+i).className=col===current?'selectedTone':'')
+  fieldById('spectrum').style.backgroundColor='hsl('+h+',100%,50%)'
+  fieldById('toneCursor').style.left=(100*s)+'%';fieldById('toneCursor').style.top=(100-100*v)+'%'
+  fieldById('toneCursor').style.backgroundColor=current
+  fieldById('hue').value=h;fieldById('hue').style.setProperty('--hue','hsl('+h+',100%,50%)')
+  fieldById('paint').style.color=current;fieldById('colorPreview').firstChild.style.backgroundColor=current;fieldById('colorAlpha').style.setProperty('--active-color',current);paintAlpha(currentAlpha,false)
+  if(src!=='hex')fieldById('hexInput').value=current.toUpperCase()
+  fieldById('hexInput').removeAttribute('aria-invalid')
+  rgb.forEach((n,i)=>{if(src!==i)fieldById('channel'+i).value=n;fieldById('channel'+i).removeAttribute('aria-invalid')})
+  colors.forEach((col,i)=>fieldById('tone'+i).classList.toggle('selectedTone',col===current))
   if(!emit)return
   if(point){
    if(current===original)delete c.pointColors[key]
@@ -888,20 +946,26 @@ function palette(input,key=null){
  }
  function paintAlpha(value,emit=true){
   currentAlpha=Math.max(0,Math.min(1,value))
-  $('colorAlpha').value=Math.round(currentAlpha*100);$('alphaValue').textContent=Math.round(currentAlpha*100)+'%'
-  $('colorPreview').firstChild.style.opacity=currentAlpha
+  fieldById('colorAlpha').value=Math.round(currentAlpha*100);fieldById('alphaValue').textContent=Math.round(currentAlpha*100)+'%'
+  fieldById('colorPreview').firstChild.style.opacity=currentAlpha
+  if(brush)fieldById('paint').style.opacity=currentAlpha
   if(!emit)return
   if(point){c.pointAlpha[key]=currentAlpha;pointColors()}
   else if(ink){c.alpha=currentAlpha;if($('opacity'))$('opacity').textContent=Math.round(currentAlpha*100)+'%'}
   else c.playerAlpha=currentAlpha
   input.style.setProperty('--picked-alpha',currentAlpha);save();draw()
  }
- paint(old,null,false);$('colorAlpha').oninput=e=>paintAlpha(+e.target.value/100)
- on('doneColor',closeMenu);on('restoreColor',()=>{paint(old);paintAlpha(oldAlpha)});on('defaultColor',()=>{paint(original);paintAlpha(1)})
- colors.forEach((x,i)=>on('tone'+i,()=>paint(x)))
- if($('pickScreen')){const field=$('hexInput');on('pickScreen',()=>new window.EyeDropper().open().then(({sRGBHex})=>{if($('hexInput')===field)paint(sRGBHex)}).catch(()=>{}))}
+ function resetWidth(value){
+  if(!brush)return
+  const width=fieldById('width')
+  width.value=value;width.oninput()
+ }
+ paint(old,null,false);fieldById('colorAlpha').oninput=e=>paintAlpha(+e.target.value/100)
+ bind('doneColor',finish);bind('restoreColor',()=>{paint(old);paintAlpha(oldAlpha);resetWidth(initialWidth)});bind('defaultColor',()=>{paint(original);paintAlpha(1);resetWidth(3)})
+ colors.forEach((x,i)=>bind('tone'+i,()=>paint(x)))
+ if(fieldById('pickScreen')){const field=fieldById('hexInput');bind('pickScreen',()=>new window.EyeDropper().open().then(({sRGBHex})=>{if(fieldById('hexInput')===field&&(brush?el.open:!el.hidden)&&!el._closing)paint(sRGBHex)}).catch(()=>{}))}
  const apply=()=>paint(fromHSV(h,s,v),'sv')
- const pad=$('spectrum')
+ const pad=fieldById('spectrum')
  function pick(e){
   let rect=pad.getBoundingClientRect()
   s=Math.min(1,Math.max(0,(e.clientX-rect.left)/rect.width))
@@ -917,13 +981,13 @@ function palette(input,key=null){
   s=Math.max(0,Math.min(1,s+delta*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))))
   v=Math.max(0,Math.min(1,v+delta*((e.key==='ArrowUp')-(e.key==='ArrowDown'))));apply()
  }
- $('hue').oninput=e=>{h=+e.target.value;apply()}
- $('hexInput').oninput=e=>{
+ fieldById('hue').oninput=e=>{h=+e.target.value;apply()}
+ fieldById('hexInput').oninput=e=>{
   let hex='#'+e.target.value.trim().replace(/^#/,'')
   if(validHex(hex))paint(hex,'hex');else e.target.setAttribute('aria-invalid','true')
  }
  for(let i=0;i<3;i++){
-  $('channel'+i).oninput=e=>{
+  fieldById('channel'+i).oninput=e=>{
    let a=e.target.value
    if(!/^\d{1,3}$/.test(a)||+a>255){e.target.setAttribute('aria-invalid','true');return}
    let rgb=rgbValues(current);rgb[i]=+a;paint(hexRGB(rgb),i)
@@ -932,7 +996,7 @@ function palette(input,key=null){
  for(let field of el.querySelectorAll('.editTones input')){
   field.onfocus=()=>field.select()
   field.onblur=()=>paint(current,null,false)
-  field.onkeydown=e=>{if(e.key==='Enter'){if(field.getAttribute('aria-invalid')==='true'){field.select();return}field.blur();closeMenu()}}
+  field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(field.getAttribute('aria-invalid')==='true'){field.select();return}field.blur();finish()}}
  }
 }
 document.addEventListener('pointerdown',e=>{
@@ -1087,11 +1151,11 @@ function op(type,more){return {opId:uid(),type,mapId:c.map,floor:floorNames()[c.
 function push(o){if(c.online)pending.push(o);save();draw()}
 function remove(list){if(!list.length)return;room().ink=room().ink.filter(o=>!list.includes(o));push(op('erase',{deletedIds:list.map(o=>o.stroke.id)}))}
 function tools(){
- $('tools').innerHTML=['hand','pen','rect','ellipse','office','eraser','undo','trash'].map((t,i)=>{let name=['拖动地图','画笔','矩形','椭圆','图钉','橡皮','撤销','清空本层'][i];return (i===6?'<i></i>':'')+'<button id="t'+i+'" title="'+name+'" aria-label="'+name+'">'+ico(t)+'</button>'}).join('')+'<i></i><input type=color id="ink" title="标记颜色" aria-label="标记颜色"><button id="opacity" title="透明度和线宽">'+Math.round(c.alpha*100)+'%</button>'
+ $('tools').innerHTML=['hand','pen','rect','ellipse','office','eraser','undo','trash'].map((t,i)=>{let name=['拖动地图','画笔','矩形','椭圆','图钉','橡皮','撤销','清空本层'][i];return (i===6?'<i></i>':'')+'<button id="t'+i+'" title="'+name+'" aria-label="'+name+'">'+ico(t)+'</button>'}).join('')+'<i></i><input type=color id="ink" title="标记颜色" aria-label="标记颜色"><button id="opacity" title="画笔样式" aria-label="画笔样式">'+Math.round(c.alpha*100)+'%</button>'
  $('board').style.cursor=mode?'crosshair':'grab' 
  $('ink').value=c.ink;$('ink').oninput=e=>{c.ink=e.target.value;save()};$('t'+mode).className='on'
  for(let i=0;i<8;i++)on('t'+i,async()=>{let ink=room().ink.filter(o=>o.mapId===c.map&&o.floor===floorNames()[c.level]);if(i===6)return remove(ink.slice(-1));if(i===7)return (await ask('清除自己在本层的所有标记？','清空','清空绘图'))&&remove(ink);mode=i;tools()})
- on('opacity',()=>{dialog('画笔样式','透明度 <input type=range min=0 max=100 id=alpha> <span id=val></span><p>线宽 <input type=range min=1 max=12 id=width></p>'+['#ff846d','#ffd988','#87efce','#6ecaff','#9884ff','#ee95e7'].map(v=>'<button style="background:'+v+'" data-col="'+v+'"></button>').join(' '));$('alpha').value=c.alpha*100;$('val').textContent=Math.round(c.alpha*100)+'%';$('width').value=c.width;$('alpha').oninput=()=>{c.alpha=$('alpha').value/100;$('val').textContent=$('alpha').value+'%';tools();save()};$('width').oninput=()=>{c.width=+$('width').value;save()};document.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{c.ink=b.dataset.col;tools();save()})})
+ on('opacity',()=>palette($('ink'),null,true))
 }
 let board=$('board')
 board.onwheel=e=>{e.preventDefault();if(e.altKey&&!adjusting){c.level=(c.level+(e.deltaY<0?1:-1)+floorNames().length)%floorNames().length;c.auto=false;loadMap(false);return}zoom(e.deltaY<0?1.2:1/1.2,e.x,e.y)}
@@ -1107,7 +1171,7 @@ board.onpointermove=e=>{
  if(!stay&&!mode&&!adjusting&&!drag){let t=targets.find(g=>g.poi&&hitSymbol(g,e.x,e.y));board.style.cursor=t?'pointer':'grab';showPeek(t,false)}
  let p=world(e.x,e.y);$('coords').textContent='X '+p[0].toFixed(1)+'   Z '+p[1].toFixed(1);if(drag&&adjusting){alignment().x=(e.x-drag[0])/scale;alignment().y=(e.y-drag[1])/scale;draw();return}if(drag){fitted=false;ox=e.x-drag[0];oy=e.y-drag[1];draw()}if(draft&&mode!==4){if(mode===1&&draft.stroke.points.length<25000)draft.stroke.points.push(p);else draft.stroke.points[1]=p;draw()}}
 board.onpointerup=board.onpointercancel=()=>{drag=null;if(draft){let o=draft;draft=null;room().ink.push(o);push(o)}}
-function dialog(title,body,actions='',symbol=''){closeMenu();let d=$('dlg');d.className=title==='画笔样式'?'penDialog':'';d.innerHTML='<h2>'+ico(symbol||(/任务/.test(title)?'quest':/数据/.test(title)?'database':/截图历史/.test(title)?'history':/画笔/.test(title)?'pen':/战局|在线/.test(title)?'team':'settings'))+esc(title)+'</h2>'+body+'<hr style="border:0;border-top:1px solid #ffffff18;margin:20px 0">'+row(button('cancel','关闭')+'<div class=grow></div>'+actions);on('cancel',()=>dismiss(d));enterModal(d)}
+function dialog(title,body,actions='',symbol=''){closeMenu();let d=$('dlg');d.className='';d.innerHTML='<h2>'+ico(symbol||(/任务/.test(title)?'quest':/数据/.test(title)?'database':/截图历史/.test(title)?'history':/画笔/.test(title)?'pen':/战局|在线/.test(title)?'team':'settings'))+esc(title)+'</h2>'+body+'<hr style="border:0;border-top:1px solid #ffffff18;margin:20px 0">'+row(button('cancel','关闭')+'<div class=grow></div>'+actions);on('cancel',()=>dismiss(d));enterModal(d)}
 function players(){return [{clientId:c.id,nickname:c.name,color:c.color,tasks:[...new Set([...state.activeTasks,...c.manual])]},...peers.filter(p=>p.clientId!==c.id)]}
 function taskList(p){
  let groups=[[],[]]
