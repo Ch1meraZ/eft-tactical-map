@@ -5,6 +5,10 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
+[assembly: System.Reflection.AssemblyTitle("EFT Tactical Map")]
+[assembly: System.Reflection.AssemblyProduct("EFT Tactical Map")]
+[assembly: System.Reflection.AssemblyVersion("1.3.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.3.1.0")]
 class MapWindow : Form {
  WebView2 view=new WebView2();
  NotifyIcon tray=new NotifyIcon();

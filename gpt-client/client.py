@@ -197,7 +197,8 @@ class Handler(BaseHTTPRequestHandler):
  def reply(self,data,mime='application/json',code=200):
   self.send_response(code);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(data)
  def do_GET(self):
-  if self.path=='/'+token:self.reply((ROOT/'index.html').read_bytes(),'text/html; charset=utf-8')
+  if self.path in ('/favicon.ico','/favicon.ico?v=1.3.1'):self.reply((BASE/'TacticalMap.ico').read_bytes(),'image/x-icon')
+  elif self.path=='/'+token:self.reply((ROOT/'index.html').read_bytes(),'text/html; charset=utf-8')
   elif (m:=re.fullmatch(r'/maps/([a-zA-Z0-9_-]+)\.svg\?floor=(\d+)(?:&part=(context|structure))?',self.path)):
    k,level=m[1],int(m[2]);part=m[3]
    meta=localmaps().get(k,{})
@@ -265,7 +266,7 @@ def catalog():
   points[k]=combined
  return dict(maps=baseline,tasks=latest.get('tasks') or read(BASE/'tasks.json',{}),poi=points)
 def download(addr):
- with urlopen(Request(addr,headers={'User-Agent':'EFT-Map/1.3.0'}),timeout=12 if 'nuget.org' in addr else 18) as r:return r.read(90000000)
+ with urlopen(Request(addr,headers={'User-Agent':'EFT-Map/1.3.1'}),timeout=12 if 'nuget.org' in addr else 18) as r:return r.read(90000000)
 def feed(key):
  data=json.loads(download('https://json.tarkov.dev/regular/'+key))
  x=data.get('data',data)
@@ -324,7 +325,7 @@ def native(target):
  import zipfile,io
  dest=DATA/'shell'
  dest.mkdir(exist_ok=True)
- shell=dest/'EFTTacticalMap8.exe'
+ shell=dest/'EFTTacticalMap9.exe'
  if not shell.exists():
   dlls=['Microsoft.Web.WebView2.'+x+'.dll' for x in ['Core','WinForms']]
   if not all((dest/d).is_file() for d in dlls+['WebView2Loader.dll']):
@@ -334,7 +335,7 @@ def native(target):
     path=next(k for k in sdk.namelist() if k.endswith('/'+dll) and ('/net4' in k or '/win-x64/native/' in k) and (k.startswith('lib/') or k.startswith('runtimes/')))
     (dest/dll).write_bytes(sdk.read(path))
   csc=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-  subprocess.run([str(csc),'/target:winexe','/platform:x64','/codepage:65001','/out:EFTTacticalMap8.exe','/win32icon:'+str(BASE/'TacticalMap.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll']+['/r:'+d for d in dlls]+[str(ROOT/'Shell.cs')],cwd=dest,creationflags=0x8000000,check=True,capture_output=True)
+  subprocess.run([str(csc),'/target:winexe','/platform:x64','/codepage:65001','/out:EFTTacticalMap9.exe','/win32icon:'+str(BASE/'TacticalMap.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll']+['/r:'+d for d in dlls]+[str(ROOT/'Shell.cs')],cwd=dest,creationflags=0x8000000,check=True,capture_output=True)
  return subprocess.call([str(shell),target,str(os.getpid())],cwd=dest)==0
 
 def main():
