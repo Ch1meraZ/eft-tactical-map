@@ -3,7 +3,7 @@ setlocal DisableDelayedExpansion
 cd /d "%~dp0"
 set "DEST=%LOCALAPPDATA%\Programs\EFT Tactical Map Batch"
 if exist "%LOCALAPPDATA%\Programs\EFT-North-Batch\client.py" set "DEST=%LOCALAPPDATA%\Programs\EFT-North-Batch"
-echo EFT Tactical Map - Batch 1.2.1 Beta 8
+echo EFT Tactical Map - Batch 1.2.1 Beta 9
 echo Default installation folder:
 echo %DEST%
 set /p "DEST=Installation folder (ENTER for default): "

@@ -15,3 +15,4 @@
 | 2026-12-23 06:35 | 1.2.1-beta6 | 针对 Beta 5 的功能问题进行修复。 | [v1.2.1-beta6](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta6) |
 | 2026-12-23 06:42 | 1.2.1-beta7 | 修正五张地图的坐标和楼层范围。 | [v1.2.1-beta7](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta7) |
 | 2026-12-23 09:44 | 1.2.1-beta8 | 应用内弹窗使用动态半透明玻璃材质、折射与开合动画。 | [v1.2.1-beta8](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta8) |
+| 2026-12-23 10:03 | 1.2.1-beta9 | 优化液态玻璃动态模糊、折射和弹窗交互。 | [v1.2.1-beta9](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta9) |

@@ -306,60 +306,31 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 @media(max-width:1320px){header{gap:10px}#brand strong{font-size:16px}.picker{gap:5px;padding:0 8px}#auto,#autoMapBtn{padding:0 7px;gap:5px}#userName{width:82px}}
 @media(max-width:1050px){#brand strong{font-size:14px}header{gap:8px}#auto,#autoMapBtn{font-size:11px;padding:0 5px;gap:4px}#auto .toggle,#autoMapBtn .toggle{transform:scale(.85);transform-origin:center}#userName{width:67px}#brand{display:block}#connectBar{gap:3px}}
 @media(max-height:700px){#spectrum{height:120px}}
-/* Floating surfaces. The map and its permanent controls retain their own material. */
+/* The live backdrop is the sole source of the optical image. */
 #dlg,#notice,#floatMenu,#card,#peek,#cal,#hint,#dataMsg,#warn{
- --round:40px;--lx:23%;--ly:2%;--arc:25%;--rx:75%;--ry:100%;
- --tint:rgba(23,25,32,.62);
- border-radius:var(--round);border:1px solid #f4faff32;border-top-color:#f8fbff58;border-bottom-color:#e3eeff40;
- color:#f7f9ff;
- background:
- radial-gradient(ellipse 58% 17% at var(--arc) -3%,#fff3,transparent 80%),
- radial-gradient(ellipse 34% 9% at var(--rx) 104%,#fcfdff38,transparent 92%),
- radial-gradient(ellipse 46% 39% at var(--lx) var(--ly),#e7f6ff17,transparent 94%),
- linear-gradient(132deg,#fff1,transparent 31%,#090b120a 68%,#fff1),
- var(--tint);
- -webkit-backdrop-filter:blur(17px) saturate(137%);backdrop-filter:blur(15px) saturate(145%);
- box-shadow:0 22px 55px -12px #0009,0 3px 9px #0004,0 0 0 1px #080a1038,
- inset 0 1px 1px #fff3,inset 0 -1px 1px #fff2,inset 2px 0 4px -2px #fcfdff59,inset -2px 0 5px -3px #e9f2ff77,
- inset 0 -6px 13px -7px #d6e2ff50,inset 0 6px 14px -8px #fff4;
+ --round:clamp(15px,3.6vmin,34px);--frost:blur(7px) saturate(115%);
+ --tint:rgba(22,24,30,.51);
+ border-radius:var(--round);border:1px solid #f4faff2c;border-top-color:#f8fbff43;border-bottom-color:#e3eeff36;
+ color:#f7f9ff;background:var(--tint);
+ -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--lens,var(--frost));
+ box-shadow:
+ inset 0 1px 1px #fff2,inset 0 -1px 2px #fff2,inset 2px 0 4px -2px #fcfdff4a,inset -2px 0 5px -3px #e9f2ff58,
+ inset 0 -5px 12px -7px #d6e2ff42,inset 0 5px 13px -8px #fff4;
 }
 #dlg,#notice{padding:27px 29px 24px}
-#dlg{width:480px}#notice{--round:38px}
-#floatMenu{--round:30px;padding:9px}
-#peek,#hint{--round:19px;--tint:rgba(21,25,32,.73)}
-#card,#cal{--round:29px}
-#dataMsg,#warn,#hint{--round:18px;box-shadow:0 6px 16px #0003,inset 0 1px 3px #fff2}
+#dlg{width:480px}#notice{--tint:rgba(24,25,31,.60)}
+#floatMenu{padding:9px;--tint:rgba(21,24,31,.56)}
+#peek,#hint{--tint:rgba(21,25,32,.63)}
+#dataMsg,#warn,#hint{--round:13px;box-shadow:inset 0 1px 3px #fff2}
 #dataMsg{color:#ffe1a5}#warn{--tint:#4e182ccb;color:#ffe2e9}
-#dlg::backdrop,#notice::backdrop{background:#02040a4a;backdrop-filter:blur(3px) saturate(90%);animation:veil .32s both}
+#dlg::backdrop,#notice::backdrop{background:#02040a33;backdrop-filter:none;animation:glassShade .24s both}
 #notice::backdrop{background:#02040a58}
-#dlg.leaving::backdrop,#notice.leaving::backdrop{animation:unveil .19s ease-in both}
-#dlg::before,#notice::before,#floatMenu::before,#peek::before,#card::before,#cal::before,
-#dlg::after,#notice::after,#floatMenu::after,#peek::after,#card::after,#cal::after{
- content:"";pointer-events:none;position:absolute;left:0;top:var(--scroll,0px);height:100%;width:100%;
- box-sizing:border-box;border-radius:calc(var(--round) - 1px)
-}
-#dlg::before,#notice::before,#floatMenu::before,#peek::before,#card::before,#cal::before{
- z-index:-1;backdrop-filter:var(--lens,none);background:
- radial-gradient(ellipse 26% 5% at var(--arc) 100%,#ffffff37,transparent 88%),
- linear-gradient(131deg,transparent 33%,#e3f7ff02 41%,#e3f7ff13 47.6%,#ffffff24 49%,#ffffff19 49.6%,#d1ebff06 52%,transparent 58%) var(--lx) 50% / 150% 140% no-repeat;
- opacity:.85
-}
-#dlg::after,#notice::after,#floatMenu::after,#peek::after,#card::after,#cal::after{
- z-index:6;padding:1.5px;
- background:radial-gradient(ellipse 33% 29% at var(--lx) var(--ly),#fff,transparent),
- radial-gradient(ellipse 30% 24% at var(--rx) var(--ry),#fff9,transparent),
- linear-gradient(134deg,#ffffff96 0%,#fff0 19%,#ffffff0f 37%,#fff9 49%,#ffffff0d 55%,#fff0 73%,#ffffff88);
- -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
- -webkit-mask-composite:xor;mask-composite:exclude
-}
-@supports not (-webkit-mask-composite:xor){#dlg::after,#notice::after,#floatMenu::after,#peek::after,#card::after,#cal::after{display:none}}
+#dlg.leaving::backdrop,#notice.leaving::backdrop{animation:glassShade .18s ease-in reverse both}
+@keyframes glassShade{from{background-color:transparent}}
+#dlg h2,#notice h2{cursor:grab;touch-action:none}
+#dlg.dragGlass h2,#notice.dragGlass h2{cursor:grabbing}
+#floatMenu .pickOption{border-radius:clamp(10px,calc(var(--round) - 8px),18px)}
 @supports not (backdrop-filter:blur(1px)){#dlg,#notice,#floatMenu,#card,#peek,#cal,#hint,#dataMsg,#warn{--tint:#191d27f7}}
-@keyframes refractEntry{
- 0%{background-position:0 0,210% 50%;opacity:.2}
- 37%{opacity:1}
- 100%{background-position:0 0,var(--lx) 50%;opacity:.85}
-}
-[data-flow=in]::before{animation:refractEntry .86s cubic-bezier(.2,.68,.26,1) both}
 #dlg h2,#notice h2{font-size:21px;letter-spacing:.4px;margin:0 0 18px;gap:11px;text-shadow:0 1px 4px #0004}
 #dlg h2 .ic,#notice h2 .ic{box-sizing:content-box;padding:9px;border-radius:15px;width:22px;height:22px;background:linear-gradient(145deg,#474c53a6,#080b12cf);box-shadow:inset 0 1px 1px #fff4,0 2px 5px #0003;stroke-width:1.9}
 #dlg label,#notice .msg,#dlg small,#peek .tip{color:#dae0e8}
@@ -378,14 +349,14 @@ dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit
 #dlg .row:last-child,#notice .row:last-child{align-items:center}
 #card .profileHead{background:#1b2029bf;backdrop-filter:blur(14px);border-radius:19px}
 #floatMenu .picked{background:#77ffe422;box-shadow:inset 0 1px 2px #adffec32}
-#floatMenu .pickOption{border-radius:18px;color:#eef3fa}
+#floatMenu .pickOption{color:#eef3fa}
 #floatMenu .pickOption.picked{color:#96ffe4}
 #floatMenu .pickOption:focus:not(:focus-visible){outline:0}
 #floatMenu .colorTitle small,.palette .editTones label,.palette .colorActions button{color:#d7dce6}
 #floatMenu .palette{padding:10px 12px 6px}
 #floatMenu .palette #restoreColor{color:var(--mint)}
-@media(max-height:720px){#dlg,#notice{padding:20px 24px;--round:29px}#dlg label{margin:10px 0 6px}#dlg h2{margin-bottom:12px}}
-@media(prefers-reduced-motion:reduce){[data-flow]::before,#dlg::backdrop,#notice::backdrop{animation:none!important}}
+@media(max-height:720px){#dlg,#notice{padding:20px 24px}#dlg label{margin:10px 0 6px}#dlg h2{margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){#dlg::backdrop,#notice::backdrop{animation:none!important}}
 #hint{max-width:min(345px,85vw);z-index:12;line-height:1.5;padding:8px 14px;font-size:12px;overflow-wrap:anywhere}
 @keyframes glassTip{from{opacity:0;scale:.92;translate:0 4px}to{opacity:1;scale:1;translate:0 0}}
 #hint:not([hidden]),#warn:not(:empty),#dataMsg:not(:empty){animation:glassTip .22s ease-out}
@@ -643,76 +614,106 @@ function locate(p){
 }
 function zoom(f,x=frame().x,y=frame().y){glideTicket++;closePeek();fitted=false;let s=Math.min(150,Math.max(.04,scale*f));ox=x+(ox-x)*s/scale;oy=y+(oy-y)*s/scale;scale=s;draw()}
 const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
-// Compute a small normal map for the curved rim. The center remains undistorted.
+// Geometry is measured in CSS pixels. The compositor samples the live background,
+// never a screen capture. Only the two-channel displacement field is cached.
 const glassCache=new Map()
-function lens(el){
- if(!window.CSS?.supports('backdrop-filter','url("#rim")')||!/(Chrome|Edg)\//.test(navigator.userAgent))return
- const W=el.offsetWidth,H=el.offsetHeight
- if(!W||!H)return
- const r=Math.min(W/2,H/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||28),key=[W,H,r].join('-')
+const glassSelectors='#dlg,#notice,#floatMenu,#card,#peek,#cal,#hint,#dataMsg,#warn'
+const glassLimit=(n,min,max)=>Math.max(min,Math.min(max,n))
+function glassField(w,h,r,edge){
+ const key=[w,h,r,edge].join(':')
+ if(glassCache.has(key))return glassCache.get(key)
+ const canvas=document.createElement('canvas')
+ canvas.width=w;canvas.height=h
+ const g=canvas.getContext('2d'),img=g.createImageData(w,h),p=img.data
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const u=x+.5-w/2,v=y+.5-h/2,dx=Math.abs(u)-w/2+r,dy=Math.abs(v)-h/2+r
+  const ax=Math.max(0,dx),ay=Math.max(0,dy),length=Math.sqrt(ax*ax+ay*ay)
+  const d=r-length-Math.min(0,Math.max(dx,dy)),i=(y*w+x)*4
+  p[i+3]=255
+  if(d>=edge){p[i]=p[i+1]=128;continue}
+  const nx=Math.sign(u)*(length?ax/length:dx>dy?1:0),ny=Math.sign(v)*(length?ay/length:dy>=dx?1:0)
+  const curve=126*Math.pow(glassLimit(1-d/edge,0,1),2.3)
+  p[i]=127.5-(.72*nx+.28*u/(w/2))*curve
+  p[i+1]=127.5-(.72*ny+.28*v/(h/2))*curve
+ }
+ g.putImageData(img,0,0)
+ const src=canvas.toDataURL()
+ if(glassCache.size>=12)glassCache.delete(glassCache.keys().next().value)
+ glassCache.set(key,src)
+ return src
+}
+function setGlass(el){
+ const w=el.offsetWidth,h=el.offsetHeight
+ if(!w||!h)return
+ const short=Math.min(w,h),v=Math.min(innerWidth,innerHeight)
+ const tiny=short<88
+ const r=Math.round(Math.min(short*.36,glassLimit(short*.109+2,12,39),glassLimit(v*.041,20,39)))
+ const edge=Math.round(Math.min(short*.22,r*1.52))
+ const blur=glassLimit(short*.02,4,8)
+ const key=[w,h,r,edge,devicePixelRatio].join(':')
  if(el._glassSize===key)return
  el._glassSize=key
- let src=glassCache.get(key)
- if(!src){
-  const canvas=document.createElement('canvas'),w=canvas.width=Math.ceil(W/2),h=canvas.height=Math.ceil(H/2)
-  const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h),p=img.data,edge=Math.min(24,r*.84)
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   let u=(x+.5)*W/w-W/2,v=(y+.5)*H/h-H/2
-   let dx=Math.abs(u)-W/2+r,dy=Math.abs(v)-H/2+r
-   let ax=Math.max(dx,0),ay=Math.max(dy,0),length=Math.hypot(ax,ay)
-   let t=Math.min(1,Math.max(0,(r-length-Math.min(0,Math.max(dx,dy)))/edge))
-   let f=110*(1-t)*(1-t),i=(y*w+x)*4
-   p[i]=128-Math.sign(u)*f*(length?ax/length:dx>dy?1:0)
-   p[i+1]=128-Math.sign(v)*f*(length?ay/length:dy>=dx?1:0)
-   p[i+3]=255
-  }
-  ctx.putImageData(img,0,0);src=canvas.toDataURL()
-  if(glassCache.size>=14)glassCache.delete(glassCache.keys().next().value)
-  glassCache.set(key,src)
- }
+ el.style.setProperty('--round',r+'px')
+ el.style.setProperty('--frost','blur('+blur+'px) saturate(115%)')
+ el.style.removeProperty('--lens')
+ if(!window.CSS?.supports('backdrop-filter','url("#rim")')||!/(Chrome|Edg)\//.test(navigator.userAgent))return
  const id='curved-'+el.id
- let filter=document.getElementById(id)
- if(!filter){
-  const ns='http://www.w3.org/2000/svg'
-  const svg=document.createElementNS(ns,'svg')
-  svg.setAttribute('aria-hidden','true');svg.style.cssText='position:fixed;width:0;height:0;pointer-events:none'
-  svg.innerHTML='<defs><filter id="'+id+'" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage preserveAspectRatio="none" width="100%" height="100%" result="normals"/><feDisplacementMap in="SourceGraphic" in2="normals" xChannelSelector="R" yChannelSelector="G" scale="36"/></filter></defs>'
-  document.body.appendChild(svg);filter=document.getElementById(id)
- }
- filter.firstElementChild.setAttributeNS('http://www.w3.org/1999/xlink','href',src)
- el.style.setProperty('--lens','saturate(145%) url("#'+id+'")')
+ try{
+  let f=document.getElementById(id)
+  if(!f){
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+   svg.setAttribute('aria-hidden','true')
+   svg.style.cssText='position:fixed;left:0;top:0;width:0;height:0;pointer-events:none'
+   svg.innerHTML='<defs><filter id="'+id+'" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" color-interpolation-filters="sRGB"><feImage x="0" y="0" preserveAspectRatio="none" result="field"/><feDisplacementMap in="SourceGraphic" in2="field" xChannelSelector="R" yChannelSelector="G"/></filter></defs>'
+   document.body.appendChild(svg);f=document.getElementById(id)
+  }
+  const img=f.firstElementChild,src=glassField(w,h,r,edge)
+  for(const node of [f,img]){node.setAttribute('width',w);node.setAttribute('height',h)}
+  f.lastElementChild.setAttribute('scale',edge*(tiny?1.25:2.12))
+  img.setAttributeNS('http://www.w3.org/1999/xlink','href',src)
+  el.style.setProperty('--lens','var(--frost) url("#'+id+'") blur(.8px)')
+ }catch(e){el.style.removeProperty('--lens')}
 }
+function positionGlass(el,x,y){
+ const mx=Math.max(0,(innerWidth-el.offsetWidth)/2-9),my=Math.max(0,(innerHeight-el.offsetHeight)/2-9)
+ x=glassLimit(x,-mx,mx);y=glassLimit(y,-my,my)
+ el._shift=[x,y]
+ Object.assign(el.style,{left:x+'px',right:-x+'px',top:y+'px',bottom:-y+'px'})
+}
+function refreshGlass(el){
+ if(!el.offsetWidth)return
+ setGlass(el)
+ if(el._shift)positionGlass(el,...el._shift)
+}
+const glassObserver=window.ResizeObserver?new ResizeObserver(entries=>{
+ for(const e of entries)refreshGlass(e.target)
+}):null
 function glassSurface(el){
  if(!el._glassBound){
   el._glassBound=true
-  el.addEventListener('scroll',()=>el.style.setProperty('--scroll',el.scrollTop+'px'),{passive:true})
-  if(window.ResizeObserver) {
-   el._glassResize=new ResizeObserver(()=>{if(el.offsetWidth)lens(el)})
-   el._glassResize.observe(el)
-  }
+  glassObserver?.observe(el)
  }
- el.style.setProperty('--scroll',el.scrollTop+'px')
- try{lens(el)}catch(e){el.style.removeProperty('--lens')}
- el.removeAttribute('data-flow')
- if(!reduced()){void el.offsetWidth;el.dataset.flow='in'}
+ setGlass(el)
 }
-let lightFrame=0,lightSurface,lightX,lightY
-function moveLight(){
- lightFrame=0
- if(!lightSurface||!lightSurface.offsetWidth)return
- let el=lightSurface,b=el.getBoundingClientRect(),u=Math.min(1,Math.max(0,(lightX-b.left)/b.width)),v=Math.min(1,Math.max(0,(lightY-b.top)/b.height))
- let p=el._light||(el._light=[.23,.02]),d=u-p[0],e=v-p[1]
- p[0]+=d*.22;p[1]+=e*.22
- let x=p[0]*100,y=p[1]*100
- for(let [k,n] of Object.entries({lx:x,ly:y,rx:100-x,ry:100-y,arc:10+.8*x}))el.style.setProperty('--'+k,n.toFixed(1)+'%')
- if(Math.abs(d)+Math.abs(e)>.005)lightFrame=requestAnimationFrame(moveLight)
+window.addEventListener('resize',()=>document.querySelectorAll(glassSelectors).forEach(refreshGlass))
+function draggableGlass(el){
+ let drag=null
+ el.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||!e.target.closest('h2')||el._closing)return
+  el._flight?.finish()
+  const [x,y]=el._shift||[0,0]
+  drag={id:e.pointerId,x:e.clientX-x,y:e.clientY-y}
+  el.setPointerCapture(e.pointerId);el.classList.add('dragGlass')
+  e.preventDefault()
+ })
+ el.addEventListener('pointermove',e=>{
+  if(drag&&drag.id===e.pointerId)positionGlass(el,e.clientX-drag.x,e.clientY-drag.y)
+ })
+ function stop(){drag=null;el.classList.remove('dragGlass')}
+ el.addEventListener('lostpointercapture',stop);el.addEventListener('close',stop)
 }
-document.addEventListener('pointermove',e=>{
- let el=e.target.closest('#dlg,#notice,#floatMenu,#card,#peek,#cal')
- if(!el||reduced())return
- lightSurface=el;lightX=e.clientX;lightY=e.clientY
- if(!lightFrame)lightFrame=requestAnimationFrame(moveLight)
-},{passive:true})
+for(const el of document.querySelectorAll('dialog'))draggableGlass(el)
+for(const el of document.querySelectorAll('#dataMsg,#warn'))glassSurface(el)
 function animatePanel(el,kind='center',out=false,done){
  if(!document.createElement){done?.();return}
  const prev=el._flight
@@ -752,7 +753,7 @@ function bindGlassHints(){
   pending=setTimeout(()=>{
    if(!owner?.isConnected||!owner.matches(':hover')||document.querySelector('dialog[open]'))return clear()
    const rect=owner.getBoundingClientRect()
-   hint.textContent=caption;hint.hidden=false
+   hint.textContent=caption;hint.hidden=false;glassSurface(hint)
    hint.style.left=Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,rect.left+(rect.width-hint.offsetWidth)/2))+'px'
    hint.style.top=(rect.bottom+hint.offsetHeight+16>innerHeight?rect.top-hint.offsetHeight-8:rect.bottom+8)+'px'
   },620)
@@ -764,7 +765,7 @@ bindGlassHints()
 function reveal(el,kind,force=false){
  let enter=el.hidden||el._closing||force
  el._closing=false;el.hidden=false;el.style.pointerEvents=''
- if(enter)animatePanel(el,kind)
+ if(enter)animatePanel(el,kind);else setGlass(el)
 }
 function conceal(el,kind){
  if(el.hidden||el._closing)return
@@ -773,7 +774,7 @@ function conceal(el,kind){
 }
 function enterModal(el){
  el._closing=false
- if(!el.open)el.showModal()
+ if(!el.open){el.showModal();positionGlass(el,0,0)}
  el.classList?.remove?.('leaving');el.scrollTop=0;animatePanel(el,'center')
 }
 function dismiss(el,done){
@@ -1312,16 +1313,7 @@ if(document.createElement){
  flex.append(document.createElement('div'),document.createElement('div'));document.body.append(flex)
  if(flex.scrollHeight!==2)document.body.classList.add('noGap')
  flex.remove()
- if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
- let last,scheduled
- document.addEventListener('pointermove',e=>{
-  let a=e.target.closest('section,header .glass,nav.glass,footer .glass')
-  if(last&&last!==a){last.style.removeProperty('--lightx');last.style.removeProperty('--lighty')}
-  last=a
-  if(!a||scheduled)return
-  scheduled=requestAnimationFrame(()=>{scheduled=0;if(a!==last)return;let b=a.getBoundingClientRect();a.style.setProperty('--lightx',(e.x-b.left)+'px');a.style.setProperty('--lighty',(e.y-b.top)+'px')})
- })
- }
+
 }
 
 const started=Date.now()
