@@ -227,7 +227,7 @@ def catalog():
  for k in ('lighthouse','the-lab','ground-zero','ground-zero-21','icebreaker','the-labyrinth','terminal'):points[k]=basepoi[k]
  return dict(maps=baseline,tasks=latest.get('tasks') or read(BASE/'tasks.json',{}),poi=points)
 def download(addr):
- with urlopen(Request(addr,headers={'User-Agent':'EFT-Map/1.2.1'}),timeout=12 if 'nuget.org' in addr else 18) as r:return r.read(90000000)
+ with urlopen(Request(addr,headers={'User-Agent':'EFT-Map/1.3.0'}),timeout=12 if 'nuget.org' in addr else 18) as r:return r.read(90000000)
 def feed(key):
  data=json.loads(download('https://json.tarkov.dev/regular/'+key))
  x=data.get('data',data)

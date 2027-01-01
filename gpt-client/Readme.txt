@@ -1,4 +1,4 @@
-﻿EFT Tactical Map | 1.2.1 Beta 28 | Windows 10 / 11 x64
+EFT Tactical Map | 1.3.0 Beta | Windows 10 / 11 x64
 
 界面强调色为 #0A84FF。实色选中按钮和主要操作按钮采用纯色，透明按钮保留无色玻璃效果。地图标记、撤离点、玩家和画笔颜色独立于界面主题。
 
@@ -19,7 +19,7 @@
 
 安装与启动
 • Beta 20 保留 Beta 19 重写的 EXE 安装器和客户端启动器，不再由 PowerShell 启动。失败时显示错误信息；安装日志在 %TEMP%\EFT-Tactical-Map-Setup.log。若 EXE 无法启动，解压批处理包并运行 Install-Batch.bat。
-• Beta 28 任务点避让引导线采用玩家任务颜色的细虚线、柔和转折、暗色衬底与真实坐标空心落点；仅在图标因遮挡发生位移时显示，并在所有任务水滴下方绘制。
+• 1.3.0 Beta 任务点避让引导线采用玩家任务颜色的细虚线、柔和转折、暗色衬底与真实坐标空心落点；仅在图标因遮挡发生位移时显示，并在所有任务水滴下方绘制。
 • Beta 21 修复任务开启时无法拖动地图：点击标记或区域在松开时触发，拖动超过 5 px 优先平移地图。允许安装到已有内容的同名 EFT Tactical Map 文件夹；保留无关文件，非旧版安装发生同名文件冲突时备份原文件。
 • Setup 安装包：显示可编辑的安装目录、浏览按钮及桌面/开始菜单快捷方式选项。默认检测旧版安装路径，升级至原目录会保留 profile。
 • Portable 便携包：完整解压，双击 EFT Tactical Map.exe。首次原生窗口需 .NET Framework 4.6.2+、WebView2 Runtime；若未缓存 SDK，可能从 Microsoft NuGet 下载并编译。原生窗口失败时自动尝试 Edge 应用窗口，若 Edge 不可用则使用系统默认浏览器。Start-Edge.bat 是显式选择 Edge 应用窗口的入口。
@@ -27,6 +27,12 @@
 • 原生目录选择通过主窗口拥有的 Windows 文件夹选择器立即打开，支持当前路径；网页/Edge 回退使用置顶 PowerShell 选择窗口。
 • 安装之前退出旧版并备份 profile/config.json。卸载从实际安装目录运行 Uninstall.exe，可选择是否删除用户数据与缓存。新应用名为 EFT Tactical Map，原升级路径和原内部注册键保留用于兼容。
 • 本版未签名，Windows 原生安装、快捷方式、选择器与游戏实机尚未验证。
+
+Season 2 / 1.4.0.0 数据同步（1.3.0 Beta）
+• 已同步当前公开地图源的撤离点和转移点，覆盖所有内置地图；Ground Zero、Interchange、Customs、Woods、Shoreline、Lighthouse、Streets 采用 Season 2 新规则提示。
+• 点击任意撤离点会打开“撤离要求”详情，显示 GPS、单人、背包、技能、信号弹、UNTAR、欧元和延迟开放等条件；最终以局内撤离列表为准。
+• 任务目录保留 Season 2 The Guiding Hand 任务线；终点线地图不随本版本内置。
+• 任务目录已新增 The Guiding Hand、Failed Retreat、Trails、The Mark、Blind Ones、In Beast’s Skin、Master of The Dark。
 
 主要功能
 • 顶部自动分层、自动换图为独立开关，均默认启用。启动时或日志真正产生新地图事件时自动换图；保存设置或重复旧事件不会强制换图。手动关闭自动换图后，日志不会改变当前地图。
