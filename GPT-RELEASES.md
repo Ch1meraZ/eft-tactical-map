@@ -45,3 +45,4 @@
 | 2026-12-29 21:56 | 1.3.1 | 蓝色折叠地图图标统一至应用、快捷方式、任务栏、托盘及安装包。 | [v1.3.1](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1) |
 | 2026-12-30 16:52 | 1.3.1-beta | 优化在线模式玩家列表弹窗排版。 | [v1.3.1-beta](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1-beta) |
 | 2026-12-30 17:22 | 1.3.1-beta2 | 新增独立浮窗地图、渐隐侧栏、默认蓝色玩家与画笔颜色。 | [v1.3.1-beta2](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1-beta2) |
+| 2026-12-30 17:32 | 1.3.1-beta3 | 优化浮窗动画；修复设置开关关闭窗口，使主地图保持可操作。 | [v1.3.1-beta3](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1-beta3) |
