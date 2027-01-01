@@ -39,3 +39,4 @@
 | 2026-12-27 16:08 | 1.3.0-beta2 | 优化在线任务栏、启动加载、弹窗关闭和撤离点悬停。 | [v1.3.0-beta2](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.0-beta2) |
 | 2026-12-27 20:01 | 1.3.0-beta | 赛季 2 地图、撤离要求与任务列表更新，移除终点线地图；归档修正版。 | [v1.3.0-beta](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.0-beta) |
 | 2026-12-29 21:19 | 1.3.0-beta3 | 在线玩家颜色圆点、撤离点悬停详情与截图识别间隔。 | [v1.3.0-beta3](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.0-beta3) |
+| 2026-12-29 21:33 | 1.3.0-beta4 | 重新核对撤离条件，分行显示 PVE/PVP/PVP S 差异。 | [v1.3.0-beta4](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.0-beta4) |

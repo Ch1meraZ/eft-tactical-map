@@ -1,4 +1,14 @@
-EFT Tactical Map | 1.3.0-beta3 | Windows 10 / 11 x64
+EFT Tactical Map | 1.3.0-beta4 | Windows 10 / 11 x64
+
+撤离条件（2026-12-29 核对，游戏 1.4.0.0）
+将鼠标移至撤离点图标查看条件。红字 PVE 表示合作模式，PVP 表示常驻对战，PVP S 表示第二赛季对战。通用条件只显示一次。相同位置的普通载具和 UN 载具按名称分别列出。
+未显示条件可能是没有附加要求，也可能是缺少可靠记录。请以当前角色的局内撤离清单为准。部分技能门槛、开放时间和实际费用会随战局或角色变化。
+核对来源
+https://steamcommunity.com/app/3932890/announcements/detail/759583093144161402
+https://tarkov.aquapado.com/guide/zh/season/
+https://outputlag.com/guides/tarkov-season-2-extracts-gps/
+https://norvinsk.net/maps/
+https://tarkov.help/en
 
 界面强调色为 #0A84FF。实色选中按钮和主要操作按钮采用纯色，透明按钮保留无色玻璃效果。地图标记、撤离点、玩家和画笔颜色独立于界面主题。
 

@@ -239,8 +239,30 @@ def catalog():
  baseline=localmaps()
  latest=read(DATA/'catalog-v2.json',{})
  basepoi=read(BASE/'poi.json',{})
- points=latest.get('poi') or basepoi
- for k in ('lighthouse','the-lab','ground-zero','ground-zero-21','icebreaker','the-labyrinth','terminal'):points[k]=basepoi[k]
+ # The live POI feed has no mode-specific requirements. Never reuse hints
+ # from a previous season or copy a PMC rule onto its SCAV counterpart.
+ points=basepoi.copy()
+ cached=latest.get('poi') or {}
+ for k,rows in basepoi.items():
+  if k in ('lighthouse','the-lab','ground-zero','ground-zero-21','icebreaker','the-labyrinth','terminal'):continue
+  if not isinstance(rows,list) or not isinstance(cached.get(k),list) or not cached[k]:continue
+  def identity(p):return (p.get('id'),p.get('faction') or '')
+  verified={identity(p):p for p in rows if p.get('kind')=='撤离' and p.get('id')}
+  combined=[];seen=set()
+  for p in cached[k]:
+   if not isinstance(p,dict):continue
+   if p.get('kind')=='撤离':
+    key=identity(p);seen.add(key)
+    source=verified.get(key,{})
+    for field in ('requirements','modeRequirements','requirementStatus'):
+     p.pop(field,None)
+     if field in source:p[field]=source[field]
+   combined.append(p)
+  # A regular-only catalog may omit an entire seasonal vehicle variant.
+  combined.extend(p for key,p in verified.items() if key not in seen and 'modeRequirements' in p
+                  and not any(q.get('kind')=='撤离' and q.get('name')==p['name']
+                              and q.get('faction')==p['faction'] for q in combined))
+  points[k]=combined
  return dict(maps=baseline,tasks=latest.get('tasks') or read(BASE/'tasks.json',{}),poi=points)
 def download(addr):
  with urlopen(Request(addr,headers={'User-Agent':'EFT-Map/1.3.0'}),timeout=12 if 'nuget.org' in addr else 18) as r:return r.read(90000000)
