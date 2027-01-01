@@ -1,4 +1,8 @@
-#if OVERLAY
+#if !OVERLAY
+using System.Diagnostics;
+using Microsoft.Web.WebView2.WinForms;
+using Microsoft.Web.WebView2.Core;
+#endif
 using System;
 using System.IO;
 using System.Drawing;
@@ -6,8 +10,21 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 [assembly: System.Reflection.AssemblyTitle("EFT Tactical Map")]
-[assembly: System.Reflection.AssemblyVersion("1.3.2.1")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.3.2-beta")]
+[assembly: System.Reflection.AssemblyVersion("1.3.2.3")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.3.2-beta3")]
+
+[assembly: System.Reflection.AssemblyProduct("EFT Tactical Map")]
+[assembly: System.Reflection.AssemblyFileVersion("1.3.2.3")]
+static class Report {
+ public static void Note(string stage,Exception ex){
+  try{
+   string file=Path.Combine(Environment.CurrentDirectory,"startup.log");
+   string info=DateTime.Now.ToString("s")+" "+stage+" "+(ex==null?"":ex.ToString())+Environment.NewLine;
+   if(File.Exists(file)&&new FileInfo(file).Length>131072)File.WriteAllText(file,info);
+   else File.AppendAllText(file,info);
+  }catch{}
+ }
+}
 
 class Pane:Form {
  public bool Through;
@@ -16,7 +33,8 @@ class Pane:Form {
   AutoScaleMode=AutoScaleMode.None; FormBorderStyle=FormBorderStyle.None;
   ShowInTaskbar=false; StartPosition=FormStartPosition.Manual; DoubleBuffered=true;
   BackColor=Color.FromArgb(26,30,38); ForeColor=Color.White;
-  Font=new Font("Microsoft YaHei UI",13,FontStyle.Regular,GraphicsUnit.Pixel);
+  try{Font=new Font("Microsoft YaHei UI",13,FontStyle.Regular,GraphicsUnit.Pixel);}
+  catch{Font=SystemFonts.MessageBoxFont;}
  }
  protected override bool ShowWithoutActivation{get{return true;}}
  protected override CreateParams CreateParams{
@@ -59,13 +77,14 @@ class Mini:Pane {
  readonly Pane bar=new Pane(),panel=new Pane(),notice=new Pane();
  readonly Timer tick=new Timer();
  readonly ToolTip tip=new ToolTip();
- readonly string prefs=Path.Combine(Application.StartupPath,"overlay.ini");
+ readonly string prefs=Path.Combine(Environment.CurrentDirectory,"overlay.ini");
  int size=320,alpha=85,zoom=0,slide=-1,hover=-1;
  bool square=false,top=true,follow=true,locked=false,drag=false,compact=false,offline=false;
  Point anchor,origin;
  Bitmap picture;
  readonly System.Diagnostics.Stopwatch clock=System.Diagnostics.Stopwatch.StartNew();
- readonly bool motion=SystemInformation.IsMenuAnimationEnabled;
+ readonly bool motion=Animations();
+ static bool Animations(){try{return SystemInformation.IsMenuAnimationEnabled;}catch{return true;}}
  long lastActive,lastTick;
  bool settingsOpen,changingOrder,leaving,located,movingPanel,adjustPending;
  int pendingX;
@@ -134,7 +153,8 @@ class Mini:Pane {
  }
  static int Bound(int x,int lo,int hi){return Math.Max(lo,Math.Min(x,hi));}
  static int Flag(bool b){return b?1:0;}
- static void Send(string msg){Console.Out.WriteLine(msg);Console.Out.Flush();}
+ readonly Action<string> channel;
+ void Send(string msg){channel(msg);}
  static Color blue=Color.FromArgb(10,132,255),soft=Color.FromArgb(183,196,216);
  static void Fill(Graphics g,Color color,int x,int y,int w,int h,int r){
   if(w<1||h<1)return;
@@ -364,17 +384,39 @@ class Mini:Pane {
    }));
   }finally{if(next!=null)next.Dispose();}
  }
+ public void Command(string cmd){
+  if(IsDisposed||leaving)return;
+  if(cmd=="close"){ExitMini();return;}
+  if(!cmd.StartsWith("image ")){Receive(cmd);return;}
+  if(cmd.Length>2500006)throw new InvalidDataException("Frame size");
+  System.Threading.ThreadPool.QueueUserWorkItem(delegate{
+   try{
+    DecodeFrame(cmd);
+    if(!IsDisposed&&IsHandleCreated)BeginInvoke(new Action(delegate{if(!leaving)Send("painted");}));
+   }catch(Exception ex){
+    if(IsDisposed||!IsHandleCreated)return;
+    Report.Note("embedded frame",ex);
+    try{BeginInvoke(new Action(delegate{Send("failed");Close();}));}catch{}
+   }
+  });
+ }
+#if OVERLAY
  void Listen(){
   try{
    while(true){
-    string s=Console.ReadLine();
+    string s=input.ReadLine();
     if(s!=null&&s.StartsWith("image "))DecodeFrame(s);
     else Invoke(new Action(delegate{Receive(s);}));
     if(s==null)return;
    }
-  }catch{if(!IsDisposed&&IsHandleCreated)BeginInvoke(new Action(Close));}
+  }catch(Exception ex){
+   if(!IsDisposed&&IsHandleCreated){Report.Note("pipe",ex);try{BeginInvoke(new Action(Close));}catch{}}
+  }
  }
- public Mini(){
+ static StreamReader input;
+#endif
+ public Mini(Action<string> deliver){
+  channel=deliver;
   Text="EFT Tactical Map";ReadPrefs();topAmount=Flag(top);followAmount=Flag(follow);shapeAmount=Flag(square);
   Render=PaintMap;bar.Render=PaintBar;panel.Render=PaintPanel;
   bar.Shape(176,44,22);panel.Shape(268,310,22);notice.Shape(128,32,16);
@@ -437,31 +479,32 @@ class Mini:Pane {
   Shown+=delegate{
    bar.Owner=this;panel.Owner=this;notice.Owner=this;
    Place(true);bar.Show();State();Wake();
+#if OVERLAY
    var reader=new System.Threading.Thread(Listen);reader.IsBackground=true;reader.Start();
+#endif
    lastTick=clock.ElapsedMilliseconds;tick.Interval=Fast;tick.Tick+=delegate{Fade();};tick.Start();
   };
   FormClosed+=delegate{tick.Dispose();tip.Dispose();SavePrefs();if(picture!=null)picture.Dispose();};
   Place(true);
  }
- [STAThread] static void Main(){
-  try{SetProcessDpiAwarenessContext(new IntPtr(-4));}catch{}
-  Application.EnableVisualStyles();Application.Run(new Mini());
+#if OVERLAY
+ [STAThread] static int Main(){
+  try{
+   try{SetProcessDpiAwarenessContext(new IntPtr(-4));}catch{}
+   Application.EnableVisualStyles();
+   input=new StreamReader(Console.OpenStandardInput(),System.Text.Encoding.ASCII,false,32768);
+   var output=new StreamWriter(Console.OpenStandardOutput(),System.Text.Encoding.ASCII);
+   output.AutoFlush=true;
+   Application.ThreadException+=delegate(object sender,System.Threading.ThreadExceptionEventArgs e){
+    Report.Note("standalone UI",e.Exception);Application.ExitThread();
+   };
+   Application.Run(new Mini(output.WriteLine));return 0;
+  }catch(Exception ex){Report.Note("standalone startup",ex);return 1;}
  }
+#endif
 }
 
-#else
-using System;
-using System.Drawing;
-using System.Windows.Forms;
-using System.Diagnostics;
-using System.Runtime.InteropServices;
-using Microsoft.Web.WebView2.WinForms;
-using Microsoft.Web.WebView2.Core;
-[assembly: System.Reflection.AssemblyTitle("EFT Tactical Map")]
-[assembly: System.Reflection.AssemblyProduct("EFT Tactical Map")]
-[assembly: System.Reflection.AssemblyVersion("1.3.2.1")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.2.1")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.3.2-beta")]
+#if !OVERLAY
 class MapWindow : Form {
  ToolStripMenuItem miniItem=new ToolStripMenuItem("进入浮窗模式");
  WebView2 view=new WebView2();
@@ -476,10 +519,40 @@ class MapWindow : Form {
   catch(EntryPointNotFoundException){}
   try { SetProcessDPIAware(); } catch(EntryPointNotFoundException){}
  }
+ Mini mini;
+ string session;
+ void Dispatch(string input){
+  int split=input.IndexOf(':');
+  if(split<1||split>15)return;
+  string id=input.Substring(0,split),cmd=input.Substring(split+1);
+  if(!System.Text.RegularExpressions.Regex.IsMatch(id,@"^[0-9]+$"))return;
+  Action<string> post=delegate(string text){
+   if(!IsDisposed&&!done&&view.CoreWebView2!=null)
+    view.CoreWebView2.PostWebMessageAsString("eftmap:native:"+id+":"+text);
+  };
+  try{
+   if(cmd=="open"){
+    CloseMini();
+    var instance=new Mini(post);
+    mini=instance;session=id;
+    instance.FormClosed+=delegate{
+     if(mini!=instance)return;
+     mini=null;session=null;post("closed");
+    };
+    instance.Show();return;
+   }
+   if(id==session&&mini!=null)mini.Command(cmd);
+  }catch(Exception ex){Report.Note("embedded overlay",ex);CloseMini();post("failed");}
+ }
+ void CloseMini(){
+  var old=mini;mini=null;session=null;
+  if(old!=null&&!old.IsDisposed){try{old.Close();}catch{old.Dispose();}}
+ }
  MapWindow(string url,int pid){
   AutoScaleMode=System.Windows.Forms.AutoScaleMode.Dpi;
   endpoint=url;Text="EFT Tactical Map";Width=1460;Height=920;MinimumSize=new Size(990,650);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(33,33,33);
   view.CreationProperties=new CoreWebView2CreationProperties();
+  view.CreationProperties.UserDataFolder=System.IO.Path.Combine(Environment.CurrentDirectory,"EFTTacticalMap16.exe.WebView2");
   view.CreationProperties.AdditionalBrowserArguments="--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
   view.Dock=DockStyle.Fill;view.DefaultBackgroundColor=BackColor;Controls.Add(view);
   tray.Text=Text;Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;tray.Icon=Icon;tray.Visible=true;
@@ -493,17 +566,38 @@ class MapWindow : Form {
   tray.ContextMenuStrip.Items.Add(miniItem);
   tray.ContextMenuStrip.Items.Add("退出",null,delegate{Close();});
   tray.DoubleClick+=delegate{RestoreMap();};
-  FormClosed+=delegate{tray.Dispose();};
+  FormClosed+=delegate{CloseMini();tray.Dispose();};
   var timer=new Timer();timer.Interval=3000;timer.Tick+=delegate{try{if(!Process.GetProcessById(pid).HasExited)return;}catch{}done=true;Close();};timer.Start();
+  var timeout=new Timer{Interval=18000};
+  timeout.Tick+=delegate{
+   timeout.Stop();if(done||ready)return;
+   Report.Note("WebView2 startup timeout",null);done=true;Close();
+  };
+  FormClosed+=delegate{timeout.Dispose();timer.Dispose();};
   Shown+=async delegate{
+   timeout.Start();
    try{
     await view.EnsureCoreWebView2Async(null);
+    if(done||IsDisposed)return;
+    view.CoreWebView2.NavigationCompleted+=(o,e)=>{
+     if(e.IsSuccess){ready=true;result=0;timeout.Stop();}
+     else if(!ready&&!done){
+      Report.Note("WebView2 navigation "+e.WebErrorStatus,null);
+      done=true;BeginInvoke(new Action(Close));
+     }
+    };
     view.CoreWebView2.WindowCloseRequested+=delegate{done=true;Close();};
     view.CoreWebView2.NavigationStarting+=(o,e)=>{if(e.Uri!=endpoint)e.Cancel=true;};
     view.CoreWebView2.WebMessageReceived+=(o,e)=>{
      if(e.Source!=endpoint)return;
      string reply;
      try{reply=e.TryGetWebMessageAsString();}catch{return;}
+     if(reply==null)return;
+     if(reply.StartsWith("eftmap:native:")){
+      string request=reply.Substring("eftmap:native:".Length);
+      BeginInvoke(new Action(delegate{if(!done&&!IsDisposed)Dispatch(request);}));
+      return;
+     }
      if(reply=="eftmap:mini:on"){miniItem.Text="退出浮窗模式";return;}
      if(reply=="eftmap:mini:off"){miniItem.Text="进入浮窗模式";RestoreMap();return;}
      if(reply.StartsWith("eftmap:choose:")){
@@ -530,11 +624,12 @@ class MapWindow : Form {
      if(reply=="eftmap:cancel")busy=false;
      if(reply=="eftmap:quit"){done=true;BeginInvoke(new Action(Close));}
     };
-    view.Source=new Uri(endpoint);ready=true;result=0;
-   }catch{done=true;Close();}
+    view.Source=new Uri(endpoint);
+   }catch(Exception ex){if(!done){Report.Note("WebView2 initialization",ex);done=true;Close();}}
   };
   FormClosing+=async (o,e)=>{
-   if(done||!ready)return;
+   if(done)return;
+   if(!ready){result=0;done=true;return;}
    e.Cancel=true;if(busy)return;busy=true;RestoreMap();
    try{
     var handled=await view.ExecuteScriptAsync("typeof requestWindowExit==='function' && (requestWindowExit(),true)");
@@ -548,9 +643,11 @@ class MapWindow : Form {
  }
  void RestoreMap(){Show();if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Activate();}
  [STAThread] static int Main(string[] args){
+  try{
   EnableHighDpi();
   Application.EnableVisualStyles();
   var frm=new MapWindow(args[0],int.Parse(args[1]));Application.Run(frm);return frm.result;
+  }catch(Exception ex){Report.Note("main host",ex);return 1;}
  }
 }
 

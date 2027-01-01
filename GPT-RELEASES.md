@@ -52,3 +52,4 @@
 | 2026-12-30 17:56 | 1.3.2 | 正式版，沿用 1.3.1-beta6 功能和安装逻辑。 | [v1.3.2](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.2) |
 | 2027-01-01 15:54 | 1.3.2-beta | 原生卸载控件、浮窗设置默认左侧并按空间调整。 | [v1.3.2-beta](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.2-beta) |
 | 2027-01-01 16:08 | 1.3.2-beta2 | 预编译窗口并优化启动和资源加载；出现启动缓慢、浮窗启动失败。 | 仅历史记录 |
+| 2027-01-01 16:23 | 1.3.2-beta3 | 启动兼容性改进，后台并行读取日志和截图历史，增加备用启动与诊断。 | [v1.3.2-beta3](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.2-beta3) |

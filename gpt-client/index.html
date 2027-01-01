@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map 1.3.2-beta</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1.3.2-beta">
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map 1.3.2-beta3</title><link rel="icon" type="image/x-icon" href="/favicon.ico?v=1.3.2-beta3">
 <style>*{box-sizing:border-box}html{color-scheme:dark;--sky:#91ccff;--accent:#0A84FF;--glass-fg:#fff;--gold:#ffc476;--line:#c7e3ff1a;--soft:#a5b5c5;--g:22px;--side:316px;--inset:calc(var(--side) + var(--g) * 2);--font:"Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif}
 html{background:#212121}
 body{margin:0;height:100vh;overflow:hidden;color:#f1f6ff;background:#212121;font:14px/1.45 var(--font);-webkit-font-smoothing:auto;user-select:none}
@@ -470,7 +470,7 @@ body.miniOn #warn,body.miniOn #dataMsg{top:calc(var(--g) + 115px)}
 </style>
 <div aria-hidden="true" id="mapImg" hidden></div><canvas id="board"></canvas>
 <header>
-<div id="brand" title="EFT Tactical Map 1.3.2-beta"><strong>EFT Tactical Map</strong></div>
+<div id="brand" title="EFT Tactical Map 1.3.2-beta3"><strong>EFT Tactical Map</strong></div>
 <div id="switches" class="glass pill">
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg><b id="mTitle">海关</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择地图" id="map"></select></div><i></i>
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7 12 2l9.5 5L12 12zM3 12l9 4.8 9-4.8M3 17l9 4.8 9-4.8"/></svg><b id="fTitle">主层</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择楼层" id="floor"></select></div><i></i>
@@ -498,10 +498,16 @@ const adjustKey=()=>c.map+(map().files||map().bundledFloors?'-wiki':'-base')+'-0
 let adjusting=false,calStart
 function alignment(){if(map().registration?.doorCount)return {x:0,y:0,w:1,h:1};return c.align[adjustKey()]||(c.align[adjustKey()]={x:0,y:0,w:1,h:1})}
 function endCalibration(){adjusting=false}
+const initialState=initialData()
 async function api(key,d={}){let r=await fetch('/'+key,{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify(d)}),v=await r.json();if(!r.ok)throw Error(v);return v}
 function save(){clearTimeout(dirty);dirty=setTimeout(()=>api('save',c),100)}
 const room=()=>{let k=c.online?c.server+'#'+c.raid:'local';return c.rooms[k]||(c.rooms[k]={ink:[],notes:[]})},map=()=>maps[c.map]||{},layers=()=>map().layers||[],floorNames=()=>['Ground',...layers().map(x=>x.name)],rot=()=>Number(map().coordinateRotation||0)*Math.PI/180
-function project(x,z){let a=rot();return [x*Math.cos(a)-z*Math.sin(a),-x*Math.sin(a)-z*Math.cos(a)]}
+let lastAngle=NaN,cosAngle=1,sinAngle=0
+function project(x,z){
+ const angle=rot()
+ if(angle!==lastAngle){lastAngle=angle;cosAngle=Math.cos(angle);sinAngle=Math.sin(angle)}
+ return [x*cosAngle-z*sinAngle,-x*sinAngle-z*cosAngle]
+}
 function world(x,y){x=(x-ox)/scale;y=(y-oy)/scale;let a=rot();return [x*Math.cos(a)-y*Math.sin(a),-x*Math.sin(a)-y*Math.cos(a)]}
 function screen([x,z]){let [u,v]=project(x,z);return [ox+scale*u,oy+scale*v]}
 let filterKey='all',peekTarget=null,folded=false,fitted=true,fitScale=1
@@ -567,7 +573,15 @@ function legend(){
  $('legend').hidden=!c.poi
 }
 
-function visiblePlaces(){indexSharedExits();return (poi[c.map]||[]).filter(p=>matches(p)||isLinked(p)).sort((a,b)=>byRank(a)-byRank(b))}
+let visibleCache
+function visiblePlaces(){
+ const rows=poi[c.map],v=visibleCache
+ if(v&&v.rows===rows&&v.map===c.map&&v.key===filterKey&&v.highlight===highlight)return v.points
+ indexSharedExits()
+ const points=(rows||[]).filter(p=>matches(p)||isLinked(p)).sort((a,b)=>byRank(a)-byRank(b))
+ visibleCache={rows,map:c.map,key:filterKey,highlight,points}
+ return points
+}
 const exitModes=['PVE','PVP','PVP S']
 function exitRequirements(lines){
  if(!Array.isArray(lines))return ''
@@ -657,8 +671,8 @@ function asideFade(){
 }
 $('panels').addEventListener('scroll',asideFade,{passive:true})
 window.addEventListener('resize',asideFade)
-const edgeObserver=new ResizeObserver(asideFade)
-edgeObserver.observe($('panels'))
+const edgeObserver=window.ResizeObserver?new ResizeObserver(asideFade):null
+edgeObserver?.observe($('panels'))
 function notifyShell(active){
  $('miniMode').hidden=!active
  document.body.classList.toggle('miniOn',active)
@@ -674,15 +688,146 @@ function miniStatus(){
  const status=$('warn').textContent?'offline':'online'
  if(m.status===status)return
  m.status=status
- api('overlay',{sid:m.sid,command:status}).catch(()=>{})
+ Promise.resolve(sendMini(m,status)).catch(()=>{})
 }
-function stopMini(m=mini){
+// Native WebView hosts share the running STA with the overlay. Limit frames to
+// one pending acknowledgement; a late message from an old session is ignored.
+let overlaySerial=0
+function sendNative(m,cmd){
+ window.chrome.webview.postMessage('eftmap:native:'+m.sid+':'+cmd)
+}
+function sendMini(m,command,jpeg){
+ if(m.popup){
+  if(m.popup.closed){stopMini(m);return}
+  if(command==='find')m.popup.focus()
+  if(command==='offline'||command==='online')m.notice.hidden=command==='online'
+  return
+ }
+ if(!m.embedded)return api('overlay',{command,sid:m.sid,jpeg})
+ if(command!=='frame'){sendNative(m,command);return}
+ return new Promise((resolve,reject)=>{
+  m.ack=()=>{clearTimeout(m.frameTimeout);m.ack=null;resolve()}
+  m.frameTimeout=setTimeout(()=>reject(Error('浮窗没有确认画面')),5500)
+  sendNative(m,'image '+jpeg)
+ })
+}
+function stopMini(m=mini,silent=false){
  if(!m||mini!==m)return
- mini=null;clearTimeout(m.timer);clearTimeout(m.startup)
- api('overlay',{command:'close',sid:m.sid}).catch(()=>{})
- notifyShell(false)
- draw()
+ mini=null;clearTimeout(m.timer);clearTimeout(m.startup);clearTimeout(m.frameTimeout);m.ack?.()
+ if(m.popup){if(!m.popup.closed)m.popup.close()}
+ else if(m.embedded){try{sendNative(m,'close')}catch{}}
+ else api('overlay',{command:'close',sid:m.sid}).catch(()=>{})
+ if(!silent){notifyShell(false);draw()}
 }
+function miniReady(m,event){
+ if(mini!==m)return
+ if(event==='painted'){m.ack?.();return}
+ if(event==='failed'||event==='closed'){
+  if(!m.size||event==='failed')retryMini(m)
+  else stopMini(m)
+  return
+ }
+ let [type,n,z,follow]=event.split(' ')
+ if(type!=='view'||!(+n>0&&+n<=800)||!Number.isFinite(+z))return
+ clearTimeout(m.startup)
+ m.size=+n;m.zoom=+z;m.follow=follow==='1'
+ if($('miniMode').hidden)notifyShell(true)
+ miniStatus();queueMini()
+}
+window.chrome?.webview?.addEventListener('message',e=>{
+ const m=mini
+ if(!m?.embedded||typeof e.data!=='string')return
+ const prefix='eftmap:native:'+m.sid+':'
+ if(e.data.startsWith(prefix))miniReady(m,e.data.slice(prefix.length))
+})
+async function miniEvents(m){
+ try{
+  while(mini===m){
+   const events=await api('overlay',{command:'events',sid:m.sid})
+   if(mini!==m)return
+   if(events.length)miniReady(m,events[events.length-1])
+  }
+ }catch(e){if(mini===m)retryMini(m)}
+}
+async function startMini(embedded){
+ const sid=embedded?String(++overlaySerial):await api('overlay',{command:'open'})
+ const m=mini={sid,embedded,canvas:document.createElement('canvas'),size:0}
+ m.startup=setTimeout(()=>{if(mini===m&&!m.size){if(!embedded)api('overlay',{command:'timeout',sid}).catch(()=>{});retryMini(m)}},embedded?4000:10000)
+ if(embedded){
+  try{sendNative(m,'open')}catch(e){retryMini(m)}
+ }else miniEvents(m)
+}
+async function retryMini(m){
+ if(mini!==m)return
+ if(m.embedded)openingMini=true
+ stopMini(m,true)
+ if(m.embedded){
+  try{await startMini(false);return}catch{}finally{openingMini=false}
+ }
+ miniUnavailable()
+}
+function miniUnavailable(){
+ notifyShell(false);draw()
+ const where=state.relocated?'本地用户目录中的 profile':'profile'
+ const text='浮窗启动失败，诊断记录位于 '+where+'/shell/startup.log。'
+ if(window.chrome?.webview&&!window.documentPictureInPicture){
+  inform(text+' 可退出后通过 Start-Edge.bat 打开兼容模式。');return
+ }
+ ask(text+' 是否使用浏览器小窗？浏览器可能限制置顶、透明度和鼠标穿透。','打开小窗','浮窗兼容模式').then(ok=>{if(ok&&!mini&&!openingMini)openBrowserMini()})
+}
+async function openBrowserMini(){
+ openingMini=true
+ let popup
+ try{
+  // The approval click supplies the user activation required for Picture-in-Picture.
+  if(window.documentPictureInPicture){
+   try{popup=await window.documentPictureInPicture.requestWindow({width:340,height:380})}catch{}
+  }
+  if(!popup)popup=window.open('','_blank','popup,width=340,height=380')
+  if(!popup)throw Error('popup')
+  const d=popup.document
+  d.title='EFT Tactical Map'
+  d.open();d.write('<!DOCTYPE html><html><head><meta charset=utf-8><title>EFT Tactical Map</title><style>body{margin:0;background:#161a21;color:white;font:13px "Segoe UI","Microsoft YaHei UI",sans-serif;display:grid;grid-template-rows:minmax(0,1fr) 40px;height:100vh}main,nav{display:flex;justify-content:center;align-items:center;gap:6px}main{position:relative}canvas{border-radius:50%}button{border:0;color:white;background:#353c48;cursor:pointer;font:inherit;padding:5px 11px;border-radius:15px}button[aria-pressed=true]{background:#0a84ff}#lost{position:absolute;top:5px;left:5px;background:#bc2d38}</style></head><body><main><canvas></canvas><button id="lost" hidden>连接超时 ×</button></main><nav><button>−</button><button>＋</button><button>方形</button><button aria-pressed="true">跟随</button><button>退出</button></nav></body></html>');d.close()
+  const canvas=d.querySelector('canvas'),notice=d.querySelector('#lost')
+  const m=mini={popup,canvas:document.createElement('canvas'),output:canvas,notice,zoom:0,follow:true}
+  const [minus,plus,shape,follow,exit]=d.querySelectorAll('nav button')
+  function resize(){
+   const n=Math.max(1,Math.min(popup.innerWidth,popup.innerHeight-40))
+   canvas.style.width=canvas.style.height=n+'px'
+   m.size=Math.min(800,Math.round(n*popup.devicePixelRatio))
+   queueMini()
+  }
+  const change=z=>{m.zoom=Math.max(-32,Math.min(56,m.zoom+z));queueMini()}
+  plus.onclick=()=>change(2);minus.onclick=()=>change(-2)
+  canvas.onwheel=e=>change(-Math.sign(e.deltaY)*2)
+  shape.onclick=()=>{m.square=!m.square;canvas.style.borderRadius=m.square?'24px':'50%';shape.textContent=m.square?'圆形':'方形'}
+  follow.onclick=()=>{m.follow=!m.follow;follow.setAttribute('aria-pressed',String(m.follow));queueMini()}
+  exit.onclick=()=>stopMini(m);notice.onclick=()=>notice.hidden=true
+  popup.addEventListener('resize',resize)
+  popup.addEventListener('pagehide',()=>{if(m===mini){m.popup=null;mini=null;clearTimeout(m.timer);notifyShell(false);draw()}},{once:true})
+  resize();notifyShell(true);miniStatus()
+ }catch(e){
+  if(popup&&!popup.closed)popup.close()
+  if(mini?.popup===popup&&popup)stopMini()
+  inform('浏览器未能打开小窗。请允许本地页面弹出窗口后重试。')
+ }finally{openingMini=false}
+}
+async function toggleMini(){
+ if(mini){stopMini();return}
+ if(openingMini||!c||locked)return
+ if($('dlg').open||$('notice').open){notifyShell(false);return}
+ openingMini=true
+ try{
+  finishErase();closePeek();closeMenu();glideTicket++
+  if(!pinned){selected=null;card()}
+  await startMini(!!window.chrome?.webview)
+ }catch(e){miniUnavailable()}
+ finally{openingMini=false}
+}
+window.addEventListener('pagehide',()=>{
+ if(mini?.popup||mini?.embedded)stopMini(mini,true)
+ else if(mini)fetch('/overlay',{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify({command:'close',sid:mini.sid}),keepalive:true}).catch(()=>{})
+})
 function miniCamera(m){
  const f=frame(),[x,z]=world(f.x,f.y)
  if(m.map!==c.map){
@@ -721,6 +866,7 @@ function renderMini(m){
   const shade=ctx.createRadialGradient(n/2,n/2,n*.39,n/2,n/2,n*.62)
   shade.addColorStop(0,'#09121a00');shade.addColorStop(1,'#09121a44')
   ctx.fillStyle=shade;ctx.fillRect(0,0,n,n)
+  if(m.popup){const dest=m.output;if(dest.width!==n||dest.height!==n)dest.width=dest.height=n;dest.getContext('2d').drawImage(canvas,0,0);return ''}
   return canvas.toDataURL('image/jpeg',.94).split(',')[1]
  }finally{
   ;[ctx,ox,oy,scale,targets]=old
@@ -742,62 +888,26 @@ function queueMini(){
    // Coalesce bursts. Limit expensive map frames independently from native UI animations.
    const cost=performance.now()-start
    m.next=start+Math.max(m.size>600?42:33,Math.min(110,cost*2.5))
-   if(jpeg!==m.last){
-    await api('overlay',{sid:m.sid,command:'frame',jpeg})
+   if(!m.popup&&jpeg!==m.last){
+    await sendMini(m,'frame',jpeg)
     m.last=jpeg
    }
   }catch(e){
-   if(mini===m){stopMini(m);inform('浮窗绘制失败，浮窗已关闭。')}
+   if(mini===m){if(m.embedded)retryMini(m);else{stopMini(m);inform('浮窗绘制失败，浮窗已关闭。')}}
    console.error(e)
   }finally{m.sending=false;if(m.dirty&&mini===m)queueMini()}
  },m.next?Math.max(0,m.next-performance.now()):0)
 }
-async function miniEvents(m){
- try{
-  while(mini===m){
-   const events=await api('overlay',{command:'events',sid:m.sid})
-   if(mini!==m)return
-   for(let event of events.slice(-1)){
-    if(event==='closed'){
-     stopMini(m)
-     if(!m.size)inform('未能启动浮窗。请检查 .NET Framework 和 profile 目录写入权限。')
-     return
-    }
-    let [type,n,z,follow]=event.split(' ')
-    if(type!=='view'||!(+n>0&&+n<=800)||!Number.isFinite(+z))continue
-    clearTimeout(m.startup)
-    m.size=+n;m.zoom=+z;m.follow=follow==='1'
-    if($('miniMode').hidden)notifyShell(true)
-    miniStatus();queueMini()
-   }
-  }
- }catch(e){if(mini===m){stopMini(m);inform('浮窗连接中断，已返回主地图。')}}
-}
-async function toggleMini(){
- if(mini){stopMini();return}
- if(openingMini||!c||locked)return
- if($('dlg').open||$('notice').open){notifyShell(false);return}
- openingMini=true
- try{
-  finishErase();closePeek();closeMenu();glideTicket++
-  if(!pinned){selected=null;card()}
-  const sid=await api('overlay',{command:'open'})
-  let m=mini={sid,canvas:document.createElement('canvas'),size:0}
-  m.startup=setTimeout(()=>{if(mini===m&&!m.size){stopMini(m);inform('浮窗启动超时，请重试。')}},12000)
-  miniEvents(m)
- }catch(e){inform('无法启动浮窗。请检查 Windows .NET Framework 和应用目录权限。')}
- finally{openingMini=false}
-}
 on('miniBtn',toggleMini)
 on('miniBack',()=>stopMini())
-on('miniFind',()=>{if(mini)api('overlay',{command:'find',sid:mini.sid})})
+on('miniFind',()=>{if(mini)sendMini(mini,'find')})
 
 window.addEventListener('pagehide',()=>{if(mini)fetch('/overlay',{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify({command:'close',sid:mini.sid}),keepalive:true}).catch(()=>{})})
 window.chrome?.webview?.addEventListener('message',e=>{if(e.data==='eftmap:mini:toggle')toggleMini()})
 
 function frame(){if(miniViewport)return {l:0,t:0,b:miniViewport,r:miniViewport,x:miniViewport/2,y:miniViewport/2};let l=innerWidth>1030?97:78,r=innerWidth-(folded?22:(Number($('panels').offsetWidth)||316)+40),t=innerHeight>790?99:83,b=innerHeight-(innerHeight>790?106:87);return {l,r,t,b,x:(l+r)/2,y:(t+b)/2}}
-function focus(x,z){glideTicket++;let [u,v]=project(x,z),f=frame();fitted=false;ox=f.x-scale*u;oy=f.y-scale*v;closePeek();draw()}
-function fit(){let [[a,b],[x,z]]=map().svgBounds||[[-500,300],[500,-300]],[[u,v],[w,h]]=[project(a,b),project(x,z)],f=frame();fitScale=scale=Math.max(.06,Math.min((f.r-f.l-18)/Math.abs(u-w),(f.b-f.t-8)/Math.abs(v-h)));focus((x+a)/2,(z+b)/2);fitted=true}
+function focus(x,z,defer=false){glideTicket++;let [u,v]=project(x,z),f=frame();fitted=false;ox=f.x-scale*u;oy=f.y-scale*v;closePeek();if(!defer)draw()}
+function fit(defer=false){let [[a,b],[x,z]]=map().svgBounds||[[-500,300],[500,-300]],[[u,v],[w,h]]=[project(a,b),project(x,z)],f=frame();fitScale=scale=Math.max(.06,Math.min((f.r-f.l-18)/Math.abs(u-w),(f.b-f.t-8)/Math.abs(v-h)));focus((x+a)/2,(z+b)/2,defer===true);fitted=true}
 function roundBox(x,y,w,h,r){
  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()
 }
@@ -887,9 +997,11 @@ function marker(t){
  }
  ctx.restore()
 }
+const labelWidths=new Map()
+document.fonts?.addEventListener('loadingdone',()=>labelWidths.clear())
 function drawPlaces(strokes=[],spots=[]){
  const innerWidth=miniViewport||window.innerWidth,innerHeight=miniViewport||window.innerHeight
- let f=frame(),points=c.poi?visiblePlaces():[],groups=[],occupied=[],detail=scale/fitScale
+ let f=paintFrame||frame(),points=c.poi?visiblePlaces():[],groups=[],occupied=[],detail=scale/fitScale
  ctx.save()
  for(let p of points){
   let [x,y]=screen([p.x,p.z])
@@ -920,11 +1032,19 @@ function drawPlaces(strokes=[],spots=[]){
  }
  const coversPin=(x,y,w,h)=>pins.some(([a,b,c,d])=>x<a+c+4&&x+w+4>a&&y<b+d+3&&y+h+3>b)
  for(let p of [...positions,c.pos])if(p?.map_id===c.map){let [x,y]=screen([p.x,p.z]);occupied.push([x-20,y-19,86,38])}
- for(let p of players())if(!c.hidden[p.clientId])for(let id of p.tasks||[])for(let v of tasks[id]?.places||[])if(v.map===c.map){let [x,y]=screen([v.x,v.z]);occupied.push([x-6,y-24,23,25])}
+ if(c.tasksVisible!==false){for(const t of spots)occupied.push([t.u-6,t.w-24,23,25])}
+ else for(let p of players())if(!c.hidden[p.clientId])for(let id of p.tasks||[])for(let v of tasks[id]?.places||[])if(v.map===c.map){let [x,y]=screen([v.x,v.z]);occupied.push([x-6,y-24,23,25])}
  function free(x,y,w,h){return x>f.l-10&&y>f.t-15&&x+w<f.r+6&&y+h<f.b+13&&!coversPin(x,y,w,h)&&!occupied.some(([a,b,c,d])=>x<a+c+4&&x+w+4>a&&y<b+d+3&&y+h+3>b)}
  function label(t,x,y,col,strong,main){
   ctx.font=(strong?'600 13':'12')+'px "Microsoft YaHei UI","Noto Sans CJK SC",sans-serif'
-  let w=Math.ceil(ctx.measureText(t)?.width||t.length*13)+(main?16:4),h=main?23:17
+  const key=(strong?'1':'0')+t
+  let measured=labelWidths.get(key)
+  if(measured===undefined){
+   measured=Math.ceil(ctx.measureText(t)?.width||t.length*13)
+   if(labelWidths.size>=1536)labelWidths.clear()
+   labelWidths.set(key,measured)
+  }
+  let w=measured+(main?16:4),h=main?23:17
   let candidates=main?[[x+23,y-11],[x-w-23,y-11],[x-w/2,y+22],[x-w/2,y-44]]:[[x-w/2,y-8]]
   let pos=candidates.find(([a,b])=>free(a,b,w,h))
   if(!pos&&strong&&x>f.l&&x<f.r&&y>f.t&&y<f.b)pos=candidates[x+w+24>f.r?1:0]
@@ -998,7 +1118,7 @@ function loadMap(reset=true){finishErase();eraserCursor=null;glideTicket++;
   if(entry.started)return entry.ready
   entry.started=true
   entry.ready=new Promise(resolve=>{
-   entry.img.onload=()=>{entry.img.dataset.loaded='true';resolve(true);if(deckMap===id)draw()}
+   entry.img.onload=()=>{entry.img.dataset.loaded='true';resolve(true);if(deckMap===id&&i!==c.level)draw()}
    entry.img.onerror=()=>{entry.img.dataset.loaded='false';resolve(false)}
    entry.img.src='/maps/'+id+'.svg?floor='+i+(i===0&&groundContext?'&part=structure':'')
   })
@@ -1035,7 +1155,7 @@ function loadMap(reset=true){finishErase();eraserCursor=null;glideTicket++;
   return ok
  }):Promise.resolve(false)
  if(!deck[level])$('dataMsg').textContent='底图暂不可用'
- if(reset)fit();refresh();draw();save()
+ if(reset)fit(true);refresh();save()
  return mapReady
 }
 function floorFor(p){
@@ -1056,7 +1176,7 @@ function locate(p){
  if(c.auto&&c.level!==actual){c.level=actual;loadMap(false)}
  focus(p.x,p.z);save();return mapReady
 }
-function zoom(f,x=frame().x,y=frame().y){glideTicket++;closePeek();fitted=false;let s=Math.min(150,Math.max(.04,scale*f));ox=x+(ox-x)*s/scale;oy=y+(oy-y)*s/scale;scale=s;draw()}
+function zoom(f,x=frame().x,y=frame().y,defer=false){glideTicket++;closePeek();fitted=false;let s=Math.min(150,Math.max(.04,scale*f));ox=x+(ox-x)*s/scale;oy=y+(oy-y)*s/scale;scale=s;if(defer)requestPaint(false);else draw(false)}
 const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
 // Geometry is measured in CSS pixels. The compositor samples the live background,
 // never a screen capture. Only the two-channel displacement field is cached.
@@ -1070,7 +1190,13 @@ function glassField(w,h,r,edge){
  const canvas=document.createElement('canvas')
  canvas.width=w;canvas.height=h
  const g=canvas.getContext('2d'),img=g.createImageData(w,h),p=img.data
+ // The core of each lens has exactly the same neutral displacement.
+ const flat=Math.ceil(Math.max(r,edge)+1),words=new Uint32Array(p.buffer)
+ const neutral=new Uint32Array(new Uint8Array([128,128,0,255]).buffer)[0]
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(x===flat&&y>=flat&&y<h-flat&&w>2*flat){
+   words.fill(neutral,y*w+flat,y*w+w-flat);x=w-flat-1;continue
+  }
   const u=x+.5-w/2,v=y+.5-h/2,dx=Math.abs(u)-w/2+r,dy=Math.abs(v)-h/2+r
   const ax=Math.max(0,dx),ay=Math.max(0,dy),length=Math.sqrt(ax*ax+ay*ay)
   const d=r-length-Math.min(0,Math.max(dx,dy)),i=(y*w+x)*4
@@ -1169,6 +1295,23 @@ function draggableGlass(el){
  el.addEventListener('lostpointercapture',stop);el.addEventListener('close',stop)
 }
 for(const el of document.querySelectorAll('dialog'))draggableGlass(el)
+async function initialData(){
+ const cacheKey='eft-map-assets-beta4'
+ let cached=null
+ try{
+  localStorage.removeItem('eft-map-catalog-v2');localStorage.removeItem('eft-map-assets-beta3')
+  cached=JSON.parse(localStorage.getItem(cacheKey))
+  if(!cached?.maps||!cached.tasks||!cached.poi)cached=null
+ }catch{cached=null}
+ const state=await api('load',{fast:true,catalogStamp:cached?.catalogStamp})
+ if(!state.maps)Object.assign(state,cached)
+ else{
+  const {maps,tasks,poi,catalogStamp}=state
+  try{localStorage.setItem(cacheKey,JSON.stringify({maps,tasks,poi,catalogStamp}))}catch{}
+ }
+ return state
+}
+
 for(const el of document.querySelectorAll('#dataMsg,#warn,'+mainGlass))glassSurface(el)
 function animatePanel(el,kind='center',out=false,done){
  if(!document.createElement){done?.();return}
@@ -1558,14 +1701,17 @@ function showTask(t){
 }
 
 function shape(s,hit){
- let pts=s.points.map(screen);if(!pts.length)return
- let [[x,y],[a,b]=[x,y]]=pts
+ const pts=s.points;if(!pts.length)return
+ let [x,y]=screen(pts[0]),[a,b]=pts[1]?screen(pts[1]):[x,y]
  if(s.type==='pin')return officePin(x,y,s,hit)
  ctx.beginPath();ctx.lineWidth=hit?15:Number(s.width)||3;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=ctx.fillStyle=s.color;ctx.globalAlpha=Number(s.opacity??1)
  if(s.type==='rect')ctx.rect(x,y,a-x,b-y)
  else if(s.type==='ellipse')ctx.ellipse((a+x)/2,(b+y)/2,Math.abs(x-a)/2,Math.abs(y-b)/2,0,0,7)
 
- else{ctx.moveTo(x,y);pts.forEach(p=>ctx.lineTo(...p));if(pts.length===1)ctx.lineTo(x+.001,y)}
+ else{ctx.moveTo(x,y);for(let i=0;i<pts.length;i++){
+   const p=pts[i],u=p[0]*cosAngle-p[1]*sinAngle,v=-p[0]*sinAngle-p[1]*cosAngle
+   ctx.lineTo(ox+scale*u,oy+scale*v)
+  }if(pts.length===1)ctx.lineTo(x+.001,y)}
  if(!hit)ctx.stroke();ctx.globalAlpha=1;return hit&&ctx.isPointInStroke(...hit)
 }
 function text(t,x,y,col='#d4dfdf'){ctx.font='13px Microsoft YaHei,sans-serif';ctx.lineWidth=4;ctx.strokeStyle='#0c1519';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y)}
@@ -1684,12 +1830,36 @@ function drawEraserCursor(){
  ctx.fillStyle='#ffffff13';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#0b1018d9';ctx.stroke();ctx.lineWidth=1.25;ctx.strokeStyle='#f1f6ffdd';ctx.stroke();ctx.restore()
 }
 
-function draw(){
- if(mini?.size){miniStatus();queueMini()}
+// Record every input point. Present only the latest state per display frame.
+let pendingPaint=0,dirtyMini=false,paintFrame=null,layerRect=null
+function placeDeck(el,x,y,w,h){
+ const rect=layerRect
+ // Pan by whole device pixels only. Keep SVG rendering at its original resolution.
+ if(rect&&drag&&!adjusting&&rect.w===w&&rect.h===h&&w*h*devicePixelRatio**2<12000000){
+  const dx=x-rect.x,dy=y-rect.y
+  if(Number.isInteger(dx*devicePixelRatio)&&Number.isInteger(dy*devicePixelRatio)){
+   el.style.transform='translate3d('+dx+'px,'+dy+'px,0)'
+   return
+  }
+ }
+ if(el.style.transform)el.style.removeProperty('transform')
+ if(!rect||rect.w!==w||rect.h!==h){el.style.width=w+'px';el.style.height=h+'px'}
+ if(!rect||rect.x!==x||rect.y!==y){el.style.left=x+'px';el.style.top=y+'px'}
+ layerRect={x,y,w,h}
+}
+function requestPaint(withMini=true){
+ dirtyMini=dirtyMini||withMini
+ if(!pendingPaint)pendingPaint=requestAnimationFrame(()=>{pendingPaint=0;draw(dirtyMini)})
+}
+function draw(withMini=true){
+ if(pendingPaint){cancelAnimationFrame(pendingPaint);pendingPaint=0}
+ if(mini?.size&&(withMini||dirtyMini)){miniStatus();queueMini()}
+ dirtyMini=false
+ paintFrame=frame()
  targets=[];ctx.clearRect(0,0,innerWidth,innerHeight)
  if(deckMap===c.map&&deck.some(x=>x.img.dataset.loaded==='true')){
  let [a,b]=map().svgBounds.map(screen),al=alignment(),w=Math.abs(a[0]-b[0])*al.w,h=Math.abs(a[1]-b[1])*al.h
- let el=$('mapImg');el.hidden=false;Object.assign(el.style,{left:((a[0]+b[0]-w)/2+scale*al.x)+'px',top:((a[1]+b[1]-h)/2+scale*al.y)+'px',width:w+'px',height:h+'px'})
+ let el=$('mapImg');el.hidden=false;placeDeck(el,(a[0]+b[0]-w)/2+scale*al.x,(a[1]+b[1]-h)/2+scale*al.y,w,h)
  }else{
  $('mapImg').hidden=true
  let step=10**Math.ceil(Math.log10(60/scale));if(step*scale>240)step/=2
@@ -1698,9 +1868,10 @@ function draw(){
  for(let y=oy%(step*scale);y<innerHeight;y+=step*scale){ctx.moveTo(0,y);ctx.lineTo(innerWidth,y);text(Math.round(world(ox,y)[Math.abs(Math.cos(rot()))>.5?1:0]),80,y-5,'#738a8d')}ctx.stroke()
  text('＋  0, 0',ox-6,oy+5,'#91b2b1')
  }
- paintAnnotations()
+ try{paintAnnotations()}finally{paintFrame=null}
  drawEraserCursor()
- $('zoom').textContent=Math.round(scale*100)+'%'
+ const zoomText=Math.round(scale*100)+'%'
+ if($('zoom').textContent!==zoomText)$('zoom').textContent=zoomText
 }
 function paintAnnotations(){
  const spots=taskSpots(),strokes=[]
@@ -1749,8 +1920,8 @@ function tools(){
  })
 }
 let board=$('board'),panPress=null
-board.onwheel=e=>{if(!c)return;e.preventDefault();if(eraserGesture)return;if(e.altKey&&!adjusting){c.level=(c.level+(e.deltaY<0?1:-1)+floorNames().length)%floorNames().length;c.auto=false;loadMap(false);return}zoom(e.deltaY<0?1.2:1/1.2,e.x,e.y)}
-board.onpointerdown=e=>{if(!c)return;glideTicket++;
+board.onwheel=e=>{if(!c)return;e.preventDefault();if(eraserGesture)return;if(e.altKey&&!adjusting){c.level=(c.level+(e.deltaY<0?1:-1)+floorNames().length)%floorNames().length;c.auto=false;loadMap(false);return}zoom(e.deltaY<0?1.2:1/1.2,e.x,e.y,true)}
+board.onpointerdown=e=>{if(!c)return;if(pendingPaint)draw(dirtyMini);glideTicket++;
  if(!pinned){selected=null;card()}
  board.setPointerCapture(e.pointerId);if(adjusting){drag=[e.x-scale*alignment().x,e.y-scale*alignment().y];return}let p=world(e.x,e.y)
  if(!mode){
@@ -1770,18 +1941,19 @@ board.onpointermove=e=>{if(!c)return;
  if(mode===5&&!adjusting){
   eraserCursor=[e.x,e.y]
   if(eraserGesture?.id===e.pointerId)eraseSweep(e.x,e.y)
-  let p=world(e.x,e.y);$('coords').textContent='X '+p[0].toFixed(1)+'   Z '+p[1].toFixed(1);draw();return
+  let p=world(e.x,e.y);$('coords').textContent='X '+p[0].toFixed(1)+'   Z '+p[1].toFixed(1);requestPaint();return
  }
  if(panPress&&panPress.id===e.pointerId&&!panPress.moved){
   if(Math.hypot(e.x-panPress.x,e.y-panPress.y)<5)return
   panPress.moved=true;closePeek();board.style.cursor='grabbing'
  }
  if(!mode&&!adjusting&&!drag){
-  const t=targets.slice().reverse().find(g=>g.poi&&hitSymbol(g,e.x,e.y))
+  if(pendingPaint)draw(dirtyMini)
+  let t;for(let i=targets.length-1;i>=0;i--){const g=targets[i];if(g.poi&&hitSymbol(g,e.x,e.y)){t=g;break}}
   board.style.cursor=t?'pointer':'grab'
   if(!peekTarget&&t)showPeek(t)
  }
- let p=world(e.x,e.y);$('coords').textContent='X '+p[0].toFixed(1)+'   Z '+p[1].toFixed(1);if(drag&&adjusting){alignment().x=(e.x-drag[0])/scale;alignment().y=(e.y-drag[1])/scale;draw();return}if(drag){fitted=false;ox=e.x-drag[0];oy=e.y-drag[1];draw()}if(draft&&mode!==4){if(mode===1&&draft.stroke.points.length<25000)draft.stroke.points.push(p);else draft.stroke.points[1]=p;draw()}}
+ let p=world(e.x,e.y);$('coords').textContent='X '+p[0].toFixed(1)+'   Z '+p[1].toFixed(1);if(drag&&adjusting){alignment().x=(e.x-drag[0])/scale;alignment().y=(e.y-drag[1])/scale;requestPaint();return}if(drag){fitted=false;ox=e.x-drag[0];oy=e.y-drag[1];requestPaint(false)}if(draft&&mode!==4){if(mode===1&&draft.stroke.points.length<25000)draft.stroke.points.push(p);else draft.stroke.points[1]=p;requestPaint()}}
 function finishPointer(e,cancelled=false){
  if(eraserGesture?.id===e.pointerId){
   if(!cancelled)eraseSweep(e.x,e.y)
@@ -1790,6 +1962,7 @@ function finishPointer(e,cancelled=false){
  const press=panPress
  if(press&&press.id!==e.pointerId)return
  panPress=null;drag=null
+ if(press?.moved)requestPaint(false)
  if(!mode)board.style.cursor='grab'
  if(draft){let o=draft;draft=null;room().ink.push(o);push(o)}
  if(!cancelled&&press&&!press.moved&&Math.hypot(e.x-press.x,e.y-press.y)<5){
@@ -1866,14 +2039,18 @@ function sizePanels(){
  let h={team:112,exit:Math.floor(available*(innerHeight<790?.405:.45)),quest:Math.floor(available*(innerHeight<790?.326:.31)),memo:Math.floor(available*(innerHeight<790?.269:.24))}
  for(let k of c.order)if($('s'+k))$('s'+k).style.height=(c.heights[k]||h[k])+'px'
 }
-function panels(sameRoom=true){
+function panels(sameRoom=true,initial=false){
  let titles={team:'小队战局',exit:'撤离与转移',quest:'任务追踪',memo:'战局备忘'}
  let draftNote=$('note')?.value||''
  for(const old of $('panels').children){glassObserver?.unobserve(old);edgeObserver.unobserve(old)}
  $('panels').innerHTML=c.order.filter(k=>k!=='team'||c.online).map(k=>'<section id="s'+k+'"><h3 draggable=true>'+ico(k)+esc(titles[k])+'<span class="count" id="'+k+'Count"></span><span class="grip" title="拖动排序"></span></h3>'+(k==='exit'?'<div id="tabs">'+Object.keys(filters).map(k=>button('tab'+k,filters[k])).join('')+'</div>':'')+'<article id="'+k+'"></article><i title="拖动调整高度，双击恢复自动高度"></i></section>').join('')
  sizePanels()
- for(const section of $('panels').children){glassSurface(section);edgeObserver.observe(section)}
- asideFade()
+ for(const section of $('panels').children){
+  if(initial&&glassObserver){section._glassBound=true;glassObserver.observe(section)}
+  else glassSurface(section)
+  edgeObserver.observe(section)
+ }
+ if(!initial)asideFade()
  for(let k in filters)on('tab'+k,()=>{closePeek();filterKey=k;highlight=null;c.poi=true;refresh();$('exit').scrollTop=0;save()})
  for(let k of c.order)if($('s'+k))$('s'+k).lastChild.ondblclick=()=>{delete c.heights[k];sizePanels();save()}
 
@@ -1882,7 +2059,7 @@ function panels(sameRoom=true){
  el.lastChild.onpointerdown=e=>{let h=el.offsetHeight-e.y;document.onpointermove=t=>{el.style.height=(c.heights[k]=Math.max(102,t.y+h))+'px'};document.onpointerup=()=>{document.onpointermove=null;save()}}}
  $('memo').innerHTML=row('<input maxlength="300" placeholder="记录路线或物资" id="note">'+'<button id="send" title="添加备忘">'+ico('arrow')+'</button>')+'<div id="messages"></div>'
  $('note').value=sameRoom?draftNote:''
- on('send',()=>{let v=$('note').value.trim();if(!v)return;if(room().notes.length>=50)return inform('最多 50 条');room().notes.push({id:uid(),text:v,createdAt:Date.now()});$('note').value='';refresh();save()});$('note').onkeydown=e=>{if(e.key==='Enter')$('send').click()};refresh()
+ on('send',()=>{let v=$('note').value.trim();if(!v)return;if(room().notes.length>=50)return inform('最多 50 条');room().notes.push({id:uid(),text:v,createdAt:Date.now()});$('note').value='';refresh();save()});$('note').onkeydown=e=>{if(e.key==='Enter')$('send').click()};if(!initial)refresh()
 }
 function refresh(){
  for(let k of ['auto','labels','poi','online','local'])$(k).className=(k==='local'?!c.online:c[k])?'on':''
@@ -1938,13 +2115,16 @@ async function sync(g,first=false){
  let r=await (await fetch(c.server+'/api/online/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout?.(5500)})).json()
  if(g!==generation)return
  if(!r.ok||r.cursor<cursor)throw Error()
+ const oldPeers=peers,oldNotes=notes,oldPositions=positions
  full=false;cursor=r.cursor;pending.splice(0,n);peers=r.players;notes=r.memos;positions=(r.positions||[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&![p.player_id,p.client_id,p.clientId,p.playerId].includes(c.id))
  for(let o of r.ops){if(o.clientId===c.id)continue
  if(o.type==='stroke'&&o.stroke?.points?.every(p=>Array.isArray(p)&&p.every(Number.isFinite)))remote[o.stroke.id]=o
  if(o.type==='erase')for(let id of o.deletedIds||[])delete remote[id]
  if(['clear','purge'].includes(o.type))for(let [id,s] of Object.entries(remote))if(s.author===o.author&&(o.type==='purge'||(s.mapId===o.mapId&&s.floor===o.floor)))delete remote[id]
  }
- $('warn').textContent='';refresh()
+ const changed=$('warn').textContent||r.ops.length||JSON.stringify(peers)!==JSON.stringify(oldPeers)||
+  JSON.stringify(notes)!==JSON.stringify(oldNotes)||JSON.stringify(positions)!==JSON.stringify(oldPositions)
+ if(changed){$('warn').textContent='';refresh()}
  }catch(e){if(g!==generation)return;delay=3000;full=true;cursor=0;remote={};peers=[];positions=[];notes=[];$('warn').textContent='连接异常 · 每 3 秒重试';refresh();if(first&&!mini)network('连接失败，关闭窗口将保留地址并重试。')}
  setTimeout(()=>sync(g),delay)
 }
@@ -2016,7 +2196,7 @@ function settings(step=0){
   try{
    await api('save',c)
    dismiss($('dlg'))
-   if(resetShots){const data=await api('scan',{part:'shots'});state.shots=data.shots;baselineShots(data)}
+   if(resetShots){const data=await api('scan',{part:'shots'});state.shots=data.shots;state.shotsRevision=data.shotsRevision;baselineShots(data)}
    if(resetLogs)await readLogs(true)
    refresh()
   }finally{if(restart)scheduleShots(shotEpoch)}
@@ -2042,6 +2222,29 @@ async function poll(){
  catch(e){$('monitor').textContent='本地服务异常';console.warn(e)}
  finally{polling=false;if(!locked)setTimeout(poll,1500)}
 }
+async function initialScans(){
+ const epoch=shotEpoch,first=mapTicket,logs=c.logs
+ // A log change may switch the map. Avoid applying it over a manual change.
+ const logJob=api('scan',{part:'logs'}).then(next=>{
+  if(locked||logs!==c.logs)return
+  const old=state
+  state={...state,...next}
+  if(first===mapTicket&&(!c.pos?.ts||c.pos.ts<started))applyLogMap(next,old,true)
+  else for(const id of next.locEvents||[])seenLogEvents.add(id)
+  if(next.stamp.length||next.activeTasks.length)refresh()
+  monitor()
+ }).catch(()=>{}).finally(()=>{if(!locked)setTimeout(poll,1500)})
+ const shotsJob=api('scan',{part:'shots'}).then(next=>{
+  if(locked||epoch!==shotEpoch)return
+  state.shots=next.shots
+  // Never auto-delete or locate a file already present in the initial snapshot.
+  baselineShots(next)
+  state.shotsRevision=next.shotsRevision
+  monitor()
+ }).catch(()=>{})
+ await Promise.all([shotsJob,Promise.race([logJob,new Promise(resolve=>setTimeout(resolve,800))])])
+ if(!locked&&epoch===shotEpoch)scheduleShots(epoch)
+}
 function scheduleShots(epoch,elapsed=0){
  if(locked||epoch!==shotEpoch)return
  clearTimeout(shotTimer)
@@ -2051,8 +2254,8 @@ async function pollShots(epoch){
  if(locked||epoch!==shotEpoch)return
  const start=performance.now()
  try{
-  const next=await api('scan',{part:'shots'})
-  if(locked||epoch!==shotEpoch)return
+  const next=await api('scan',{part:'shots',shotsRevision:state.shotsRevision})
+  if(locked||epoch!==shotEpoch||!next.shots)return
   state.shots=next.shots
   let fresh=next.shots.filter(p=>!seenShots.has(shotKey(p))&&p.ts>=started).sort((a,b)=>a.ts-b.ts||a.name.localeCompare(b.name))
   for(let p of next.shots)if(p.ts<started)seenShots.add(shotKey(p))
@@ -2067,6 +2270,7 @@ async function pollShots(epoch){
     try{await api('clean',{key:'shots',name:p.name,identity:p.identity})}catch(e){console.warn('截图保留，清理失败',e)}
    }
   }
+  if(epoch===shotEpoch)state.shotsRevision=next.shotsRevision
   if(seenShots.size>10000)baselineShots(next)
   monitor()
  }catch(e){$('monitor').textContent='截图读取异常';console.warn(e)}
@@ -2085,21 +2289,10 @@ if(document.createElement){
 const started=Date.now()
 async function exitNative(del){finishErase();locked=true;generation++;clearTimeout(dirty);if(del){room().ink=[];room().notes=[];c.pos=null}leave();await api('save',c)}
 async function boot(){
- const cacheKey='eft-map-assets-beta4'
- let cached=null
- try{
-  localStorage.removeItem('eft-map-catalog-v2');localStorage.removeItem('eft-map-assets-beta3')
-  cached=JSON.parse(localStorage.getItem(cacheKey))
-  if(!cached?.maps||!cached.tasks||!cached.poi)cached=null
- }catch{cached=null}
- state=await api('load',{catalogStamp:cached?.catalogStamp})
- if(!state.maps)Object.assign(state,cached)
- else{
-  const {maps,tasks,poi,catalogStamp}=state
-  try{localStorage.setItem(cacheKey,JSON.stringify({maps,tasks,poi,catalogStamp}))}catch{}
- }
+ state=await initialState;
  ({maps,tasks,poi}=state);baselineShots(state)
  c={align:{},poi:true,map:'customs',level:0,auto:true,labels:true,autoMap:true,share:true,name:'PLAYER',server:'',raid:'team-01',color:'#0A84FF',ink:'#0A84FF',alpha:1,width:3,manual:[],rooms:{},hidden:{},order:['team','exit','quest','memo'],heights:{},...state.config}
+ if(!maps[c.map]){c.map='customs';c.level=0}
  // Legacy custom point colors/opacity no longer affect these fixed map categories.
  delete c.pointColors;delete c.pointAlpha
  if(!Number.isFinite(c.shotInterval)||c.shotInterval<.001||c.shotInterval>2147483)c.shotInterval=1
@@ -2114,6 +2307,14 @@ async function boot(){
  if(c.autoMap&&names[state.loc]&&c.map!==state.loc){c.map=state.loc;c.level=0}
  if(c.pos?.map_id===c.map&&map().registration?.doorCount&&Number.isFinite(c.pos.y)){
   const actual=floorFor(c.pos);c.pos.floor=floorNames()[actual];if(c.auto)c.level=actual
+ }
+ // Start decoding the selected floor while controls and glass surfaces are built.
+ if(maps[c.map]&&!map().guide){
+  const level=floorNames()[c.level]?c.level:0
+  const context=(map().static?.length||map().contextLayers?.length)&&!map().files&&!map().bundledFloors
+  const preload=new Image()
+  preload.fetchPriority='high'
+  preload.src='/maps/'+c.map+'.svg?floor='+level+(context&&level===0?'&part=structure':'')
  }
  $('map').innerHTML=Object.keys(names).map(k=>'<option value="'+esc(k)+'">'+esc(names[k])+'</option>').join('')
  $('map').onchange=e=>{endCalibration('cancel');c.map=e.target.value;c.level=0;loadMap()}
@@ -2131,7 +2332,7 @@ async function boot(){
  });on('settings',()=>settings())
  on('historyBtn',()=>{dialog('截图历史',state.shots.slice(0,80).map((p,i)=>'<p>'+button('h'+i,esc(new Date(p.ts).toLocaleString()+' · '+p.x+' / '+p.z))+'</p>').join('')||'未发现可解析的截图');state.shots.slice(0,80).forEach((p,i)=>on('h'+i,()=>{locate(p);dismiss($('dlg'))}))})
  
- window.onkeydown=e=>{if($('notice').open||$('dlg').open||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Tab'&&!e.shiftKey&&!e.repeat&&(e.target===document.body||e.target===$('fold'))){e.preventDefault();$('fold').click()}if(e.ctrlKey&&e.key.toLowerCase()==='z')$('t6').click();if(e.key==='Escape'){selected=null;card();closePeek();endCalibration('cancel');finishErase();eraserCursor=null;mode=0;tools();highlight=null;refresh()}};window.onpagehide=()=>{finishErase();leave();fetch('/save',{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify(c),keepalive:true}).catch(()=>{})};tools();panels();loadMap();scheduleShots(shotEpoch);setTimeout(()=>{if(!locked)poll()},450);if(!c.ready)setTimeout(()=>settings(1),0);if(c.online)setTimeout(()=>sync(generation,true),350)
+ window.onkeydown=e=>{if($('notice').open||$('dlg').open||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Tab'&&!e.shiftKey&&!e.repeat&&(e.target===document.body||e.target===$('fold'))){e.preventDefault();$('fold').click()}if(e.ctrlKey&&e.key.toLowerCase()==='z')$('t6').click();if(e.key==='Escape'){selected=null;card();closePeek();endCalibration('cancel');finishErase();eraserCursor=null;mode=0;tools();highlight=null;refresh()}};window.onpagehide=()=>{finishErase();leave();fetch('/save',{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify(c),keepalive:true}).catch(()=>{})};tools();panels(true,true);loadMap();initialScans();if(!c.ready)setTimeout(()=>settings(1),0);if(c.online)setTimeout(()=>sync(generation,true),350)
 }
 boot().catch(e=>{$('warn').textContent=e.message})
 </script></html>

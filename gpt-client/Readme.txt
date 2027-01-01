@@ -1,4 +1,17 @@
-EFT Tactical Map | 1.3.2-beta | Windows 10 / 11 x64
+EFT Tactical Map | 1.3.2-beta3 | Windows 10 / 11 x64
+
+1.3.2-beta3
+• 主窗口启动时优先显示地图。日志与截图历史在后台并行加载，目录较慢时任务和定位信息将稍后补齐。原有截图仅作为历史，不会自动清理。
+• 桌面浮窗由主窗口直接创建。若启动失败，自动尝试独立浮窗。浏览器模式可以在独立浮窗失败时选择画中画或普通小窗，保留缩放、跟随、切换形状和连接提示。浏览器控制窗口边框和置顶行为，兼容小窗不提供原生透明度、固定穿透和托盘功能。
+• 原生主窗口需要 .NET Framework 4.6.2+ 和 WebView2 Runtime。初始化失败时依次尝试 Edge、Chrome 应用窗口和系统默认浏览器。可退出程序后运行 Start-Edge.bat 主动使用浏览器模式。请使用现代浏览器。
+• 保留原有 profile。若无写入权限会改用 %LOCALAPPDATA%\EFT Tactical Map\<安装位置标识>\profile，并尝试沿用原配置。备用目录按应用路径区分，移动、备份或卸载时请同时检查该目录。安装目录恢复写入权限后优先使用原 profile。
+• 若无法启动浮窗，请查看使用中的 profile\shell\startup.log，记录错误或进程退出码。安装包无须另装 Python，仍以 64 位 Windows 10 / 11 为目标。无需管理员权限。
+ 
+1.3.2-beta2
+• 主窗口和浮窗已预编译，首次启动无需下载 WebView2 SDK 或在本机编译。系统仍需安装 WebView2 运行时和 .NET Framework。
+• 优化启动时的文件扫描、地图渲染和浮窗刷新。保留原有地图精度、画面效果、截图间隔及设置。
+• 精简运行库和安装包，保留安装校验与升级时的个人配置。
+• 随附的 Microsoft WebView2 组件许可见 assets/WebView2-LICENSE.txt。
 
 1.3.2-beta
 • 卸载使用 Windows 系统样式，两个清理选项默认均不勾选。安装路径、进度和结果在同一窗口显示。
@@ -32,7 +45,7 @@ EFT Tactical Map | 1.3.2-beta | Windows 10 / 11 x64
 • 底部画中画按钮或托盘菜单可以进入浮窗模式。原窗口可最小化。点击「定位浮窗」将浮窗移回主屏幕，点击「退出浮窗模式」返回原地图。
 • 浮窗下方从左到右为拖动、设置、固定和退出。控制条闲置两秒后收起，将鼠标移到下方短条可展开。固定后地图区域允许鼠标穿透，控制条仍可操作。
 • 设置可调整地图不透明度、大小、相对进入时的缩放、形状、置顶和跟随。未固定时可在地图上滚动缩放。连接超时仍会提示并自动重试。请优先使用无边框或窗口化游戏模式。
-• 浮窗使用 Windows .NET Framework 4.6.2 或更高版本，首次使用在 profile/shell 中编译，设置保存在该目录的 overlay.ini。请保持主程序运行。手动浏览器模式没有系统托盘。
+• 浮窗使用 Windows .NET Framework 4.6.2 或更高版本，设置保存在 profile/shell/overlay.ini。请保持主程序运行。手动浏览器模式没有系统托盘。
 • 侧栏上下滚动时边缘渐隐。队友定位仅更新标记。新用户的画笔和玩家颜色默认为 #0A84FF，升级保留已有配置。
 
 1.3.1-beta 修复在线玩家任务弹窗排版，任务目录和空任务提示分行显示。
@@ -73,7 +86,7 @@ https://tarkov.help/en
 • 1.3.0 Beta 任务点避让引导线采用玩家任务颜色的细虚线、柔和转折、暗色衬底与真实坐标空心落点；仅在图标因遮挡发生位移时显示，并在所有任务水滴下方绘制。
 • Beta 21 修复任务开启时无法拖动地图：点击标记或区域在松开时触发，拖动超过 5 px 优先平移地图。允许安装到已有内容的同名 EFT Tactical Map 文件夹；保留无关文件，非旧版安装发生同名文件冲突时备份原文件。
 • Setup 安装包：显示可编辑的安装目录、浏览按钮及桌面/开始菜单快捷方式选项。默认检测旧版安装路径，升级至原目录会保留 profile。
-• Portable 便携包：完整解压，双击 EFT Tactical Map.exe。首次原生窗口需 .NET Framework 4.6.2+、WebView2 Runtime；若未缓存 SDK，可能从 Microsoft NuGet 下载并编译。原生窗口失败时自动尝试 Edge 应用窗口，若 Edge 不可用则使用系统默认浏览器。Start-Edge.bat 是显式选择 Edge 应用窗口的入口。
+• Portable 便携包：完整解压，双击 EFT Tactical Map.exe。首次原生窗口需 .NET Framework 4.6.2+、WebView2 Runtime；桌面组件已经预编译。原生窗口失败时自动尝试 Edge 应用窗口，若 Edge 不可用则尝试 Chrome 和系统默认浏览器。Start-Edge.bat 是显式选择 Edge 应用窗口的入口。
 • Batch 批处理包：解压后可直接依次运行 Start.bat、Open.bat；Install-Batch.bat 打开独立安装对话框，可选择目录和快捷方式。Start.bat 启动本地服务，Open.bat 由使用者手动打开网页。
 • 原生目录选择通过主窗口拥有的 Windows 文件夹选择器立即打开，支持当前路径；网页/Edge 回退使用置顶 PowerShell 选择窗口。
 • 安装之前退出旧版并备份 profile/config.json。卸载从实际安装目录运行 Uninstall.exe，可选择是否删除用户数据与缓存。新应用名为 EFT Tactical Map，原升级路径和原内部注册键保留用于兼容。

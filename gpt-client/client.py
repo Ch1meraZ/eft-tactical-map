@@ -1,11 +1,50 @@
 from atlas import BASE, taskdb, poidb
-import os,sys,time,json,math,re,uuid,subprocess,threading,webbrowser,traceback,shutil,stat
+import os,sys,time,json,math,re,uuid,subprocess,threading,traceback,shutil,stat
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
-from urllib.request import Request,urlopen
+from functools import lru_cache
 ROOT=Path(__file__).resolve().parent
-DATA=ROOT/'profile'
-DATA.mkdir(exist_ok=True)
+def choose_profile(root):
+ original=root/'profile'
+ def writable(folder):
+  folder.mkdir(parents=True,exist_ok=True)
+  test=folder/('.probe-'+uuid.uuid4().hex)
+  with test.open('xb'):pass
+  test.unlink()
+ def check(folder):
+  writable(folder)
+  writable(folder/'shell')
+  for file in (folder/'config.json',folder/'address.txt',folder/'shell'/'overlay.ini'):
+   if file.exists():
+    with file.open('r+b'):pass
+ try:
+  check(original)
+  return original
+ except OSError:
+  import hashlib
+  stamp=hashlib.sha256(os.fsencode(os.path.normcase(str(root)))).hexdigest()[:16]
+  candidate=Path(os.getenv('LOCALAPPDATA') or Path.home()/'AppData'/'Local')/'EFT Tactical Map'/stamp/'profile'
+  check(candidate)
+  for name in ('config.json','catalog-v2.json','shell/overlay.ini'):
+   prev=original/name;out=candidate/name
+   if not out.exists() and prev.is_file() and not prev.is_symlink():
+    try:
+     with prev.open('rb') as src,out.open('xb') as dst:shutil.copyfileobj(src,dst)
+    except OSError:pass
+  return candidate
+try:DATA=choose_profile(ROOT)
+except OSError:
+ if os.name=='nt':
+  import ctypes
+  ctypes.windll.user32.MessageBoxW(0,'无法写入 profile 或本地用户目录，请解压到可写文件夹再运行。','EFT Tactical Map',16)
+ raise
+SHELL=DATA/'shell'
+def diagnostic(message):
+ try:
+  path=SHELL/'startup.log'
+  with path.open('w' if path.exists() and path.stat().st_size>131072 else 'a',encoding='utf-8',errors='replace') as log:
+   log.write(time.strftime('%Y-%m-%d %H:%M:%S ')+message+'\n')
+ except OSError:pass
 DB=DATA/'config.json'
 def read(path,default):
  try:return json.loads(path.read_text('utf-8-sig'))
@@ -14,15 +53,22 @@ def save(path,x):
  t=path.with_suffix('.tmp')
  t.write_text(json.dumps(x,ensure_ascii=False),'utf8')
  os.replace(t,path)
-home=Path.home()
-docs=home/'Documents'
-if os.name=='nt':
- import ctypes
- b=ctypes.create_unicode_buffer(1024)
- if not ctypes.windll.shell32.SHGetFolderPathW(None,5,None,0,b):docs=Path(b.value)
-cfg=read(DB,dict(id=str(uuid.uuid4()),shots=str(docs/'Escape from Tarkov'/'Screenshots'),logs=next((str(p) for p in [Path(r'F:\EFTgame\Escape from Tarkov\Logs'),Path(r'C:\Battlestate Games\EFT\Logs'),Path(r'D:\Battlestate Games\EFT\Logs')] if p.is_dir()),'')))
+if os.name=='nt':import ctypes
+cfg=read(DB,None)
+if not isinstance(cfg,dict):cfg={}
+if 'shots' not in cfg:
+ docs=Path.home()/'Documents'
+ if os.name=='nt':
+  b=ctypes.create_unicode_buffer(1024)
+  if not ctypes.windll.shell32.SHGetFolderPathW(None,5|0x4000,None,0,b):docs=Path(b.value)
+ cfg['shots']=str(docs/'Escape from Tarkov'/'Screenshots')
+if 'logs' not in cfg:
+ choices=[Path(r'F:\EFTgame\Escape from Tarkov\Logs'),Path(r'C:\Battlestate Games\EFT\Logs'),Path(r'D:\Battlestate Games\EFT\Logs')]
+ cfg['logs']=next((str(p) for p in choices if os.name=='nt' and ctypes.windll.kernel32.GetDriveTypeW(p.anchor)==3 and p.is_dir()),'')
+if not cfg.get('id'):cfg['id']=str(uuid.uuid4())
 aliases=dict(bigmap='customs',factory4_day='factory',factory4_night='factory',sandbox='ground-zero',sandbox_high='ground-zero',rezervbase='reserve',tarkovstreets='streets-of-tarkov',laboratory='the-lab',labyrinth='the-labyrinth',interchange='interchange',lighthouse='lighthouse',woods='woods',shoreline='shoreline',terminal='terminal',icebreaker='icebreaker',customs='customs',factory='factory',reserve='reserve',labyrinthmap='the-labyrinth')
 number=r'[-+]?\d+(?:\.\d+)?'
+@lru_cache(maxsize=8192)
 def parse(name):
  m=re.search(r'_(%s),\s*(%s),\s*(%s)_(%s),\s*(%s),\s*(%s),\s*(%s)(?:_(%s))?'%((number,)*8),name)
  if not m:return
@@ -74,6 +120,13 @@ def files(key):
  except OSError:return []
 aliases.update(factory4_night='night-factory',sandbox_high='ground-zero-21',laboratory_dark='the-lab',sandbox_start='ground-zero')
 def events(s):
+ # Skip the expensive JSON and quest regex passes on unrelated log chunks.
+ if not s.isascii():return parse_events(s)
+ lower=s.lower()
+ if any(word in lower for word in ('quest','qid','taskid')):return parse_events(s)
+ if '{' not in s:return []
+ return parse_events(s)
+def parse_events(s):
  # Decode one message object at a time. Do not search across notifications.
  out=[]
  for m in re.finditer(r'"(?:message|Message)"\s*:\s*(?=\{)|(?m:^\s*(?=\{))',s):
@@ -91,6 +144,19 @@ def events(s):
   out.append((match.start(),match[2].lower(),not ended))
  return [(i,on)for _,i,on in sorted(out)]
 indexes={}
+_locationPattern=re.compile(r'(?i)(?:location(?:id)?|map(?:name)?|scene|loaded level)[\s":=|]+([a-z_0-9]+)')
+def last_location(text):
+ # Skip the regex over large, irrelevant ASCII tails. Keep full unicode matching otherwise.
+ if text.isascii():
+  lower=text.lower()
+  if not any(k in lower for k in ('map','location','scene','loaded level')):return None
+  # A raid's location most often occurs in its latest lines.
+  # A period cannot be inside a location match, unlike a newline.
+  cut=text.rfind('.',0,max(0,len(text)-8192))
+  if cut>0:
+   for v in reversed(list(_locationPattern.finditer(text,cut+1))):
+    if v[1].lower() in aliases:return v
+ return next((v for v in reversed(list(_locationPattern.finditer(text))) if v[1].lower() in aliases),None)
 def scan_logs():
  logs=files('logs')
  stamp=[];loc_events=[]
@@ -104,8 +170,7 @@ def scan_logs():
     with p.open('rb') as f:
      if not signal:f.seek(max(0,st.st_size-4000000))
      s=f.read().decode('utf8','ignore')
-    locations=list(re.finditer(r'(?i)(?:location(?:id)?|map(?:name)?|scene|loaded level)[\s":=|]+([a-z_0-9]+)',s))
-    match=next((v for v in reversed(locations) if v[1].lower() in aliases),None)
+    match=last_location(s)
     here=aliases[match[1].lower()] if match else ''
     offset=(0 if signal else max(0,st.st_size-4000000))
     event=str(p.resolve())+':'+str(st.st_ino)+':'+str(offset+len(s[:match.start()].encode('utf8')))+':'+here if match else ''
@@ -116,12 +181,35 @@ def scan_logs():
   except OSError:continue
  for path in set(indexes)-set(logs):indexes.pop(path,None)
  return dict(stamp=stamp[-20:],loc=loc,locEvent=loc_event,locEvents=loc_events,activeTasks=sorted(active))
-def scan_shots():
- out=[]
- for p in files('shots'):
-  try:out.append(dict(parse(p.name),**shot_identity(p)))
-  except OSError:continue
- return dict(shots=out)
+_shotsSnapshot=None
+_shotsRevision=0
+def scan_shots(known=None):
+ global _shotsSnapshot,_shotsRevision
+ root=Path(cfg['shots']).absolute()
+ rows=[]
+ if cfg['shots'] and root!=Path(root.anchor):
+  try:
+   with os.scandir(root) as entries:
+    for entry in entries:
+     name=entry.name
+     if not name.lower().endswith(('.png','.jpg','.jpeg')):continue
+     parsed=parse(name)
+     if not parsed:continue
+     try:
+      if not entry.is_file(follow_symlinks=False) or entry.is_symlink():continue
+      # DirEntry.stat does not always report Windows file IDs.
+      st=os.stat(entry.path,follow_symlinks=False) if os.name=='nt' else entry.stat(follow_symlinks=False)
+      if getattr(st,'st_file_attributes',0)&0x400 or not stat.S_ISREG(st.st_mode):continue
+      rows.append((st.st_mtime_ns,name,st.st_size,st.st_ino,parsed))
+     except OSError:continue
+  except OSError:rows=[]
+ rows.sort(key=lambda r:r[0],reverse=True)
+ current=(root,rows)
+ if current!=_shotsSnapshot:
+  _shotsSnapshot=current;_shotsRevision+=1
+ elif known==_shotsRevision:
+  return dict(shotsRevision=_shotsRevision)
+ return dict(shots=[dict(parsed,ts=ns//1000000,identity=f'{ns}:{size}:{ino}') for ns,name,size,ino,parsed in rows],shotsRevision=_shotsRevision)
 def scan(part=None):
  if part=='shots':return scan_shots()
  if part=='logs':return scan_logs()
@@ -135,13 +223,17 @@ def catalog_stamp():
 token=uuid.uuid4().hex
 last=time.time()
 lock=threading.Lock()
+scan_locks={key:threading.Lock() for key in ('logs','shots')}
 def api(key,d):
  global last
  if key=='scan':
-  last=time.time();return scan(d.get('part'))
+  last=time.time()
+  if d.get('part')=='shots':return scan_shots(d.get('shotsRevision'))
+  return scan(d.get('part'))
  if key=='load':
   stamp=catalog_stamp()
-  result=dict(config=cfg,**scan(),catalogStamp=stamp)
+  base=dict(shots=[],stamp=[],loc='',locEvent='',locEvents=[],activeTasks=[]) if d.get('fast') else scan()
+  result=dict(config=cfg.copy(),**base,catalogStamp=stamp,relocated=DATA!=ROOT/'profile')
   if d.get('catalogStamp')!=stamp:result.update(catalog())
   return result
  if key=='restore':
@@ -203,41 +295,58 @@ class OverlayBridge:
   import queue
   with self.guard:
    if self.proc and self.proc.poll() is None:raise RuntimeError('已有浮窗正在运行。')
-   folder=DATA/'shell'
+   folder=SHELL
    folder.mkdir(exist_ok=True)
-   exe=folder/'TacticalOverlay132b1.exe'
+   exe=BASE/'TacticalOverlay132b3.exe' if os.name=='nt' else folder/'TacticalOverlay132b3.exe'
    if not exe.is_file():
-    compiler=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-    args=[str(compiler),'/target:exe','/platform:x64','/codepage:65001','/define:OVERLAY','/out:'+exe.name,'/win32icon:'+str(BASE/'TacticalMap.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll',str(ROOT/'Shell.cs')]
-    try:subprocess.run(args,cwd=folder,creationflags=0x8000000,check=True,capture_output=True,timeout=30)
-    except subprocess.CalledProcessError as err:
-     (DATA/'overlay-build.log').write_bytes((err.stdout or b'')+(err.stderr or b''))
-     raise
-   proc=subprocess.Popen([str(exe)],cwd=folder,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,creationflags=0x8000000 if os.name=='nt' else 0)
+    diagnostic('Missing overlay executable')
+    raise FileNotFoundError('浮窗组件缺失，请重新完整解压。')
+   try:
+    proc=subprocess.Popen([str(exe)],cwd=folder,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=0x8000000 if os.name=='nt' else 0)
+   except OSError:
+    diagnostic('Overlay launch '+traceback.format_exc())
+    raise
+   def stderr():
+    with proc.stderr:
+     for line in proc.stderr:
+      diagnostic('Overlay: '+line[:1200].decode('utf8','replace').strip())
+   threading.Thread(target=stderr,daemon=True).start()
    self.proc=proc
    self.sid=uuid.uuid4().hex
    self.events=q=queue.Queue()
    def watch():
     try:
      for line in proc.stdout:
-      q.put(line.decode('ascii').strip())
+      if line.startswith(b'view '):q.started=True
+      q.put(line.decode('utf-8-sig','replace').strip())
     finally:
      q.put('closed')
      proc.stdout.close()
-     proc.wait()
+     code=proc.wait()
+     if code or self.proc is proc and not getattr(q,'started',False):diagnostic('Overlay exited 0x%08X'%(code&0xffffffff))
      if not proc.stdin.closed:proc.stdin.close()
    threading.Thread(target=watch,daemon=True).start()
    return self.sid
  def command(self,d):
   cmd=d['command']
   if cmd=='open':return self.start()
+  if cmd=='timeout':
+   diagnostic('Overlay did not send ready')
+   return []
   with self.guard:
    p=self.proc
-   if not p or d.get('sid')!=self.sid or p.poll()!=None:return ['closed']
+   if not p or d.get('sid')!=self.sid:return ['closed']
+   if cmd!='close' and p.poll()!=None:return ['closed']
    if cmd=='close':
     self.proc=None
     self.sid=None
-    p.stdin.close()
+    try:p.stdin.close()
+    except OSError:pass
+    def reap():
+     try:p.wait(timeout=3)
+     except subprocess.TimeoutExpired:
+      if p.poll() is None:p.terminate()
+    threading.Thread(target=reap,daemon=True).start()
     return []
    if cmd!='events':
     if cmd=='frame':
@@ -262,8 +371,23 @@ class Handler(BaseHTTPRequestHandler):
  def reply(self,data,mime='application/json',code=200):
   self.send_response(code);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(data)
  def do_GET(self):
-  if self.path in ('/favicon.ico','/favicon.ico?v=1.3.2-beta'):self.reply((BASE/'TacticalMap.ico').read_bytes(),'image/x-icon')
-  elif self.path=='/'+token:self.reply((ROOT/'index.html').read_bytes(),'text/html; charset=utf-8')
+  if self.path in ('/favicon.ico','/favicon.ico?v=1.3.2-beta3'):self.reply((BASE/'TacticalMap.ico').read_bytes(),'image/x-icon')
+  elif self.path=='/'+token:
+   # Initiate SVG reads during HTML parsing. Only known map IDs enter the markup.
+   page=(ROOT/'index.html').read_bytes()
+   k=cfg.get('map','customs')
+   if isinstance(k,str) and re.fullmatch('[a-z0-9-]+',k):
+    meta=localmaps().get(k)
+    if meta and not meta.get('guide'):
+     level=cfg.get('level',0)
+     if type(level)!=int or level<0 or level>len(meta['layers']):level=0
+     layers=bool(meta.get('static') or meta.get('contextLayers')) and not meta.get('files') and not meta.get('bundledFloors')
+     prefix='/maps/'+k+'.svg?floor='
+     paths=[prefix+str(level)+('&amp;part=structure' if layers and level==0 else '')]
+     if layers:paths.append(prefix+'0&amp;part=context')
+     links=''.join('<link rel="preload" as="image" fetchpriority="high" href="'+path+'">' for path in paths)
+     page=page.replace(b'<style>',links.encode('ascii')+b'<style>',1)
+   self.reply(page,'text/html; charset=utf-8')
   elif (m:=re.fullmatch(r'/maps/([a-zA-Z0-9_-]+)\.svg\?floor=(\d+)(?:&part=(context|structure))?',self.path)):
    k,level=m[1],int(m[2]);part=m[3]
    meta=localmaps().get(k,{})
@@ -290,17 +414,25 @@ class Handler(BaseHTTPRequestHandler):
    d=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
    if self.path=='/overlay':result=overlay.command(d)
    elif self.path=='/choose':result=api('choose',d)
+   elif self.path=='/scan' and d.get('part') in scan_locks:
+    with scan_locks[d['part']]:result=api('scan',d)
    else:
     with lock:result=api(self.path[1:],d)
-   self.reply(json.dumps(result).encode())
+   self.reply(json.dumps(result,ensure_ascii=False,separators=(',',':')).encode('utf8','backslashreplace'))
   except Exception as e:self.reply(json.dumps(str(e)).encode(),code=400)
 status={'busy':False,'msg':''}
+@lru_cache(maxsize=2)
+def _map_json(filename,identity):
+ return read(filename,{})
+def _map_data(filename):
+ try:return _map_json(filename,file_identity(filename))
+ except OSError:return {}
 def localmaps():
- data=read(DATA/'extras.json',{})
- baseline=read(BASE/'maps.json',{})
+ data=_map_data(DATA/'extras.json')
+ baseline=_map_data(BASE/'maps.json').copy()
  for k,spec in data.items():
   if k in baseline and not baseline[k].get('sourceProjection') and all((DATA/'floors'/f).is_file() and re.fullmatch(r'[a-z0-9-]+\.svg',f) for f in spec.get('files',[])):
-   baseline[k].update(spec)
+   baseline[k]={**baseline[k],**spec}
  return baseline
 def catalog():
  baseline=localmaps()
@@ -332,7 +464,8 @@ def catalog():
   points[k]=combined
  return dict(maps=baseline,tasks=latest.get('tasks') or read(BASE/'tasks.json',{}),poi=points)
 def download(addr):
- with urlopen(Request(addr,headers={'User-Agent':'EFT-Map/1.3.2-beta'}),timeout=12 if 'nuget.org' in addr else 18) as r:return r.read(90000000)
+ from urllib.request import Request,urlopen
+ with urlopen(Request(addr,headers={'User-Agent':'EFT-Map/1.3.2-beta3'}),timeout=12 if 'nuget.org' in addr else 18) as r:return r.read(90000000)
 def feed(key):
  data=json.loads(download('https://json.tarkov.dev/regular/'+key))
  x=data.get('data',data)
@@ -388,32 +521,37 @@ def update(which):
   threading.Thread(target=syncdata,args=(which,),daemon=True).start()
  return status
 def native(target):
- import zipfile,io
- dest=DATA/'shell'
- dest.mkdir(exist_ok=True)
- shell=dest/'EFTTacticalMap16.exe'
- if not shell.exists():
-  dlls=['Microsoft.Web.WebView2.'+x+'.dll' for x in ['Core','WinForms']]
-  if not all((dest/d).is_file() for d in dlls+['WebView2Loader.dll']):
-   version='1.0.2903.40'
-   sdk=zipfile.ZipFile(io.BytesIO(download('https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/'+version+'/microsoft.web.webview2.'+version+'.nupkg')))
-   for dll in dlls+['WebView2Loader.dll']:
-    path=next(k for k in sdk.namelist() if k.endswith('/'+dll) and ('/net4' in k or '/win-x64/native/' in k) and (k.startswith('lib/') or k.startswith('runtimes/')))
-    (dest/dll).write_bytes(sdk.read(path))
-  csc=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-  subprocess.run([str(csc),'/target:winexe','/platform:x64','/codepage:65001','/out:EFTTacticalMap16.exe','/win32icon:'+str(BASE/'TacticalMap.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll']+['/r:'+d for d in dlls]+[str(ROOT/'Shell.cs')],cwd=dest,creationflags=0x8000000,check=True,capture_output=True)
- return subprocess.call([str(shell),target,str(os.getpid())],cwd=dest)==0
+ exe=BASE/'EFTTacticalMap18.exe'
+ if not all((BASE/name).is_file() for name in (exe.name,'WebView2Loader.dll','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll')):
+  diagnostic('Desktop host incomplete, switching to browser')
+  return False
+ result=subprocess.call([str(exe),target,str(os.getpid())],cwd=SHELL)
+ if result:diagnostic('Desktop host exited 0x%08X'%(result&0xffffffff))
+ return result==0
+
+class LocalServer(ThreadingHTTPServer):
+ # Loopback only. HTTPServer.server_bind otherwise performs reverse DNS at every launch.
+ def server_bind(self):
+  from socketserver import TCPServer
+  TCPServer.server_bind(self)
+  self.server_name,self.server_port=self.server_address[:2]
+ request_queue_size=32
 
 def main():
  global url
+ if '--open' in sys.argv:
+  import webbrowser
+  address=(DATA/'address.txt').read_text().strip()
+  if re.fullmatch(r'http://127\.0\.0\.1:[0-9]{1,5}/[a-f0-9]{32}',address):webbrowser.open(address)
+  return
  if os.name=='nt':
   kernel=ctypes.WinDLL('kernel32',use_last_error=True)
   kernel.CreateMutexW.restype=ctypes.c_void_p
   mutex=kernel.CreateMutexW(None,False,'Local\\EFTNorth121')
   if ctypes.get_last_error()==183:
    ctypes.windll.user32.MessageBoxW(0,'客户端已在运行，请检查任务栏。','EFT Tactical Map',64);return
- try:server=ThreadingHTTPServer(('127.0.0.1',8765),Handler)
- except OSError:server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+ try:server=LocalServer(('127.0.0.1',8765),Handler)
+ except OSError:server=LocalServer(('127.0.0.1',0),Handler)
  url='http://127.0.0.1:'+str(server.server_port)
  target=url+'/'+token
  (DATA/'address.txt').write_text(target)
@@ -424,16 +562,17 @@ def main():
  try:
   if '--edge' not in sys.argv and '--browser' not in sys.argv and native(target):return
  except Exception:(DATA/'shell-error.log').write_text(traceback.format_exc(),encoding='utf8')
+ import webbrowser
  global last
  last=time.time()
- edge=next((p for var in ['ProgramFiles(x86)','ProgramFiles','LOCALAPPDATA'] if (p:=Path(os.getenv(var,'.'))/'Microsoft/Edge/Application/msedge.exe').exists()),None)
+ edge=next((p for rel in ('Microsoft/Edge/Application/msedge.exe','Google/Chrome/Application/chrome.exe') for var in ['ProgramFiles(x86)','ProgramFiles','LOCALAPPDATA'] if os.getenv(var) and (p:=Path(os.environ[var])/rel).is_file()),None)
  if edge and '--browser' not in sys.argv:
-  try:subprocess.Popen([str(edge),'--app='+target,'--user-data-dir='+str(DATA/'Edge'),'--no-first-run','--no-default-browser-check'])
+  try:subprocess.Popen([str(edge),'--app='+target,'--user-data-dir='+str(DATA/('Edge' if edge.name.lower()=='msedge.exe' else 'Chrome')),'--no-first-run','--no-default-browser-check'])
   except OSError:
    (DATA/'edge-error.log').write_text(traceback.format_exc(),encoding='utf8')
    if not webbrowser.open(target):raise RuntimeError('Cannot open browser: '+target)
  elif not webbrowser.open(target):raise RuntimeError('Cannot open browser: '+target)
- while time.time()-last<100:time.sleep(2)
+ while time.time()-last<100 or overlay.proc and overlay.proc.poll() is None:time.sleep(2)
 if __name__=='__main__':
  try:main()
  except Exception:
