@@ -51,7 +51,7 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .ex{border-radius:50%;color:#70f2cf;background:#67efbd16}
 .tr{color:var(--sky);background:#4f9aff20;box-shadow:inset 0 0 0 1px #8dbaff38}
 .sw{color:var(--gold);background:#ffa94d1f;box-shadow:inset 0 0 0 1px #ffcf8b2e}
-#legend .kind{width:21px;height:21px;border-radius:7px;background:#112737;border:1px solid currentColor;box-shadow:0 1px 5px #070f16bb}#legend .ex{border-radius:100%}#legend .sw{transform:rotate(45deg) scale(.85);border-radius:5px}#legend .sw .ic{transform:rotate(-45deg)}
+#legend .kind{width:21px;height:21px;border-radius:7px;background:#112737;border:1px solid currentColor;box-shadow:0 1px 5px #070f16bb}#legend .ex{border-radius:100%}
 #legend .ic{width:14px;height:14px}
 footer{bottom:var(--g);left:var(--g);right:var(--inset);gap:14px}
 footer .pill{height:52px;padding:5px}
@@ -184,17 +184,19 @@ dialog hr{margin:20px 0 15px;border:0;border-top:1px solid var(--line)}dialog .r
 .kind.pmc{color:#68f597;background:#42e97f19;box-shadow:inset 0 0 0 1px #68f59733}
 .kind.scav{color:#ffe15a;background:#f8d02919;box-shadow:inset 0 0 0 1px #ffdf5533}
 .kind.coop{color:#69baff;background:#49a0ff20;box-shadow:inset 0 0 0 1px #6bbaff38}
-#legend .kind.common,.kind.common{
- background:linear-gradient(to right,var(--tone-common) 0 50%,var(--tone-scav) 50% 100%);
- border:0;box-shadow:0 0 0 1px #06161d99
-}
-.kind.common .ic{stroke-width:2.45}
-.kind.common .ic:first-child{grid-area:1/1;color:var(--shared-ink-common);clip-path:inset(0 50% 0 0)}
-.kind.common .ic:last-child{grid-area:1/1;color:var(--shared-ink-scav);clip-path:inset(0 0 0 50%)}
-#exit button .kind.common .ic:first-child{color:var(--shared-ink-common)}
-#exit button .kind.common .ic:last-child{color:var(--shared-ink-scav)}
+#legend .kind.common,.kind.common{position:relative;border:0;background:#182e24;box-shadow:none}
+#legend .kind.common{background:#112737;box-shadow:0 1px 5px #070f16bb}
+.kind.common::before,.kind.common::after{content:"";position:absolute;inset:0;border:1px solid var(--tone-common);border-radius:50%;clip-path:inset(0 50% 0 0)}
+.kind.common::after{border-color:var(--tone-scav);clip-path:inset(0 0 0 50%)}
+.kind.common .ic{grid-area:1/1}
+#exit button .kind.common .ic:last-child{width:16px}
+.kind.common .ic:first-child,#exit button .kind.common .ic:first-child{color:var(--tone-common);clip-path:inset(0 50% 0 0)}
+.kind.common .ic:last-child,#exit button .kind.common .ic:last-child{color:var(--tone-scav);clip-path:inset(0 0 0 50%)}
 .kind.tr{color:#ff6c76;background:#ff43551c;box-shadow:inset 0 0 0 1px #ff788033}
-.kind.sw{color:#ffad61;background:#f582271c;box-shadow:inset 0 0 0 1px #ffb86c35}
+#legend .kind.sw,.kind.sw{background:transparent;box-shadow:none;border:none}
+#legend .kind.sw .ic,.kind.sw .ic{stroke-width:2.45;filter:drop-shadow(0 1px 1px #0009)}
+#exit .linked .kind.sw{position:relative}
+#exit .linked .kind.sw::before{content:"";position:absolute;inset:3px;transform:rotate(45deg);border-radius:4px;border:1px dashed currentColor}
 #legend{gap:15px;background:#07111bd4;box-shadow:0 3px 16px #0002,inset 0 1px 1px #d7ecff1a;padding:7px 13px}
 .noGap #legend>div+div{margin-left:14px}
 #exit button .badge.scav{color:#ffdf76}#exit button .badge.pmc{color:#81e9a6}#exit button .badge.coop{color:#8fc9ff}#exit button .badge.tr{color:#ff8990}#exit button .badge.sw{color:#ffb675}
@@ -534,47 +536,60 @@ function contrastColor(hex){
  const [r,g,b]=rgbValues(hex)
  return r*.299+g*.587+b*.114<110?'#f2f7ff':'#06161d'
 }
-function marker(t){
- let {x,y,poi:p,members}=t,[icon,,col,bg]=sym(p),hi=isLinked(p),r=hi?15:12
- ctx.save();ctx.globalAlpha=c.pointAlpha?.[family(p)]??1;ctx.translate(x,y);ctx.lineCap='round';ctx.lineJoin='round'
+function splitExitInk(left,width,center=0){
+ const g=ctx.createLinearGradient(center-width,0,center+width,0)
+ g.addColorStop(.5,left);g.addColorStop(.5,symbols.scav[2])
+ return g
+}
+function switchGlyph(color,size,selected){
  ctx.save()
- if(icon==='exit'||icon==='team'){ctx.beginPath();ctx.arc(0,0,r,0,7)}
- else if(icon==='transfer')roundBox(-r,-r,2*r,2*r,7)
- else{ctx.rotate(Math.PI/4);roundBox(-r*.87,-r*.87,1.74*r,1.74*r,4)}
- ctx.restore()
- ctx.shadowColor=hi?col:'#010911';ctx.shadowBlur=hi?14:6
- ctx.strokeStyle='#041018e6';ctx.lineWidth=5;ctx.stroke();ctx.shadowBlur=0
- const shared=family(p)==='common'
- if(shared){
-  const halves=ctx.createLinearGradient(-r,0,r,0)
-  halves.addColorStop(0,col);halves.addColorStop(.5,col)
-  halves.addColorStop(.5,symbols.scav[2]);halves.addColorStop(1,symbols.scav[2])
-  ctx.fillStyle=halves;ctx.fill()
-  if(hi){ctx.strokeStyle='#faffff';ctx.lineWidth=2.5;ctx.stroke()}
- }else{
- ctx.fillStyle=hi?col:contrastColor(col)==='#f2f7ff'?'#dce9f4':bg;ctx.fill();ctx.lineWidth=hi?2.5:1.6;ctx.strokeStyle=hi?'#faffff':col;ctx.stroke()
+ if(selected){
+  ctx.save();ctx.rotate(Math.PI/4);roundBox(-13,-13,26,26,4);ctx.restore()
+  ctx.setLineDash([4,4]);ctx.lineWidth=1.9;ctx.strokeStyle=color;ctx.shadowColor='#030810';ctx.shadowBlur=3;ctx.stroke()
+  ctx.setLineDash([]);ctx.shadowBlur=0
  }
  if(typeof Path2D!=='undefined'){
-  ctx.save();let size=hi?20:16;ctx.scale(size/24,size/24);ctx.translate(-12,-12);ctx.lineWidth=2.45;ctx.strokeStyle=hi?contrastColor(col):col
-  if(shared){
-   const ink=ctx.createLinearGradient(0,0,24,0)
-   ink.addColorStop(.5,contrastColor(col));ink.addColorStop(.5,contrastColor(symbols.scav[2]))
-   ctx.strokeStyle=ink
+  const path=shapes.switch||(shapes.switch=new Path2D(glyphs.switch))
+  ctx.scale(size/24,size/24);ctx.translate(-12,-12)
+  ctx.lineWidth=5.2;ctx.strokeStyle=contrastColor(color)==='#f2f7ff'?'#e4ebf3':'#09131d';ctx.stroke(path)
+  ctx.lineWidth=2.45;ctx.strokeStyle=color;ctx.stroke(path)
+ }
+ ctx.restore()
+}
+function marker(t){
+ let {x,y,poi:p,members}=t,[icon,,col,bg]=sym(p),hi=isLinked(p),r=hi?15:12
+ const shared=family(p)==='common',power=icon==='switch'
+ ctx.save();ctx.globalAlpha=c.pointAlpha?.[family(p)]??1;ctx.translate(x,y);ctx.lineCap='round';ctx.lineJoin='round'
+ if(power)switchGlyph(col,hi?20:16,hi)
+ else{
+  if(icon==='transfer')roundBox(-r,-r,2*r,2*r,7)
+  else{ctx.beginPath();ctx.arc(0,0,r,0,7)}
+  ctx.shadowColor=hi?col:'#010911';ctx.shadowBlur=hi?14:6
+  ctx.strokeStyle='#041018e6';ctx.lineWidth=5;ctx.stroke();ctx.shadowBlur=0
+  const ink=shared?splitExitInk(col,r):col
+  ctx.fillStyle=shared?bg:hi?col:contrastColor(col)==='#f2f7ff'?'#dce9f4':bg;ctx.fill()
+  ctx.lineWidth=hi?2.5:1.6;ctx.strokeStyle=hi&&!shared?'#faffff':ink;ctx.stroke()
+  if(typeof Path2D!=='undefined'){
+   ctx.save();let size=hi?20:16;ctx.scale(size/24,size/24);ctx.translate(-12,-12);ctx.lineWidth=2.45
+   ctx.strokeStyle=shared?splitExitInk(col,12,12):hi?contrastColor(col):col
+   ctx.stroke(shapes[icon]||(shapes[icon]=new Path2D(glyphs[icon])));ctx.restore()
   }
-  ctx.stroke(shapes[icon]||(shapes[icon]=new Path2D(glyphs[icon])));ctx.restore()
  }
  // Preserve the original transfer badge, including its surrounding arcs.
  const groupFamily=t.transitGroup?sourceFamily:family
  if(t.transitGroup)members=t.transitGroup
  let extra=[...new Set(members.map(groupFamily))].filter(a=>a!==family(p)&&['scav','pmc','common','coop'].includes(a))
- if(shared)extra=[]
+ if(shared||power)extra=[]
  extra.forEach((key,i)=>{ctx.beginPath();ctx.arc(0,0,r,Math.PI*(.23+i*.6),Math.PI*(.78+i*.6));ctx.lineWidth=3;ctx.strokeStyle=symbols[key][2];ctx.stroke()})
  let secondary=members.find(a=>a.kind!==p.kind)
  if(secondary){
   let [key,,hue,base]=symbols[groupFamily(secondary)]
   ctx.save();ctx.translate(-r+1,r-1)
+  if(key==='switch')switchGlyph(hue,14,isLinked(secondary))
+  else{
   roundBox(-9,-9,18,18,5);ctx.strokeStyle='#071522';ctx.lineWidth=3.2;ctx.stroke();ctx.fillStyle=contrastColor(hue)==='#f2f7ff'?'#dce9f4':base;ctx.fill();ctx.strokeStyle=hue;ctx.lineWidth=1.4;ctx.stroke()
   if(typeof Path2D!=='undefined'){ctx.scale(.54,.54);ctx.translate(-12,-12);ctx.lineWidth=2.75;ctx.stroke(shapes[key]||(shapes[key]=new Path2D(glyphs[key])))}
+  }
   ctx.restore()
  }
  if(members.length>1){
@@ -582,14 +597,9 @@ function marker(t){
  }
  ctx.restore()
 }
-function drawPlaces(){
+function drawPlaces(strokes=[],spots=[]){
  let f=frame(),points=c.poi?visiblePlaces():[],groups=[],occupied=[],detail=scale/fitScale
  ctx.save()
- if(highlight&&c.poi){
-  ctx.strokeStyle=symbols.power[2];ctx.setLineDash([5,5]);ctx.lineWidth=2
-  for(let p of points.filter(isLinked)){ctx.beginPath();ctx.moveTo(...screen([highlight.x,highlight.z]));ctx.lineTo(...screen([p.x,p.z]));ctx.stroke()}
-  ctx.setLineDash([])
- }
  for(let p of points){
   let [x,y]=screen([p.x,p.z])
   if(x<-16||x>innerWidth+16||y<-16||y>innerHeight+16)continue
@@ -610,17 +620,24 @@ function drawPlaces(){
   g.members=members
   return true
  })
- for(let g of groups){marker(g);targets.push(g);occupied.push([g.x-18,g.y-18,37,36])}
+ for(let g of groups)occupied.push([g.x-18,g.y-18,37,36])
+ const pins=[]
+ for(const s of strokes)if(s.type==='pin'&&s.points.length){
+  const [x,y]=screen(s.points[0])
+  if(x< -16||x>innerWidth+16||y< -8||y>innerHeight+40)continue
+  pins.push([x-12,y-34,24,39])
+ }
+ const coversPin=(x,y,w,h)=>pins.some(([a,b,c,d])=>x<a+c+4&&x+w+4>a&&y<b+d+3&&y+h+3>b)
  for(let p of [...positions,c.pos])if(p?.map_id===c.map){let [x,y]=screen([p.x,p.z]);occupied.push([x-20,y-19,86,38])}
  for(let p of players())if(!c.hidden[p.clientId])for(let id of p.tasks||[])for(let v of tasks[id]?.places||[])if(v.map===c.map){let [x,y]=screen([v.x,v.z]);occupied.push([x-6,y-24,23,25])}
- function free(x,y,w,h){return x>f.l-10&&y>f.t-15&&x+w<f.r+6&&y+h<f.b+13&&!occupied.some(([a,b,c,d])=>x<a+c+4&&x+w+4>a&&y<b+d+3&&y+h+3>b)}
+ function free(x,y,w,h){return x>f.l-10&&y>f.t-15&&x+w<f.r+6&&y+h<f.b+13&&!coversPin(x,y,w,h)&&!occupied.some(([a,b,c,d])=>x<a+c+4&&x+w+4>a&&y<b+d+3&&y+h+3>b)}
  function label(t,x,y,col,strong,main){
   ctx.font=(strong?'600 13':'12')+'px "Microsoft YaHei UI","Noto Sans CJK SC",sans-serif'
   let w=Math.ceil(ctx.measureText(t)?.width||t.length*13)+(main?16:4),h=main?23:17
   let candidates=main?[[x+23,y-11],[x-w-23,y-11],[x-w/2,y+22],[x-w/2,y-44]]:[[x-w/2,y-8]]
   let pos=candidates.find(([a,b])=>free(a,b,w,h))
   if(!pos&&strong&&x>f.l&&x<f.r&&y>f.t&&y<f.b)pos=candidates[x+w+24>f.r?1:0]
-  if(!pos)return false
+  if(!pos||coversPin(pos[0],pos[1],w,h))return false
   let [a,b]=pos;occupied.push([a,b,w,h])
   if(main){roundBox(a,b,w,h,8);ctx.fillStyle=contrastColor(col)==='#f2f7ff'?'#ecf5fff4':strong?'#08151bf7':'#08151ee8';ctx.fill();ctx.strokeStyle=col+(strong?'ba':'40');ctx.lineWidth=1;ctx.stroke()}
   else{ctx.lineWidth=3.7;ctx.strokeStyle='#07141de8';ctx.strokeText(t,a+2,b+13)}
@@ -638,6 +655,17 @@ function drawPlaces(){
   if(detail<1.3&&n>=16)break
   if(label(l.text,x,y,'#e2ecf5',false,false))n++
  }
+ ctx.restore()
+ // Text is below all annotations, even during drawing, panning or floor changes.
+ paintZones(spots)
+ for(const s of strokes)shape(s)
+ ctx.save()
+ if(highlight&&c.poi){
+  ctx.strokeStyle=symbols.power[2];ctx.setLineDash([5,5]);ctx.lineWidth=2
+  for(let p of points.filter(isLinked)){ctx.beginPath();ctx.moveTo(...screen([highlight.x,highlight.z]));ctx.lineTo(...screen([p.x,p.z]));ctx.stroke()}
+  ctx.setLineDash([])
+ }
+ for(const g of groups){marker(g);targets.push(g)}
  ctx.restore()
 }
 function hitSymbol(g,x,y){
@@ -952,7 +980,6 @@ function pointColors(){
   if(k==='common'&&!v)v=c.pointColors?.pmc
   let col=validHex(v)?v:baseTones[k]
   symbols[k][2]=col
-  if(k==='common'||k==='scav')document.documentElement.style.setProperty('--shared-ink-'+k,contrastColor(col))
   if(document.documentElement){document.documentElement.style.setProperty('--tone-'+k,col);document.documentElement.style.setProperty('--tone-alpha-'+k,c.pointAlpha?.[k]??1)}
  }
 }
@@ -1229,9 +1256,9 @@ function draw(){
  for(let y=oy%(step*scale);y<innerHeight;y+=step*scale){ctx.moveTo(0,y);ctx.lineTo(innerWidth,y);text(Math.round(world(ox,y)[Math.abs(Math.cos(rot()))>.5?1:0]),80,y-5,'#738a8d')}ctx.stroke()
  text('＋  0, 0',ox-6,oy+5,'#91b2b1')
  }
- const spots=taskSpots();paintZones(spots)
- for(let o of [...Object.values(remote),...room().ink,draft])if(o&&o.mapId===c.map&&Array.isArray(o.stroke?.points))shape(o.stroke)
- drawPlaces();paintDrops(spots)
+ const spots=taskSpots(),strokes=[]
+ for(let o of [...Object.values(remote),...room().ink,draft])if(o&&o.mapId===c.map&&Array.isArray(o.stroke?.points))strokes.push(o.stroke)
+ drawPlaces(strokes,spots);paintDrops(spots)
  for(let p of [...positions.filter(p=>p.player_id!==c.id),c.pos])if(p?.map_id===c.map)drawArrow(p)
  $('zoom').textContent=Math.round(scale*100)+'%'
 }
