@@ -91,8 +91,8 @@ def events(s):
   out.append((match.start(),match[2].lower(),not ended))
  return [(i,on)for _,i,on in sorted(out)]
 indexes={}
-def scan():
- shots=files('shots');logs=files('logs')
+def scan_logs():
+ logs=files('logs')
  stamp=[];loc_events=[]
  active=set();loc='';loc_event=''
  for p in reversed(logs):
@@ -115,19 +115,35 @@ def scan():
    if here:loc=here;loc_event=event;loc_events.append(event)
   except OSError:continue
  for path in set(indexes)-set(logs):indexes.pop(path,None)
+ return dict(stamp=stamp[-20:],loc=loc,locEvent=loc_event,locEvents=loc_events,activeTasks=sorted(active))
+def scan_shots():
  out=[]
- for p in shots:
+ for p in files('shots'):
   try:out.append(dict(parse(p.name),**shot_identity(p)))
   except OSError:continue
- return dict(stamp=stamp[-20:],loc=loc,locEvent=loc_event,locEvents=loc_events,activeTasks=sorted(active),shots=out)
+ return dict(shots=out)
+def scan(part=None):
+ if part=='shots':return scan_shots()
+ if part=='logs':return scan_logs()
+ return {**scan_logs(),**scan_shots()}
+def catalog_stamp():
+ stamps=[]
+ for path in (BASE/'maps.json',BASE/'tasks.json',BASE/'poi.json',DATA/'extras.json',DATA/'catalog-v2.json'):
+  try:stamps.append(':'.join(map(str,file_identity(path))))
+  except OSError:stamps.append('-')
+ return '|'.join(stamps)
 token=uuid.uuid4().hex
 last=time.time()
 lock=threading.Lock()
 def api(key,d):
  global last
  if key=='scan':
-  last=time.time();return scan()
- if key=='load':return dict(config=cfg,**scan(),**catalog())
+  last=time.time();return scan(d.get('part'))
+ if key=='load':
+  stamp=catalog_stamp()
+  result=dict(config=cfg,**scan(),catalogStamp=stamp)
+  if d.get('catalogStamp')!=stamp:result.update(catalog())
+  return result
  if key=='restore':
   for f in ['extras.json','catalog-v2.json']:(DATA/f).unlink(missing_ok=True)
   return True

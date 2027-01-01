@@ -1,4 +1,4 @@
-EFT Tactical Map | 1.3.0 Beta | Windows 10 / 11 x64
+EFT Tactical Map | 1.3.0-beta3 | Windows 10 / 11 x64
 
 界面强调色为 #0A84FF。实色选中按钮和主要操作按钮采用纯色，透明按钮保留无色玻璃效果。地图标记、撤离点、玩家和画笔颜色独立于界面主题。
 
@@ -30,7 +30,8 @@ EFT Tactical Map | 1.3.0 Beta | Windows 10 / 11 x64
 
 Season 2 / 1.4.0.0 数据同步（1.3.0 Beta）
 • 已同步当前公开地图源的撤离点和转移点，覆盖所有内置地图；Ground Zero、Interchange、Customs、Woods、Shoreline、Lighthouse、Streets 采用 Season 2 新规则提示。
-• 点击任意撤离点会打开“撤离要求”详情，显示 GPS、单人、背包、技能、信号弹、UNTAR、欧元和延迟开放等条件；最终以局内撤离列表为准。
+• 点击撤离点只切换高亮。悬停查看已有条件，沿图标和浮窗之间的区域移入浮窗可直接选中目标。移出后浮窗关闭，已选高亮保留。
+• 在线任务栏用纯色圆点显示玩家颜色。设置中的截图识别间隔以秒计，默认为 1，可填写小数。保存即生效，日志与联机同步仍按各自周期运行。
 • 任务目录保留 Season 2 The Guiding Hand 任务线；终点线地图不随本版本内置。
 • 任务目录已新增 The Guiding Hand、Failed Retreat、Trails、The Mark、Blind Ones、In Beast’s Skin、Master of The Dark。
 
