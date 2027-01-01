@@ -10,3 +10,4 @@
 | 2026-12-22 15:13 | 1.2.1-beta | 早期公开数据测试版，历史记录保留。 | 仅历史记录 |
 | 2026-12-22 15:51 | 1.2.1-beta2 | 地图坐标、图层与独立桌面窗口；保留 1.2 协作协议。 | [v1.2.1-beta2](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta2) |
 | 2026-12-22 20:08 | 1.2.1-beta3 | 改进深色液态玻璃界面。 | [v1.2.1-beta3](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta3) |
+| 2026-12-22 20:40 | 1.2.1-beta4 | 完善玩家和地图显示。 | [v1.2.1-beta4](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta4) |

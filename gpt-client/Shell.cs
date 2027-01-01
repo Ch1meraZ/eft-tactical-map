@@ -26,16 +26,27 @@ class MapWindow : Form {
     await view.EnsureCoreWebView2Async(null);
     view.CoreWebView2.WindowCloseRequested+=delegate{done=true;Close();};
     view.CoreWebView2.NavigationStarting+=(o,e)=>{if(e.Uri!=endpoint)e.Cancel=true;};
+    view.CoreWebView2.WebMessageReceived+=(o,e)=>{
+     if(!busy||e.Source!=endpoint)return;
+     string reply;
+     try{reply=e.TryGetWebMessageAsString();}catch{return;}
+     if(reply=="north:cancel")busy=false;
+     if(reply=="north:quit"){done=true;BeginInvoke(new Action(Close));}
+    };
     view.Source=new Uri(endpoint);ready=true;result=0;
    }catch{done=true;Close();}
   };
   FormClosing+=async (o,e)=>{
    if(done||!ready)return;
    e.Cancel=true;if(busy)return;busy=true;
-   var answer=MessageBox.Show(this,"删除本战局保存在本机的绘图和备忘？\n选择“否”保留数据并退出。","退出北标",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2);
-   if(answer==DialogResult.Cancel){busy=false;return;}
-   try{await view.ExecuteScriptAsync("exitNative("+(answer==DialogResult.Yes?"true":"false")+")");await System.Threading.Tasks.Task.Delay(450);}catch{}
-   done=true;BeginInvoke(new Action(Close));
+   try{
+    var handled=await view.ExecuteScriptAsync("typeof requestWindowExit==='function' && (requestWindowExit(),true)");
+    if(handled=="true")return;
+   }catch{}
+   busy=false;
+   if(MessageBox.Show(this,"地图窗口未能响应。保留本地数据并退出？","退出北标",MessageBoxButtons.OKCancel,MessageBoxIcon.Question)==DialogResult.OK){
+    done=true;BeginInvoke(new Action(Close));
+   }
   };
  }
  void RestoreMap(){Show();WindowState=FormWindowState.Normal;Activate();}
