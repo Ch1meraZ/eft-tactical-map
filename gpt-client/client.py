@@ -207,7 +207,7 @@ def native(target):
  import zipfile,io
  dest=DATA/'shell'
  dest.mkdir(exist_ok=True)
- shell=dest/'North4.exe'
+ shell=dest/'EFTTacticalMap5.exe'
  if not shell.exists():
   dlls=['Microsoft.Web.WebView2.'+x+'.dll' for x in ['Core','WinForms']]
   if not all((dest/d).is_file() for d in dlls+['WebView2Loader.dll']):
@@ -217,7 +217,7 @@ def native(target):
     path=next(k for k in sdk.namelist() if k.endswith('/'+dll) and ('/net4' in k or '/win-x64/native/' in k) and (k.startswith('lib/') or k.startswith('runtimes/')))
     (dest/dll).write_bytes(sdk.read(path))
   csc=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-  subprocess.run([str(csc),'/target:winexe','/platform:x64','/codepage:65001','/out:North4.exe','/win32icon:'+str(BASE/'North.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll']+['/r:'+d for d in dlls]+[str(ROOT/'Shell.cs')],cwd=dest,creationflags=0x8000000,check=True,capture_output=True)
+  subprocess.run([str(csc),'/target:winexe','/platform:x64','/codepage:65001','/out:EFTTacticalMap5.exe','/win32icon:'+str(BASE/'North.ico'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll']+['/r:'+d for d in dlls]+[str(ROOT/'Shell.cs')],cwd=dest,creationflags=0x8000000,check=True,capture_output=True)
  return subprocess.call([str(shell),target,str(os.getpid())],cwd=dest)==0
 
 def main():
@@ -227,7 +227,7 @@ def main():
   kernel.CreateMutexW.restype=ctypes.c_void_p
   mutex=kernel.CreateMutexW(None,False,'Local\\EFTNorth121')
   if ctypes.get_last_error()==183:
-   ctypes.windll.user32.MessageBoxW(0,'客户端已在运行，请检查任务栏。','EFT Map',64);return
+   ctypes.windll.user32.MessageBoxW(0,'客户端已在运行，请检查任务栏。','EFT Tactical Map',64);return
  try:server=ThreadingHTTPServer(('127.0.0.1',8765),Handler)
  except OSError:server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
  url='http://127.0.0.1:'+str(server.server_port)
@@ -244,11 +244,11 @@ def main():
  last=time.time()
  edge=next((p for var in ['ProgramFiles(x86)','ProgramFiles','LOCALAPPDATA'] if (p:=Path(os.getenv(var,'.'))/'Microsoft/Edge/Application/msedge.exe').exists()),None)
  if edge:subprocess.Popen([str(edge),'--app='+target,'--user-data-dir='+str(DATA/'Edge'),'--no-first-run','--no-default-browser-check'])
- else:ctypes.windll.user32.MessageBoxW(0,'未找到 Microsoft Edge，请使用批处理版。','EFT Map',16);return
+ else:ctypes.windll.user32.MessageBoxW(0,'未找到 Microsoft Edge，请使用批处理版。','EFT Tactical Map',16);return
  while time.time()-last<100:time.sleep(2)
 if __name__=='__main__':
  try:main()
  except Exception:
   (DATA/'error.log').write_text(traceback.format_exc(),encoding='utf8')
-  if os.name=='nt':ctypes.windll.user32.MessageBoxW(0,'启动失败，请查看 profile/error.log','EFT Map',16)
+  if os.name=='nt':ctypes.windll.user32.MessageBoxW(0,'启动失败，请查看 profile/error.log','EFT Tactical Map',16)
   else:raise

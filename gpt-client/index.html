@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>北标 · EFT 战术地图</title>
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii00IC00IDU2IDU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiYXNlIiB4MT0iMCIgeTE9IjAiIHgyPSIuNSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMyMDM5NDciLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwYTE0MjIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB4PSItMyIgeT0iLTMiIHdpZHRoPSI1NCIgaGVpZ2h0PSI1NCIgcng9IjE0IiBmaWxsPSJ1cmwoI2Jhc2UpIiBzdHJva2U9IiM1NTcwNzUiIHN0cm9rZS13aWR0aD0iLjciLz48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImF6IiB4Mj0iLjE1IiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iI2QxZmZmOCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzUxZWFjOSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzkzZjhlMCIgb3BhY2l0eT0iLjciIHN0cm9rZS13aWR0aD0iMS41NSI+PHBhdGggZD0iTTEzIDlhMTguNSAxOC41IDAgMCAwLTYgMjJtMzQgMGExOC41IDE4LjUgMCAwIDAtNi0yMk0xNCA0MHExMCA2IDIwIDAiLz48cGF0aCBkPSJNMSAyNGg2bTM0IDBoNk0yNCAzOXY3Ii8+PC9nPjxwYXRoIGZpbGw9InVybCgjYXopIiBkPSJNMjQgMSA0MCAzOSAyNCAzMCA4IDM5WiIvPjxwYXRoIGQ9Ik0yNCAxVjMwbDE2IDlaIiBmaWxsPSIjMjE5YTkxIi8+PHBhdGggZD0ibTI0IDE5IDQuNiAxMC00LjYtMi40LTQuNiAyLjRaIiBmaWxsPSIjMTIyYzM3Ii8+PC9zdmc+"><style>*{box-sizing:border-box}html{color-scheme:dark;--sky:#91ccff;--mint:#70f2cf;--gold:#ffc476;--line:#c7e3ff1a;--soft:#a5b5c5;--g:22px;--side:316px;--inset:calc(var(--side) + var(--g) * 2);--font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif}
 body{margin:0;height:100vh;overflow:hidden;color:#f1f6ff;background:radial-gradient(ellipse at 16% 48%,#182d3d77,transparent 55%),radial-gradient(ellipse at 85% 5%,#29344f5e,transparent 43%),linear-gradient(155deg,#0a131f,#0d1822 58%,#090f18);font:14px/1.45 var(--font);-webkit-font-smoothing:antialiased;user-select:none}
 [hidden]{display:none!important}
@@ -243,11 +243,51 @@ dialog.leaving{pointer-events:none}#notice{width:397px}
 dialog[open]{position:fixed;top:0;bottom:0;left:0;right:0;margin:auto;height:fit-content}
 #choices{height:min(49vh,420px);overflow-y:auto;overscroll-behavior:contain}
 #choices p{content-visibility:auto;contain-intrinsic-size:65px}
+#brand{flex:none;gap:10px}
+#brand strong{font:650 18px/1.18 "Segoe UI","Noto Sans CJK SC",sans-serif;letter-spacing:-.32px;white-space:nowrap}
+#brand strong span{color:var(--mint);font-weight:800;letter-spacing:.3px}
+@media(max-width:1170px){#brand strong{font-size:15px}}
+@media(max-width:1030px){#brand div{display:block}#brand strong{font-size:14px}#brand strong span{display:block}#brand svg{width:34px}}
+@media(max-width:950px){#brand div{display:none}}
+#legend{pointer-events:auto;gap:7px;padding:4px 7px}
+#legend button{display:flex;gap:7px;border-radius:17px;padding:5px 7px;color:#dce7f3;font-size:12px}
+.noGap #legend button+button{margin-left:7px}
+#legend .kind{border-color:currentColor}
+#legend .common{border-right-color:var(--tone-scav);border-bottom-color:var(--tone-scav)}
+#legend .pmc,#exit .badge.pmc,.kind.pmc,#tabpmc.on{color:var(--tone-pmc)}
+#legend .scav,#exit .badge.scav,.kind.scav,#tabscav.on{color:var(--tone-scav)}
+#legend .coop,#exit .badge.coop,.kind.coop,#tabcoop.on{color:var(--tone-coop)}
+#legend .tr,#exit .badge.tr,.kind.tr,#tabtransit.on{color:var(--tone-transit)}
+#legend .sw,#exit .badge.sw,.kind.sw,#tabpower.on,#exit .link .ic{color:var(--tone-power)}
+#legend .common,#exit .badge.common,.kind.common{color:var(--tone-common)}
+#exit button .badge.pmc{color:var(--tone-pmc)}#exit button .badge.scav{color:var(--tone-scav)}#exit button .badge.coop{color:var(--tone-coop)}#exit button .badge.tr{color:var(--tone-transit)}#exit button .badge.sw{color:var(--tone-power)}
+#floatMenu{max-height:calc(100vh - 26px);border-radius:25px}
+.palette{width:302px;padding:9px 11px 4px}
+.colorTitle,.colorActions,.editTones{display:flex;align-items:center;justify-content:space-between}
+.colorTitle>div{flex:1;margin-left:12px}.colorTitle b{font-size:16px;letter-spacing:.4px}
+.colorTitle small{display:block;font-size:11px;letter-spacing:.35px;margin-top:3px;color:#afbfce}
+#paint{width:39px;height:39px;display:grid;place-items:center;background:#06101ccc;border:1px solid #c6eaff29;box-shadow:inset 0 1px 7px #0003;border-radius:15px}
+#paint .ic{width:24px;height:24px;filter:drop-shadow(0 1px 4px currentColor);stroke-width:2}
+#doneColor{width:33px;height:33px;padding:0;background:linear-gradient(135deg,#aaffea,#50dfbd);color:#0c302d;box-shadow:inset 0 1px 1px #fff7}
+#spectrum{height:145px;position:relative;border-radius:16px;background-image:linear-gradient(to bottom,transparent,#000),linear-gradient(to right,#fff,transparent);margin:17px 0 15px;touch-action:none;cursor:crosshair;box-shadow:0 0 0 1px #deeeff29,inset 0 1px 0 #fff3}
+#spectrum:focus-visible{outline:2px solid var(--mint)}
+#toneCursor{position:absolute;transform:translate(-50%,-50%);width:17px;height:17px;border-radius:50%;border:2.5px solid white;box-shadow:0 1px 6px #0008,0 0 0 1px #0003,inset 0 0 3px #0004;pointer-events:none}
+#hue{display:block;appearance:none;-webkit-appearance:none;width:100%;height:13px;cursor:pointer;border-radius:30px;margin:0;background:linear-gradient(90deg,#f33,#ff0,#0f0,#0ff,#00f,#f0f,#f33);box-shadow:inset 0 1px 2px #0002}
+#hue::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;border:2.5px solid #fff;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 5px #0208159e;background:var(--hue)}
+.palette .swatches{margin:19px 0 15px}.palette .swatches button{width:26px;height:26px;box-shadow:inset 0 2px 3px #fff5,inset -1px -2px 3px #0002}
+.palette .swatches button:hover{transform:translateY(-2px)}.swatches button.selectedTone{outline:2px solid #ffffffb5;outline-offset:2px}
+.palette .editTones label{display:block;margin:0;color:#aec1d0;font:600 11px/1.25 "Segoe UI",sans-serif;letter-spacing:.8px}
+.palette .editTones input,.palette #hexInput{display:block;margin:6px 0 0;width:50px;border:1px solid #d4e9ff21;border-radius:12px;background:#040b15a1;font:500 14px/1.3 Consolas,monospace;text-align:center;padding:8px 3px;user-select:text}
+.palette #hexInput{width:102px;text-transform:uppercase}.palette .editTones input[aria-invalid=true],.palette #hexInput[aria-invalid=true]{border-color:#ff777e}
+.palette .colorActions{margin-top:13px;border-top:1px solid #a9d9ff1f;padding-top:6px}
+.colorActions button,#restoreColor{font-size:12px;padding:8px 5px;color:#aec2d4}#restoreColor{color:var(--mint)}#restoreColor .ic{width:15px;height:15px}
+@media(max-height:660px){#spectrum{height:104px}.palette .swatches{margin:14px 0}}
+@media(max-width:1050px){#legend button{font-size:11px;padding:4px;gap:5px}}
 </style>
 <div id="terrain" aria-hidden="true"><svg viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#82b5d1" stroke-width=".9" stroke-opacity=".15"><defs><path id="contour" d="M-530 0C-480 -160 -310 -120 -250 -230S-70 -440 100 -370S210 -208 405 -147S570 83 390 165S282 366 105 387S-90 254 -238 243S-568 195 -530 0Z"/></defs><g transform="translate(54 17) rotate(-19)"><use href="#contour" transform="rotate(0.0) scale(0.180 0.170)"/><use href="#contour" transform="rotate(1.3) scale(0.245 0.219)"/><use href="#contour" transform="rotate(2.6) scale(0.310 0.268)"/><use href="#contour" transform="rotate(3.9000000000000004) scale(0.375 0.317)"/><use href="#contour" transform="rotate(5.2) scale(0.440 0.366)"/><use href="#contour" transform="rotate(6.5) scale(0.505 0.415)"/><use href="#contour" transform="rotate(7.800000000000001) scale(0.570 0.464)"/><use href="#contour" transform="rotate(9.1) scale(0.635 0.513)"/><use href="#contour" transform="rotate(10.4) scale(0.700 0.562)"/><use href="#contour" transform="rotate(11.700000000000001) scale(0.765 0.611)"/><use href="#contour" transform="rotate(13.0) scale(0.830 0.660)"/><use href="#contour" transform="rotate(14.3) scale(0.895 0.709)"/><use href="#contour" transform="rotate(15.600000000000001) scale(0.960 0.758)"/><use href="#contour" transform="rotate(16.900000000000002) scale(1.025 0.807)"/><use href="#contour" transform="rotate(18.2) scale(1.090 0.856)"/><use href="#contour" transform="rotate(19.5) scale(1.155 0.905)"/><use href="#contour" transform="rotate(20.8) scale(1.220 0.954)"/><use href="#contour" transform="rotate(22.1) scale(1.285 1.003)"/><use href="#contour" transform="rotate(23.400000000000002) scale(1.350 1.052)"/></g><g transform="translate(1270 832) rotate(-33)"><use href="#contour" transform="rotate(0.0) scale(0.180 0.170)"/><use href="#contour" transform="rotate(1.3) scale(0.245 0.219)"/><use href="#contour" transform="rotate(2.6) scale(0.310 0.268)"/><use href="#contour" transform="rotate(3.9000000000000004) scale(0.375 0.317)"/><use href="#contour" transform="rotate(5.2) scale(0.440 0.366)"/><use href="#contour" transform="rotate(6.5) scale(0.505 0.415)"/><use href="#contour" transform="rotate(7.800000000000001) scale(0.570 0.464)"/><use href="#contour" transform="rotate(9.1) scale(0.635 0.513)"/><use href="#contour" transform="rotate(10.4) scale(0.700 0.562)"/><use href="#contour" transform="rotate(11.700000000000001) scale(0.765 0.611)"/><use href="#contour" transform="rotate(13.0) scale(0.830 0.660)"/><use href="#contour" transform="rotate(14.3) scale(0.895 0.709)"/><use href="#contour" transform="rotate(15.600000000000001) scale(0.960 0.758)"/><use href="#contour" transform="rotate(16.900000000000002) scale(1.025 0.807)"/><use href="#contour" transform="rotate(18.2) scale(1.090 0.856)"/><use href="#contour" transform="rotate(19.5) scale(1.155 0.905)"/><use href="#contour" transform="rotate(20.8) scale(1.220 0.954)"/><use href="#contour" transform="rotate(22.1) scale(1.285 1.003)"/><use href="#contour" transform="rotate(23.400000000000002) scale(1.350 1.052)"/></g><g transform="translate(1356 42) rotate(165)"><use href="#contour" transform="rotate(0.0) scale(0.180 0.170)"/><use href="#contour" transform="rotate(1.3) scale(0.245 0.219)"/><use href="#contour" transform="rotate(2.6) scale(0.310 0.268)"/><use href="#contour" transform="rotate(3.9000000000000004) scale(0.375 0.317)"/><use href="#contour" transform="rotate(5.2) scale(0.440 0.366)"/><use href="#contour" transform="rotate(6.5) scale(0.505 0.415)"/><use href="#contour" transform="rotate(7.800000000000001) scale(0.570 0.464)"/><use href="#contour" transform="rotate(9.1) scale(0.635 0.513)"/><use href="#contour" transform="rotate(10.4) scale(0.700 0.562)"/><use href="#contour" transform="rotate(11.700000000000001) scale(0.765 0.611)"/><use href="#contour" transform="rotate(13.0) scale(0.830 0.660)"/><use href="#contour" transform="rotate(14.3) scale(0.895 0.709)"/><use href="#contour" transform="rotate(15.600000000000001) scale(0.960 0.758)"/><use href="#contour" transform="rotate(16.900000000000002) scale(1.025 0.807)"/><use href="#contour" transform="rotate(18.2) scale(1.090 0.856)"/><use href="#contour" transform="rotate(19.5) scale(1.155 0.905)"/><use href="#contour" transform="rotate(20.8) scale(1.220 0.954)"/><use href="#contour" transform="rotate(22.1) scale(1.285 1.003)"/><use href="#contour" transform="rotate(23.400000000000002) scale(1.350 1.052)"/></g><g transform="translate(-126 789) rotate(20)"><use href="#contour" transform="rotate(0.0) scale(0.180 0.170)"/><use href="#contour" transform="rotate(1.3) scale(0.245 0.219)"/><use href="#contour" transform="rotate(2.6) scale(0.310 0.268)"/><use href="#contour" transform="rotate(3.9000000000000004) scale(0.375 0.317)"/><use href="#contour" transform="rotate(5.2) scale(0.440 0.366)"/><use href="#contour" transform="rotate(6.5) scale(0.505 0.415)"/><use href="#contour" transform="rotate(7.800000000000001) scale(0.570 0.464)"/><use href="#contour" transform="rotate(9.1) scale(0.635 0.513)"/><use href="#contour" transform="rotate(10.4) scale(0.700 0.562)"/><use href="#contour" transform="rotate(11.700000000000001) scale(0.765 0.611)"/><use href="#contour" transform="rotate(13.0) scale(0.830 0.660)"/><use href="#contour" transform="rotate(14.3) scale(0.895 0.709)"/><use href="#contour" transform="rotate(15.600000000000001) scale(0.960 0.758)"/><use href="#contour" transform="rotate(16.900000000000002) scale(1.025 0.807)"/><use href="#contour" transform="rotate(18.2) scale(1.090 0.856)"/><use href="#contour" transform="rotate(19.5) scale(1.155 0.905)"/><use href="#contour" transform="rotate(20.8) scale(1.220 0.954)"/><use href="#contour" transform="rotate(22.1) scale(1.285 1.003)"/><use href="#contour" transform="rotate(23.400000000000002) scale(1.350 1.052)"/></g></svg></div>
 <img alt="" id="mapImg" hidden><canvas id="board"></canvas>
 <header>
-<div id="brand"><svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><defs><linearGradient id="az" x2=".15" y2="1"><stop stop-color="#d1fff8"/><stop offset="1" stop-color="#51eac9"/></linearGradient></defs><g fill="none" stroke="#93f8e0" opacity=".7" stroke-width="1.55"><path d="M13 9a18.5 18.5 0 0 0-6 22m34 0a18.5 18.5 0 0 0-6-22M14 40q10 6 20 0"/><path d="M1 24h6m34 0h6M24 39v7"/></g><path fill="url(#az)" d="M24 1 40 39 24 30 8 39Z"/><path d="M24 1V30l16 9Z" fill="#219a91"/><path d="m24 19 4.6 10-4.6-2.4-4.6 2.4Z" fill="#122c37"/></svg><div><strong>北标</strong><small>NORTH · EFT</small></div></div>
+<div id="brand"><svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><defs><linearGradient id="az" x2=".15" y2="1"><stop stop-color="#d1fff8"/><stop offset="1" stop-color="#51eac9"/></linearGradient></defs><g fill="none" stroke="#93f8e0" opacity=".7" stroke-width="1.55"><path d="M13 9a18.5 18.5 0 0 0-6 22m34 0a18.5 18.5 0 0 0-6-22M14 40q10 6 20 0"/><path d="M1 24h6m34 0h6M24 39v7"/></g><path fill="url(#az)" d="M24 1 40 39 24 30 8 39Z"/><path d="M24 1V30l16 9Z" fill="#219a91"/><path d="m24 19 4.6 10-4.6-2.4-4.6 2.4Z" fill="#122c37"/></svg><div><strong><span>EFT</span> Tactical Map</strong></div></div>
 <div id="switches" class="glass pill">
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg><b id="mTitle">海关</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择地图" id="map"></select></div><i></i>
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7 12 2l9.5 5L12 12zM3 12l9 4.8 9-4.8M3 17l9 4.8 9-4.8"/></svg><b id="fTitle">主层</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择楼层" id="floor"></select></div><i></i>
@@ -336,7 +376,8 @@ const byRank=p=>p===highlight?-3:isLinked(p)?-2:({coop:0,pmc:1,common:2,scav:3,t
 function legend(){
  let keys=['pmc','scav','coop','transit','power']
  if((poi[c.map]||[]).some(p=>family(p)==='common'))keys.splice(3,0,'common')
- $('legend').innerHTML=keys.map(k=>{let [id,cl,,,label]=symbols[k];return '<div class="markLabel"><span class="kind '+cl+'">'+ico(id)+'</span>'+label+'</div>'}).join('')
+ $('legend').innerHTML=keys.map(k=>{let [id,cl,,,label]=symbols[k];return '<button id="paint-'+k+'" type="button" title="设置'+label+'颜色" class="markLabel"><span class="kind '+cl+'">'+ico(id)+'</span>'+label+'</button>'}).join('')
+ for(let k of keys)on('paint-'+k,e=>palette(e.currentTarget,k))
  $('legend').hidden=!c.poi
 }
 
@@ -363,6 +404,10 @@ function roundBox(x,y,w,h,r){
  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()
 }
 const shapes={}
+function contrastColor(hex){
+ const [r,g,b]=rgbValues(hex)
+ return r*.299+g*.587+b*.114<110?'#f2f7ff':'#06161d'
+}
 function marker(t){
  let {x,y,poi:p,members}=t,[icon,,col,bg]=sym(p),hi=isLinked(p),r=hi?15:12
  ctx.save();ctx.translate(x,y);ctx.lineCap='round';ctx.lineJoin='round'
@@ -373,9 +418,9 @@ function marker(t){
  ctx.restore()
  ctx.shadowColor=hi?col:'#010911';ctx.shadowBlur=hi?14:6
  ctx.strokeStyle='#041018e6';ctx.lineWidth=5;ctx.stroke();ctx.shadowBlur=0
- ctx.fillStyle=hi?col:bg;ctx.fill();ctx.lineWidth=hi?2.5:1.6;ctx.strokeStyle=hi?'#faffff':col;ctx.stroke()
+ ctx.fillStyle=hi?col:contrastColor(col)==='#f2f7ff'?'#dce9f4':bg;ctx.fill();ctx.lineWidth=hi?2.5:1.6;ctx.strokeStyle=hi?'#faffff':col;ctx.stroke()
  if(typeof Path2D!=='undefined'){
-  ctx.save();let size=hi?20:16;ctx.scale(size/24,size/24);ctx.translate(-12,-12);ctx.lineWidth=2.45;ctx.strokeStyle=hi?'#071c27':col
+  ctx.save();let size=hi?20:16;ctx.scale(size/24,size/24);ctx.translate(-12,-12);ctx.lineWidth=2.45;ctx.strokeStyle=hi?contrastColor(col):col
   ctx.stroke(shapes[icon]||(shapes[icon]=new Path2D(glyphs[icon])));ctx.restore()
  }
  let extra=[...new Set(members.map(family))].filter(a=>a!==family(p)&&['scav','pmc','common','coop'].includes(a))
@@ -385,12 +430,12 @@ function marker(t){
  if(secondary){
   let [key,,hue,base]=sym(secondary)
   ctx.save();ctx.translate(-r+1,r-1)
-  roundBox(-9,-9,18,18,5);ctx.strokeStyle='#071522';ctx.lineWidth=3.2;ctx.stroke();ctx.fillStyle=base;ctx.fill();ctx.strokeStyle=hue;ctx.lineWidth=1.4;ctx.stroke()
+  roundBox(-9,-9,18,18,5);ctx.strokeStyle='#071522';ctx.lineWidth=3.2;ctx.stroke();ctx.fillStyle=contrastColor(hue)==='#f2f7ff'?'#dce9f4':base;ctx.fill();ctx.strokeStyle=hue;ctx.lineWidth=1.4;ctx.stroke()
   if(typeof Path2D!=='undefined'){ctx.scale(.54,.54);ctx.translate(-12,-12);ctx.lineWidth=2.75;ctx.stroke(shapes[key]||(shapes[key]=new Path2D(glyphs[key])))}
   ctx.restore()
  }
  if(members.length>1){
- let n=members.length;ctx.beginPath();ctx.arc(r-1,-r+1,7.4,0,7);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='#091722';ctx.lineWidth=1.6;ctx.stroke();ctx.textAlign='center';ctx.font='bold 10px Arial';ctx.fillStyle='#0b1925';ctx.fillText(n,r-1,4-r)
+ let n=members.length;ctx.beginPath();ctx.arc(r-1,-r+1,7.4,0,7);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='#091722';ctx.lineWidth=1.6;ctx.stroke();ctx.textAlign='center';ctx.font='bold 10px Arial';ctx.fillStyle=contrastColor(col);ctx.fillText(n,r-1,4-r)
  }
  ctx.restore()
 }
@@ -398,7 +443,7 @@ function drawPlaces(){
  let f=frame(),points=c.poi?visiblePlaces():[],groups=[],occupied=[],detail=scale/fitScale
  ctx.save()
  if(highlight&&c.poi){
-  ctx.strokeStyle='#ffcc78';ctx.setLineDash([5,5]);ctx.lineWidth=2
+  ctx.strokeStyle=symbols.power[2];ctx.setLineDash([5,5]);ctx.lineWidth=2
   for(let p of points.filter(isLinked)){ctx.beginPath();ctx.moveTo(...screen([highlight.x,highlight.z]));ctx.lineTo(...screen([p.x,p.z]));ctx.stroke()}
   ctx.setLineDash([])
  }
@@ -421,7 +466,7 @@ function drawPlaces(){
   if(!pos&&strong&&x>f.l&&x<f.r&&y>f.t&&y<f.b)pos=candidates[x+w+24>f.r?1:0]
   if(!pos)return false
   let [a,b]=pos;occupied.push([a,b,w,h])
-  if(main){roundBox(a,b,w,h,8);ctx.fillStyle=strong?'#08151bf7':'#08151ee8';ctx.fill();ctx.strokeStyle=col+(strong?'ba':'40');ctx.lineWidth=1;ctx.stroke()}
+  if(main){roundBox(a,b,w,h,8);ctx.fillStyle=contrastColor(col)==='#f2f7ff'?'#ecf5fff4':strong?'#08151bf7':'#08151ee8';ctx.fill();ctx.strokeStyle=col+(strong?'ba':'40');ctx.lineWidth=1;ctx.stroke()}
   else{ctx.lineWidth=3.7;ctx.strokeStyle='#07141de8';ctx.strokeText(t,a+2,b+13)}
   ctx.fillStyle=col;ctx.fillText(t,a+(main?8:2),b+(main?16:13));return true
  }
@@ -509,7 +554,7 @@ function dismiss(el,done){
  el._closing=true;el.classList?.add?.('leaving')
  animatePanel(el,'center',true,()=>{el.close();el._closing=false;el.classList?.remove?.('leaving');done?.()})
 }
-function ask(message,yes='',title='北标',alt=''){
+function ask(message,yes='',title='EFT Tactical Map',alt=''){
  return new Promise(resolve=>{
   let el=$('notice')
   if(el.open){resolve(false);return}
@@ -521,7 +566,7 @@ function ask(message,yes='',title='北标',alt=''){
  })
 }
 function inform(s){return ask(String(s))}
-async function decideExit(){return ask('本局的绘图、备忘和定位可以保留到下次启动。','清除并退出','退出北标','保留并退出')}
+async function decideExit(){return ask('本局的绘图、备忘和定位可以保留到下次启动。','清除并退出','退出 EFT Tactical Map','保留并退出')}
 async function requestWindowExit(){
  let reply='cancel'
  try{
@@ -545,20 +590,108 @@ function picker(input){
  arr.forEach((o,i)=>on('opt'+i,()=>{input.value=o.value;input.dispatchEvent(new Event('change'));closeMenu()}))
  $('opt'+input.selectedIndex)?.focus({preventScroll:false})
 }
-function palette(input){
- let isInk=input.id==='ink',old=input.value
- let colors=['#ff646e','#ffaa55','#ffe15a','#68f597','#64e7d2','#69baff','#a591ff','#ff93dd']
- menu(input,'<div class="palette"><div class="row"><b class="grow">'+(isInk?'画笔颜色':'玩家颜色')+'</b><button id="doneColor">'+ico('check')+'</button></div><div class="swatches">'+colors.map((s,i)=>'<button id="tone'+i+'" aria-label="'+s+'" style="background:'+s+'"></button>').join('')+'</div>'+['R','G','B'].map((s,i)=>'<label>'+s+' <input type="range" id="channel'+i+'" min="0" max="255"></label>').join('')+'<div class="row"><i id="paint"></i><input spellcheck="false" maxlength=7 id="hexInput" aria-label="十六进制色值"><button id="restoreColor">还原</button></div></div>',isInk)
- function update(hex){
-  if(!/^#[a-f0-9]{6}$/i.test(hex))return
-  input.value=hex;input.dispatchEvent(new Event('input'))
-  for(let i=0;i<3;i++)$('channel'+i).value=parseInt(hex.slice(1+2*i,3+2*i),16)
-  $('hexInput').value=hex;$('paint').style.background=hex
+const baseTones=Object.fromEntries(Object.entries(symbols).map(([k,v])=>[k,v[2]]))
+const validHex=s=>/^#[a-f0-9]{6}$/i.test(s)
+const rgbValues=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16))
+const hexRGB=rgb=>'#'+rgb.map(n=>Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0')).join('')
+function toHSV(hex,prev){
+ let [r,g,b]=rgbValues(hex).map(n=>n/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min
+ let h=!d?prev:max===r?60*(g-b)/d:max===g?120+60*(b-r)/d:240+60*(r-g)/d
+ return [(h+360)%360,max?d/max:0,max]
+}
+function fromHSV(h,s,v){
+ const f=n=>{let k=(n+h/60)%6;return 255*v*(1-s*Math.max(0,Math.min(k,4-k,1)))}
+ return hexRGB([f(5),f(3),f(1)])
+}
+function pointColors(){
+ for(let k in symbols){
+  let v=c.pointColors?.[k]
+  if(k==='common'&&!v)v=c.pointColors?.pmc
+  let col=validHex(v)?v:baseTones[k]
+  symbols[k][2]=col
+  if(document.documentElement)document.documentElement.style.setProperty('--tone-'+k,col)
  }
- update(old);on('doneColor',closeMenu);on('restoreColor',()=>update(old))
- colors.forEach((s,i)=>on('tone'+i,()=>update(s)))
- for(let i=0;i<3;i++)$('channel'+i).oninput=()=>update('#'+[0,1,2].map(j=>(+$('channel'+j).value).toString(16).padStart(2,'0')).join(''))
- $('hexInput').oninput=e=>update('#'+e.target.value.replace(/^#/,''))
+}
+function palette(input,key=null){
+ const point=key!==null,ink=input.id==='ink',old=point?symbols[key][2]:input.value,original=point?baseTones[key]:ink?'#ffc669':'#7deace'
+ let colors=['#ff6479','#ff9d4e','#ffdf58','#68ef96','#53efd7','#54afff','#ae8cff','#fb86d4']
+ const title=point?({pmc:'PMC 撤离点',scav:'SCAV 撤离点',coop:'合作撤离点',transit:'转移点',power:'开关',common:'通用撤离点'}[key]+'颜色'):ink?'标记颜色':'玩家颜色'
+ const tip=point?'仅更改本机地图与列表':''
+ const caption=point?tip:ink?'新绘制的线条、图形和图钉':'方向箭头、任务水滴和区域'
+ let inner='<div class="palette"><div class="colorTitle"><i id="paint">'+ico(point?symbols[key][0]:ink?'office':'target')+'</i><div><b>'+title+'</b><small>'+caption+'</small></div><button title="完成" aria-label="完成" id="doneColor">'+ico('check')+'</button></div>'
+ inner+='<div id="spectrum" tabindex="0" role="group" aria-label="饱和度与明度，可用方向键调整"><i id="toneCursor"></i></div><input aria-label="色相" title="色相" type=range min="0" max="360" step=".1" id="hue">'
+ inner+='<div class="swatches">'+colors.map((s,i)=>'<button id="tone'+i+'" aria-label="'+s+'" title="'+s+'" style="background:'+s+'"></button>').join('')+'</div>'
+ inner+='<div class="editTones"><label>HEX<input title="十六进制色值" spellcheck="false" maxlength="7" id="hexInput"></label>'+['R','G','B'].map((s,i)=>'<label>'+s+'<input inputmode="numeric" maxlength="3" id="channel'+i+'"></label>').join('')+'</div>'
+ inner+='<div class="colorActions"><button id="defaultColor">恢复默认</button><button id="restoreColor">'+ico('undo')+'还原</button></div></div>'
+ menu(input,inner,ink)
+ let el=$('floatMenu'),a=input.getBoundingClientRect()
+ if(point)el.style.top=Math.max(9,a.top-el.offsetHeight-16)+'px'
+ if(!point&&!ink){
+  let r=$('connectBar').getBoundingClientRect()
+  el.style.left=Math.max(9,r.right-el.offsetWidth)+'px'
+  el.style.top=Math.max(9,Math.min(innerHeight-el.offsetHeight-10,r.bottom+12))+'px'
+ }
+ if(ink)el.style.left=Math.min(innerWidth-el.offsetWidth-9,$('tools').getBoundingClientRect().right+14)+'px'
+ if(ink)el.style.top=Math.max(9,Math.min(innerHeight-el.offsetHeight-18,a.top-el.offsetHeight+48))+'px'
+ let h=0,s=0,v=0,current=old
+ function paint(hex,src,emit=true){
+  if(!validHex(hex))return
+  current=hex.toLowerCase()
+  if(src!=='sv')[h,s,v]=toHSV(current,h)
+  let rgb=rgbValues(current)
+  $('spectrum').style.backgroundColor='hsl('+h+',100%,50%)'
+  $('toneCursor').style.left=(100*s)+'%';$('toneCursor').style.top=(100-100*v)+'%'
+  $('toneCursor').style.backgroundColor=current
+  $('hue').value=h;$('hue').style.setProperty('--hue','hsl('+h+',100%,50%)')
+  $('paint').style.color=current
+  if(src!=='hex')$('hexInput').value=current.toUpperCase()
+  $('hexInput').removeAttribute('aria-invalid')
+  rgb.forEach((n,i)=>{if(src!==i)$('channel'+i).value=n;$('channel'+i).removeAttribute('aria-invalid')})
+  colors.forEach((col,i)=>$('tone'+i).className=col===current?'selectedTone':'')
+  if(!emit)return
+  if(point){
+   if(current===original)delete c.pointColors[key]
+   else c.pointColors[key]=current
+   pointColors();draw();save()
+  }else if(input.value!==current){input.value=current;input.dispatchEvent(new Event('input'))}
+ }
+ paint(old,null,false)
+ on('doneColor',closeMenu);on('restoreColor',()=>paint(old));on('defaultColor',()=>paint(original))
+ colors.forEach((x,i)=>on('tone'+i,()=>paint(x)))
+ const apply=()=>paint(fromHSV(h,s,v),'sv')
+ const pad=$('spectrum')
+ function pick(e){
+  let rect=pad.getBoundingClientRect()
+  s=Math.min(1,Math.max(0,(e.clientX-rect.left)/rect.width))
+  v=1-Math.min(1,Math.max(0,(e.clientY-rect.top)/rect.height))
+  apply()
+ }
+ pad.onpointerdown=e=>{if(e.button!==0)return;pad.setPointerCapture(e.pointerId);pick(e)}
+ pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))pick(e)}
+ pad.onkeydown=e=>{
+  if(!e.key.startsWith('Arrow'))return
+  e.preventDefault()
+  let delta=e.shiftKey ? .1 : .01
+  s=Math.max(0,Math.min(1,s+delta*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))))
+  v=Math.max(0,Math.min(1,v+delta*((e.key==='ArrowUp')-(e.key==='ArrowDown'))));apply()
+ }
+ $('hue').oninput=e=>{h=+e.target.value;apply()}
+ $('hexInput').oninput=e=>{
+  let hex='#'+e.target.value.trim().replace(/^#/,'')
+  if(validHex(hex))paint(hex,'hex');else e.target.setAttribute('aria-invalid','true')
+ }
+ for(let i=0;i<3;i++){
+  $('channel'+i).oninput=e=>{
+   let a=e.target.value
+   if(!/^\d{1,3}$/.test(a)||+a>255){e.target.setAttribute('aria-invalid','true');return}
+   let rgb=rgbValues(current);rgb[i]=+a;paint(hexRGB(rgb),i)
+  }
+ }
+ for(let field of el.querySelectorAll('.editTones input')){
+  field.onfocus=()=>field.select()
+  field.onblur=()=>paint(current,null,false)
+  field.onkeydown=e=>{if(e.key==='Enter'){if(field.getAttribute('aria-invalid')==='true'){field.select();return}field.blur();closeMenu()}}
+ }
 }
 document.addEventListener('pointerdown',e=>{
  if(!$('floatMenu').contains(e.target))closeMenu()
@@ -711,7 +844,7 @@ function op(type,more){return {opId:uid(),type,mapId:c.map,floor:floorNames()[c.
 function push(o){if(c.online)pending.push(o);save();draw()}
 function remove(list){if(!list.length)return;room().ink=room().ink.filter(o=>!list.includes(o));push(op('erase',{deletedIds:list.map(o=>o.stroke.id)}))}
 function tools(){
- $('tools').innerHTML=['hand','pen','rect','ellipse','office','eraser','undo','trash'].map((t,i)=>{let name=['拖动地图','画笔','矩形','椭圆','图钉','橡皮','撤销','清空本层'][i];return (i===6?'<i></i>':'')+'<button id="t'+i+'" title="'+name+'" aria-label="'+name+'">'+ico(t)+'</button>'}).join('')+'<i></i><input type=color id="ink" title="绘图颜色"><button id="opacity" title="透明度和线宽">'+Math.round(c.alpha*100)+'%</button>'
+ $('tools').innerHTML=['hand','pen','rect','ellipse','office','eraser','undo','trash'].map((t,i)=>{let name=['拖动地图','画笔','矩形','椭圆','图钉','橡皮','撤销','清空本层'][i];return (i===6?'<i></i>':'')+'<button id="t'+i+'" title="'+name+'" aria-label="'+name+'">'+ico(t)+'</button>'}).join('')+'<i></i><input type=color id="ink" title="标记颜色" aria-label="标记颜色"><button id="opacity" title="透明度和线宽">'+Math.round(c.alpha*100)+'%</button>'
  $('board').style.cursor=mode?'crosshair':'grab' 
  $('ink').value=c.ink;$('ink').oninput=e=>{c.ink=e.target.value;save()};$('t'+mode).className='on'
  for(let i=0;i<8;i++)on('t'+i,async()=>{let ink=room().ink.filter(o=>o.mapId===c.map&&o.floor===floorNames()[c.level]);if(i===6)return remove(ink.slice(-1));if(i===7)return (await ask('清除自己在本层的所有标记？','清空','清空绘图'))&&remove(ink);mode=i;tools()})
@@ -893,6 +1026,8 @@ async function exitNative(del){locked=true;generation++;clearTimeout(dirty);if(d
 async function boot(){
  state=await api('load');({maps,tasks,poi}=state)
  c={align:{},poi:true,map:'customs',level:0,auto:true,labels:true,autoMap:true,share:true,name:'PLAYER',server:'',raid:'team-01',color:'#7deace',ink:'#ffc669',alpha:1,width:3,manual:[],rooms:{},hidden:{},order:['team','exit','quest','memo'],heights:{},...state.config}
+ if(!c.pointColors||typeof c.pointColors!=='object'||Array.isArray(c.pointColors))c.pointColors={}
+ pointColors()
  if(!c.name||c.name==='玩家')c.name='PLAYER'
  menus()
  if(c.heights.exit===157&&c.heights.team===105&&c.heights.quest===218&&c.heights.memo===177)c.heights={}

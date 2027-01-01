@@ -11,7 +11,7 @@ class MapWindow : Form {
  int result=1;
  string endpoint;
  MapWindow(string url,int pid){
-  endpoint=url;Text="北标  /  EFT 战术地图   1.2.1";Width=1460;Height=920;MinimumSize=new Size(990,650);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(14,22,24);
+  endpoint=url;Text="EFT Tactical Map";Width=1460;Height=920;MinimumSize=new Size(990,650);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(14,22,24);
   view.Dock=DockStyle.Fill;view.DefaultBackgroundColor=BackColor;Controls.Add(view);
   tray.Text=Text;Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;tray.Icon=Icon;tray.Visible=true;
   tray.ContextMenuStrip=new ContextMenuStrip();
@@ -44,7 +44,7 @@ class MapWindow : Form {
     if(handled=="true")return;
    }catch{}
    busy=false;
-   if(MessageBox.Show(this,"地图窗口未能响应。保留本地数据并退出？","退出北标",MessageBoxButtons.OKCancel,MessageBoxIcon.Question)==DialogResult.OK){
+   if(MessageBox.Show(this,"地图窗口未能响应。保留本地数据并退出？","退出 EFT Tactical Map",MessageBoxButtons.OKCancel,MessageBoxIcon.Question)==DialogResult.OK){
     done=true;BeginInvoke(new Action(Close));
    }
   };
