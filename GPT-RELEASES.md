@@ -48,3 +48,4 @@
 | 2026-12-30 17:32 | 1.3.1-beta3 | 优化浮窗动画；修复设置开关关闭窗口，使主地图保持可操作。 | [v1.3.1-beta3](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1-beta3) |
 | 2026-12-30 17:41 | 1.3.1-beta4 | 将卸载选项、进度、结果和失败重试整合为一个窗口。 | [v1.3.1-beta4](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1-beta4) |
 | 2026-12-30 17:48 | 1.3.1-beta5 | 临时置顶定位浮窗、控制条自动折叠、缩放设置动画与连接超时提示。 | [v1.3.1-beta5](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1-beta5) |
+| 2026-12-30 17:52 | 1.3.1-beta6 | 在线任务追踪采用蓝灰滑动独立开关。 | [v1.3.1-beta6](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.1-beta6) |

@@ -6,8 +6,8 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 [assembly: System.Reflection.AssemblyTitle("EFT Tactical Map")]
-[assembly: System.Reflection.AssemblyVersion("1.3.1.5")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.3.1-beta5")]
+[assembly: System.Reflection.AssemblyVersion("1.3.1.6")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.3.1-beta6")]
 
 class Pane:Form {
  public bool Through;
@@ -451,9 +451,9 @@ using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 [assembly: System.Reflection.AssemblyTitle("EFT Tactical Map")]
 [assembly: System.Reflection.AssemblyProduct("EFT Tactical Map")]
-[assembly: System.Reflection.AssemblyVersion("1.3.1.5")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.1.5")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.3.1-beta5")]
+[assembly: System.Reflection.AssemblyVersion("1.3.1.6")]
+[assembly: System.Reflection.AssemblyFileVersion("1.3.1.6")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.3.1-beta6")]
 class MapWindow : Form {
  ToolStripMenuItem miniItem=new ToolStripMenuItem("进入浮窗模式");
  WebView2 view=new WebView2();
