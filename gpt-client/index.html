@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map 1.3.0-beta4</title>
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EFT Tactical Map 1.3.0-beta5</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTMiIGZpbGw9IiMxMzJiMzYiLz48cGF0aCBkPSJNMTQgMThoMzZ2NUgxOXY3aDI1djVIMTl2N2gzMXY1SDE0eiIgZmlsbD0iIzBBODRGRiIvPjwvc3ZnPg=="><style>*{box-sizing:border-box}html{color-scheme:dark;--sky:#91ccff;--accent:#0A84FF;--glass-fg:#fff;--gold:#ffc476;--line:#c7e3ff1a;--soft:#a5b5c5;--g:22px;--side:316px;--inset:calc(var(--side) + var(--g) * 2);--font:"Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif}
 html{background:#212121}
 body{margin:0;height:100vh;overflow:hidden;color:#f1f6ff;background:#212121;font:14px/1.45 var(--font);-webkit-font-smoothing:auto;user-select:none}
@@ -445,7 +445,7 @@ button:focus-visible{outline-color:var(--accent)}
 </style>
 <div aria-hidden="true" id="mapImg" hidden></div><canvas id="board"></canvas>
 <header>
-<div id="brand" title="EFT Tactical Map 1.3.0-beta4"><strong>EFT Tactical Map</strong></div>
+<div id="brand" title="EFT Tactical Map 1.3.0-beta5"><strong>EFT Tactical Map</strong></div>
 <div id="switches" class="glass pill">
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg><b id="mTitle">海关</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择地图" id="map"></select></div><i></i>
 <div class="picker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7 12 2l9.5 5L12 12zM3 12l9 4.8 9-4.8M3 17l9 4.8 9-4.8"/></svg><b id="fTitle">主层</b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="选择楼层" id="floor"></select></div><i></i>
@@ -1709,7 +1709,12 @@ function refresh(){
  $('messages').innerHTML=room().notes.map((m,i)=>'<div class="note"><span>'+esc(m.text)+'</span><button id="del'+i+'" title="删除备忘">'+ico('close')+'</button></div>').join('')+notes.filter(p=>p.clientId!==c.id).map(p=>'<small>'+esc(p.nickname)+'</small>'+p.items.map(m=>'<div class="note">'+esc(m.text)+'</div>').join('')).join('')
  room().notes.forEach((m,i)=>on('del'+i,()=>{room().notes.splice(i,1);save();refresh()}));card();draw()
 }
-function leave(){if(c.online)navigator.sendBeacon(c.server+'/api/online/leave',JSON.stringify({clientId:c.id,raidId:c.raid}))}
+function leave(){
+ if(!c.online)return
+ // A malformed saved URL must not prevent leaving or editing an offline room.
+ try{navigator.sendBeacon(c.server+'/api/online/leave',JSON.stringify({clientId:c.id,raidId:c.raid}))}
+ catch(e){if(!(e instanceof TypeError))throw e}
+}
 function switchRoom(online,server=c.server,raid=c.raid){finishErase();eraserCursor=null;selected=null;pinned=false;leave();generation++;Object.assign(c,{online,server,raid,pos:null});pending=[];remote={};positions=[];peers=[];notes=[];cursor=0;full=true;$('warn').textContent='';panels(false);save();if(online)sync(generation,true)}
 async function sync(g,first=false){
  if(!c.online||g!==generation)return
@@ -1912,7 +1917,10 @@ async function boot(){
  $('color').value=c.color;$('color').oninput=e=>{c.color=e.target.value;save();refresh()}
  for(let k of ['auto','labels','poi'])on(k,()=>{c[k]=!c[k];if(k==='poi'&&!c.poi){highlight=null;closePeek()};if(k==='auto'&&c.auto&&c.pos?.map_id===c.map)locate(c.pos);save();refresh()})
  on('zoom',fit);on('plus',()=>zoom(1.25));on('minus',()=>zoom(.8));on('center',()=>c.pos?.map_id===c.map?focus(c.pos.x,c.pos.z):inform('当前地图暂无定位，请在游戏中截图'))
- on('local',()=>{if(c.online)switchRoom(false)});on('online',()=>network());on('settings',()=>settings())
+ on('local',()=>{if(c.online)switchRoom(false)});on('online',()=>{
+  if(c.online||!String(c.server??'').trim())return network()
+  switchRoom(true)
+ });on('settings',()=>settings())
  on('historyBtn',()=>{dialog('截图历史',state.shots.slice(0,80).map((p,i)=>'<p>'+button('h'+i,esc(new Date(p.ts).toLocaleString()+' · '+p.x+' / '+p.z))+'</p>').join('')||'未发现可解析的截图');state.shots.slice(0,80).forEach((p,i)=>on('h'+i,()=>{locate(p);dismiss($('dlg'))}))})
  
  window.onkeydown=e=>{if($('notice').open||$('dlg').open||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Tab'&&!e.shiftKey&&!e.repeat&&(e.target===document.body||e.target===$('fold'))){e.preventDefault();$('fold').click()}if(e.ctrlKey&&e.key.toLowerCase()==='z')$('t6').click();if(e.key==='Escape'){selected=null;card();closePeek();endCalibration('cancel');finishErase();eraserCursor=null;mode=0;tools();highlight=null;refresh()}};window.onpagehide=()=>{finishErase();leave();fetch('/save',{method:'POST',headers:{'X-Key':location.pathname.slice(1)},body:JSON.stringify(c),keepalive:true}).catch(()=>{})};tools();panels();loadMap();scheduleShots(shotEpoch);setTimeout(()=>{if(!locked)poll()},450);if(!c.ready)setTimeout(()=>settings(1),0);if(c.online)setTimeout(()=>sync(generation,true),350)
