@@ -37,3 +37,4 @@
 | 2026-12-24 22:57 | 1.2.1-beta28 | 最终修正版，修复安装器载荷及部署逻辑。 | [v1.2.1-beta28](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta28) |
 | 2026-12-25 19:35 | 1.3.0 | 延续 1.2.1-beta28 最终修正版发布文件，正式版命名。 | [v1.3.0](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.0) |
 | 2026-12-27 16:08 | 1.3.0-beta2 | 优化在线任务栏、启动加载、弹窗关闭和撤离点悬停。 | [v1.3.0-beta2](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.0-beta2) |
+| 2026-12-27 20:01 | 1.3.0-beta | 赛季 2 地图、撤离要求与任务列表更新，移除终点线地图；归档修正版。 | [v1.3.0-beta](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.0-beta) |
