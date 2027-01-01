@@ -22,3 +22,4 @@
 | 2026-12-23 12:27 | 1.2.1-beta13 | 手动标点改为竖直图钉，优化橡皮判定。 | [v1.2.1-beta13](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta13) |
 | 2026-12-23 16:52 | 1.2.1-beta14 | 暗灰 #212121 地图画布与液态玻璃界面。 | [v1.2.1-beta14](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta14) |
 | 2026-12-23 17:04 | 1.2.1-beta15 | 更新撤离点样式与图例。 | [v1.2.1-beta15](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta15) |
+| 2026-12-23 17:15 | 1.2.1-beta16 | 强调色改为 #0A84FF；选中项平面化。 | [v1.2.1-beta16](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.2.1-beta16) |
