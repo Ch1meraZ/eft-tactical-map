@@ -56,4 +56,4 @@
 | 2027-01-01 16:27 | 1.3.2-beta4 | 浮窗代码恢复至 1.3.2 正式版，保留 beta3 的其他优化。 | [v1.3.2-beta4](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.2-beta4) |
 | 2027-01-01 16:32 | 1.3.2-beta5 | 浮窗设置默认左侧，修复卸载注册并保留独立浮窗。 | [v1.3.2-beta5](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.2-beta5) |
 | 2027-01-01 16:36 | 1.3.2-beta6 | 所有玩家任务隐藏时使用灰色玻璃样式，显示时保留蓝色强调。 | [v1.3.2-beta6](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.2-beta6) |
-| 2027-01-01 16:48 | 1.3.3 | 沿用 1.3.2-beta6 的原始发布文件，仅改为 1.3.3 正式发布名；内部版本仍为 1.3.2-beta6。 | [v1.3.3](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.3) |
+| 2027-01-02 13:57 | 1.3.3 | 正式版重新打包，内部版本号更新为 1.3.3，移除 Beta 标记，保留此前功能。 | [v1.3.3](https://github.com/Ch1meraZ/eft-tactical-map/releases/tag/v1.3.3) |

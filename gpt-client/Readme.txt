@@ -1,4 +1,7 @@
-EFT Tactical Map | 1.3.2-beta6 | Windows 10 / 11 x64
+EFT Tactical Map | 1.3.3 | Windows 10 / 11 x64
+
+1.3.3 正式版
+沿用 1.3.2-beta6 的功能和界面。浮窗程序缓存为 TacticalOverlay133.exe。
 
 1.3.2-beta6
 • “所有玩家任务”隐藏时使用灰色玻璃样式，显示时保留蓝色强调。

@@ -14,7 +14,7 @@ Windows 10 / 11 x64 · **客户端 1.3.3** · **Server 1.2**
 
 [全部发布文件](https://github.com/Ch1meraZ/eft-tactical-map/releases) · [版本历史](GPT-RELEASES.md) · [公开下载站](https://eft-tactical-map-downloads.totalbadge32.chatgpt.site/)
 
-1.3.3 发布文件与 1.3.2-beta6 内容相同，仅外部发布文件名不同，内部版本号保持不变。
+1.3.3 正式版已重新打包，内部版本号为 1.3.3，移除 Beta 标记，保留此前功能。
 
 ## 最新版界面
 
@@ -22,7 +22,7 @@ Windows 10 / 11 x64 · **客户端 1.3.3** · **Server 1.2**
 
 ![1.3.3 实验室地图](docs/latest-lab.png)
 
-截图基于 1.3.3 原始便携包的实际界面，以本地示例数据展示。
+截图展示 1.3.3 的界面与本地示例数据；重新打包不改变界面。
 
 ## 功能概览
 

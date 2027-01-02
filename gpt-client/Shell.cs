@@ -6,8 +6,8 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 [assembly: System.Reflection.AssemblyTitle("EFT Tactical Map")]
-[assembly: System.Reflection.AssemblyVersion("1.3.2.6")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.3.2-beta6")]
+[assembly: System.Reflection.AssemblyVersion("1.3.3.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.3.3")]
 
 class Pane:Form {
  public bool Through;
@@ -460,11 +460,11 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 [assembly: System.Reflection.AssemblyTitle("EFT Tactical Map")]
-[assembly: System.Reflection.AssemblyVersion("1.3.2.6")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.3.2-beta6")]
+[assembly: System.Reflection.AssemblyVersion("1.3.3.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.3.3")]
 
 [assembly: System.Reflection.AssemblyProduct("EFT Tactical Map")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.2.6")]
+[assembly: System.Reflection.AssemblyFileVersion("1.3.3.0")]
 static class Report {
  public static void Note(string stage,Exception ex){
   try{
